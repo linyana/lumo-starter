@@ -31,7 +31,7 @@ const Stage = ({ props }: { props: DemoProps }) => {
 				<Badge
 					variant={props.variant as Emphasis}
 					color={props.color as Color}
-					className="pointer-events-none absolute end-9 top-1/2 -translate-y-1/2"
+					className="pointer-events-none absolute inset-e-9 top-1/2 -translate-y-1/2"
 				>
 					{uploaded.length}
 				</Badge>
@@ -74,7 +74,7 @@ const demo: Demo = {
 			'',
 			`<Input clearable className="pe-16" />`,
 			`<Badge variant=${JSON.stringify(props.variant)} color=${JSON.stringify(props.color)}`,
-			'  className="absolute end-9"',
+			'  className="absolute inset-e-9"',
 			'>',
 			'  3',
 			'</Badge>',

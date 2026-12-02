@@ -41,7 +41,7 @@ export const DesignComponentsPage = () => {
 			description="Every tile is the component running: press it, type in it, open it. The pill names the page it belongs to."
 			actions={
 				<div className="relative">
-					<Search className="pointer-events-none absolute top-1/2 start-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+					<Search className="pointer-events-none absolute top-1/2 inset-s-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
 					<Input
 						size="sm"
 						className="w-56 ps-8"
