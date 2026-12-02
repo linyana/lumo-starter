@@ -1,4 +1,4 @@
-import { Boxes, FlaskConical, Palette, Ruler } from 'lucide-react';
+import { Boxes, FlaskConical, LayoutGrid, Palette, Ruler } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router';
 import { Layout, type LayoutNavEntry } from '@/providers/layout';
@@ -12,6 +12,14 @@ const componentHref = (name: string): string => `/design/components/${name}`;
 const byName = [...components].sort((a, b) => a.name.localeCompare(b.name));
 
 const nav: LayoutNavEntry[] = [
+	{
+		type: 'item',
+		key: 'overview',
+		label: 'Overview',
+		href: '/design/components',
+		icon: <LayoutGrid />,
+		render: <NavLink to="/design/components" end />,
+	},
 	{
 		type: 'item',
 		key: 'playground',
@@ -40,26 +48,15 @@ const nav: LayoutNavEntry[] = [
 		type: 'item',
 		key: 'components',
 		label: 'Components',
-		href: '/design/components',
 		icon: <Boxes />,
-		render: <NavLink to="/design/components" end />,
 		defaultOpen: true,
-		children: [
-			{
-				type: 'item',
-				key: 'components:overview',
-				label: 'Overview',
-				href: '/design/components',
-				render: <NavLink to="/design/components" end />,
-			},
-			...byName.map((item) => ({
-				type: 'item' as const,
-				key: item.name,
-				label: item.name,
-				href: componentHref(item.name),
-				render: <NavLink to={componentHref(item.name)} />,
-			})),
-		],
+		children: byName.map((item) => ({
+			type: 'item' as const,
+			key: item.name,
+			label: item.name,
+			href: componentHref(item.name),
+			render: <NavLink to={componentHref(item.name)} />,
+		})),
 	},
 ];
 

@@ -293,6 +293,16 @@
 					"name": "multiple",
 					"type": "boolean",
 					"optional": true
+				},
+				{
+					"name": "onChange",
+					"type": "((value: string[]) => void)",
+					"optional": true
+				},
+				{
+					"name": "value",
+					"type": "string[]",
+					"optional": true
 				}
 			],
 			"tokens": ["--border", "--radius"],

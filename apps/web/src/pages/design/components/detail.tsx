@@ -4,7 +4,8 @@ import { DesignShell } from '../shell';
 import { TokenList } from '../tokens/list';
 import { docOf } from './manifest';
 import { entryOf } from './registry';
-import { Specimen } from './specimen';
+import { scenariosOf } from './scenarios';
+import { Stage } from './stage';
 
 const PropsTable = ({ name }: { name: string }) => {
 	const doc = docOf(name);
@@ -65,7 +66,6 @@ const Tokens = ({ name }: { name: string }) => {
 					<TokenList tokens={doc.tokens} />
 				</div>
 			)}
-
 			{shared.length > 0 && (
 				<div>
 					<p className="mb-1.5 text-xs text-muted-foreground">
@@ -88,35 +88,36 @@ export const DesignComponentPage = () => {
 			title={doc?.name ?? name}
 			description={doc === undefined ? undefined : `src/${doc.path}`}
 		>
-			{doc === undefined ? (
+			{doc === undefined || entry === undefined ? (
 				<p className="text-sm text-muted-foreground">
-					<code className="font-mono">{name}</code> is not in the manifest. Run{' '}
-					<code className="font-mono">pnpm --filter @lumo/web design:manifest</code>.
+					<code className="font-mono">{name}</code> has no page. The specimen comes from{' '}
+					<code className="font-mono">components/demo/{name}.tsx</code>, and the props from the
+					manifest — run <code className="font-mono">pnpm --filter @lumo/web design:manifest</code>.
 				</p>
 			) : (
-				<div className="space-y-3">
-					{entry === undefined ? (
-						<p className="rounded-xl border border-border-soft bg-card px-4 py-3 text-sm text-muted-foreground">
-							No variants registered in <code className="font-mono">registry.tsx</code> yet, so
-							there is no state matrix; props and tokens come from the source manifest.
-						</p>
-					) : (
-						<Specimen entry={entry} />
-					)}
+				<div key={name} className="space-y-3">
+					<Stage
+						name={doc.name}
+						scenarios={scenariosOf(entry.demo)}
+						controls={entry.demo.controls}
+						text={entry.demo.text}
+					/>
 
-					<Card
-						title="Props"
-						description="Only what the component declares itself; inherited element and variant props are left out."
-					>
-						<PropsTable name={doc.name} />
-					</Card>
+					<div className="grid items-start gap-3 xl:grid-cols-2">
+						<Card
+							title="Props"
+							description="Read off the source. The switches above are the props this demo can be given."
+						>
+							<PropsTable name={doc.name} />
+						</Card>
 
-					<Card
-						title="Tokens"
-						description="Click a row to change the value; it applies immediately and can be reset to the source value."
-					>
-						<Tokens name={doc.name} />
-					</Card>
+						<Card
+							title="Tokens"
+							description="Click a row to change the value; it applies immediately and can be reset to the source value."
+						>
+							<Tokens name={doc.name} />
+						</Card>
+					</div>
 				</div>
 			)}
 		</DesignShell>

@@ -9,6 +9,10 @@
 		"source.fixAll.oxc": "explicit"
 	},
 
+	"files.associations": {
+		"**/apps/web/src/styles/index.css": "tailwindcss"
+	},
+
 	"[typescript]": {
 		"editor.defaultFormatter": "oxc.oxc-vscode"
 	},
@@ -44,5 +48,5 @@
 	},
 	"[yaml]": {
 		"editor.defaultFormatter": "oxc.oxc-vscode"
-	}
+	},
 }

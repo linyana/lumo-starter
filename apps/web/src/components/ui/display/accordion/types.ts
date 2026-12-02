@@ -12,7 +12,9 @@ export type AccordionSlots = 'root' | 'item' | 'header' | 'trigger' | 'icon' | '
 export type AccordionProps = {
 	items: AccordionItem[];
 	multiple?: boolean;
+	value?: string[];
 	defaultValue?: string[];
+	onChange?: (value: string[]) => void;
 	className?: string;
 	classNames?: SlotClassNames<AccordionSlots>;
 };

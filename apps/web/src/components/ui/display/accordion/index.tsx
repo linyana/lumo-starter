@@ -12,13 +12,17 @@ import type { AccordionProps } from './types';
 export const Accordion = ({
 	items,
 	multiple = false,
+	value,
 	defaultValue,
+	onChange,
 	className,
 	classNames,
 }: AccordionProps) => (
-	<AccordionRoot
+	<AccordionRoot<string>
 		multiple={multiple}
+		value={value}
 		defaultValue={defaultValue}
+		onValueChange={onChange}
 		className={cn(className, classNames?.root)}
 	>
 		{items.map((item) => (
