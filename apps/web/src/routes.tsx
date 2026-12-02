@@ -16,7 +16,11 @@ import {
 } from '@/pages';
 import type { AppRoute } from '@/providers/routes';
 
-const designRoutes: AppRoute[] = import.meta.env.DEV
+export const designHome = '/design/components';
+
+export const designEnabled = import.meta.env.DEV || import.meta.env.VITE_DESIGN === 'true';
+
+const designRoutes: AppRoute[] = designEnabled
 	? [
 			{ path: 'design', layout: 'bare', audience: 'public', page: DesignPlaygroundPage },
 			{ path: 'design/tokens', layout: 'bare', audience: 'public', page: DesignTokensPage },

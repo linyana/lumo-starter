@@ -8,7 +8,14 @@ import {
 	type RouteObject,
 } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
-import { RedirectIfAuthenticated, RequireAccess, RequireAuth, useAuth } from '@/providers/auth';
+import {
+	FullPageLoader,
+	RedirectIfAuthenticated,
+	RequireAccess,
+	RequireAuth,
+	SessionUnavailable,
+	useAuth,
+} from '@/providers/auth';
 import {
 	AppShell,
 	type LayoutNavEntry,
@@ -17,8 +24,8 @@ import {
 	type LayoutNavSubEntry,
 	type LayoutNavSubGroup,
 } from '@/providers/layout';
-import { routes } from '@/routes';
-import { workspaceHref } from '@/lib';
+import { designEnabled, designHome, routes } from '@/routes';
+import { workspaceHref, workspacePath } from '@/lib';
 import type { AppRoute, NavChild, NavEntry } from './types';
 import { WorkspaceScope } from './workspace-guard';
 
@@ -211,6 +218,19 @@ const WorkspaceEntry = () => {
 	return <Navigate to={workspaceHref({ slug: workspace.slug, path: 'overview' })} replace />;
 };
 
+const RootEntry = () => {
+	const { status, workspace } = useAuth();
+
+	if (status === 'loading') return <FullPageLoader />;
+	if (workspace !== null)
+		return <Navigate to={workspaceHref({ slug: workspace.slug, path: 'overview' })} replace />;
+	if (designEnabled) return <Navigate to={designHome} replace />;
+	if (status === 'unreachable') return <SessionUnavailable />;
+	if (status === 'authenticated') return null;
+
+	return <Navigate to="/login" replace />;
+};
+
 const AuthorizedShell = () => {
 	const { workspace, filter } = useAuth();
 	const { pathname } = useLocation();
@@ -237,18 +257,26 @@ const shell = (
 );
 
 const router = createBrowserRouter([
+	{ path: '/', element: <RootEntry /> },
 	{
 		element: shell,
 		children: [
-			{ index: true, element: <WorkspaceEntry /> },
 			{
-				path: ':slug',
-				element: <WorkspaceScope />,
+				path: workspacePath,
 				children: [
-					{ index: true, element: <Navigate to="overview" replace /> },
-					...shellRoutes.flatMap((route): RouteObject[] =>
-						route.path === undefined ? [] : [{ path: route.path, element: elementFor(route) }],
-					),
+					{ index: true, element: <WorkspaceEntry /> },
+					{
+						path: ':slug',
+						element: <WorkspaceScope />,
+						children: [
+							{ index: true, element: <Navigate to="overview" replace /> },
+							...shellRoutes.flatMap((route): RouteObject[] =>
+								route.path === undefined
+									? []
+									: [{ path: route.path, element: elementFor(route) }],
+							),
+						],
+					},
 				],
 			},
 		],

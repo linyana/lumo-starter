@@ -1,5 +1,6 @@
 import { PERMISSION_META } from '@lumo/shared';
 import { Badge, Card } from '@/components';
+import { workspaceHref } from '@/lib';
 import { useAuth } from '@/providers/auth';
 
 export const DashboardPage = () => {
@@ -21,7 +22,9 @@ export const DashboardPage = () => {
 					{workspace && (
 						<div className="flex items-center justify-between text-sm">
 							<span className="font-medium">{workspace.name}</span>
-							<span className="font-mono text-xs text-muted-foreground">/{workspace.slug}</span>
+							<span className="font-mono text-xs text-muted-foreground">
+								{workspaceHref({ slug: workspace.slug })}
+							</span>
 						</div>
 					)}
 				</Card>

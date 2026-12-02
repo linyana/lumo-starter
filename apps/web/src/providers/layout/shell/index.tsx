@@ -3,6 +3,7 @@ import { useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { Avatar, Button, Menu, Spinner } from '@/components';
 import { useGlobal } from '@/hooks';
+import { workspaceHref } from '@/lib';
 import { AccountDialog } from '@/pages/account';
 import { useAuth } from '@/providers/auth';
 import { Layout, type LayoutNavEntry } from '../frame';
@@ -54,13 +55,13 @@ export const AppShell = ({ nav }: IPropsType) => {
 					disabled: entry.id === workspace.id,
 					onClick: () => {
 						void switchWorkspace(entry.id).then(() => {
-							navigate(`/${entry.slug}/overview`);
+							navigate(workspaceHref({ slug: entry.slug, path: 'overview' }));
 						});
 					},
 				}))}
 			/>
 		) : (
-			<Link to={`/${workspace.slug}/overview`} className="truncate">
+			<Link to={workspaceHref({ slug: workspace.slug, path: 'overview' })} className="truncate">
 				{workspace.name}
 			</Link>
 		);
