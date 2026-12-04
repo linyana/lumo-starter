@@ -36,7 +36,9 @@ export const WorkspaceScope = () => {
 const WorkspaceMissing = ({ slug, current }: { slug?: string; current: string }) => (
 	<div className="grid place-items-center p-12 text-center">
 		<div className="max-w-sm space-y-2">
-			<h2 className="text-lg font-semibold">No workspace at {workspaceHref({ slug: slug ?? '…' })}</h2>
+			<h2 className="text-lg font-semibold">
+				No workspace at {workspaceHref({ slug: slug ?? '…' })}
+			</h2>
 			<p className="text-sm text-muted-foreground">
 				It either does not exist or you are not a member of it.
 			</p>

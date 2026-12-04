@@ -271,9 +271,7 @@ const router = createBrowserRouter([
 						children: [
 							{ index: true, element: <Navigate to="overview" replace /> },
 							...shellRoutes.flatMap((route): RouteObject[] =>
-								route.path === undefined
-									? []
-									: [{ path: route.path, element: elementFor(route) }],
+								route.path === undefined ? [] : [{ path: route.path, element: elementFor(route) }],
 							),
 						],
 					},
