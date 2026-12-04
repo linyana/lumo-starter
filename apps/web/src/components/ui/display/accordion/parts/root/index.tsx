@@ -12,7 +12,7 @@ export function AccordionRoot<Value = unknown>({ className, ...props }: Accordio
 	return (
 		<BaseAccordion.Root
 			data-slot="accordion"
-			className={cn('w-full divide-y divide-border', className)}
+			className={cn('flex w-full flex-col gap-px', className)}
 			{...props}
 		/>
 	);

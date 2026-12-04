@@ -8,7 +8,12 @@ export function AccordionIcon({ className, ...props }: ComponentProps<typeof Che
 		<ChevronRight
 			data-slot="accordion-icon"
 			aria-hidden="true"
-			className={cn(caret, className)}
+			className={cn(
+				caret,
+				'text-muted-foreground transition-[color,transform] duration-(--duration-state)',
+				'group-hover:text-foreground group-data-panel-open:text-foreground',
+				className,
+			)}
 			{...props}
 		/>
 	);

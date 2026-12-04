@@ -23,7 +23,9 @@ export function AccordionPanel({ className, peek = 0, children, ...props }: Acco
 					inert={!state.open}
 					className={cn('overflow-clip', className)}
 				>
-					<Transition height={state.open ? undefined : peek}>{children}</Transition>
+					<Transition height={state.open ? undefined : peek}>
+						<div className="px-3 pb-2 text-sm text-muted-foreground">{children}</div>
+					</Transition>
 				</div>
 			)}
 			{...props}
