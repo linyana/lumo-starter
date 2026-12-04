@@ -13,28 +13,32 @@ const roles = [
 	{ value: 'billing', label: 'Billing only', disabled: true },
 ];
 
-const Stage = ({ props }: { props: DemoProps }) => {
+const Specimen = ({ props }: { props: DemoProps }) => {
 	const [value, setValue] = useState<string | null>('member');
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
 	const options = useMemo(() => (props.list === 'empty' ? [] : roles), [props.list]);
 
 	return (
-		<div className="w-full max-w-sm">
-			<Select<string>
-				options={options}
-				value={value}
-				onChange={setValue}
-				size={(props.size as Size) ?? 'md'}
-				ariaLabel="Role"
-				placeholder="Pick a role"
-				clearable={on('clearable')}
-				invalid={on('invalid')}
-				loading={on('loading')}
-				disabled={on('disabled')}
-			/>
-		</div>
+		<Select<string>
+			options={options}
+			value={value}
+			onChange={setValue}
+			size={(props.size as Size) ?? 'md'}
+			ariaLabel="Role"
+			placeholder="Pick a role"
+			clearable={on('clearable')}
+			invalid={on('invalid')}
+			loading={on('loading')}
+			disabled={on('disabled')}
+		/>
 	);
 };
+
+const Stage = ({ props }: { props: DemoProps }) => (
+	<div className="w-full max-w-sm">
+		<Specimen props={props} />
+	</div>
+);
 
 const demo: Demo = {
 	overview: 'regular',

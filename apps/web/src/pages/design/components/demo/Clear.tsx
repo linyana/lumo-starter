@@ -3,12 +3,12 @@ import { Input } from '@/components';
 import type { Demo, DemoProps } from '../registry';
 import { lines, offOf, onOf, textOf } from './util';
 
-const Stage = ({ props }: { props: DemoProps }) => {
+const Specimen = ({ props }: { props: DemoProps }) => {
 	const [value, setValue] = useState('Rik Li');
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
 
 	return (
-		<label className="block w-full max-w-sm space-y-1.5">
+		<label className="block space-y-1.5">
 			<span className="text-sm font-medium">{textOf({ props, own: 'Display name' })}</span>
 			<Input
 				value={value}
@@ -21,6 +21,12 @@ const Stage = ({ props }: { props: DemoProps }) => {
 		</label>
 	);
 };
+
+const Stage = ({ props }: { props: DemoProps }) => (
+	<div className="w-full max-w-sm">
+		<Specimen props={props} />
+	</div>
+);
 
 const demo: Demo = {
 	overview: 'compact',

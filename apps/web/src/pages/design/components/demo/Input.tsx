@@ -6,26 +6,30 @@ import { lines, offOf, onOf } from './util';
 
 type Size = 'sm' | 'md' | 'lg';
 
-const Stage = ({ props }: { props: DemoProps }) => {
+const Specimen = ({ props }: { props: DemoProps }) => {
 	const [value, setValue] = useState('Rik Li');
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
 
 	return (
-		<div className="w-full max-w-sm">
-			<Input
-				size={(props.size as Size) ?? 'md'}
-				value={value}
-				onChange={(event) => setValue(event.target.value)}
-				placeholder="name@company.com"
-				clearable={on('clearable')}
-				invalid={on('invalid')}
-				loading={on('loading')}
-				disabled={on('disabled')}
-				readOnly={on('readOnly')}
-			/>
-		</div>
+		<Input
+			size={(props.size as Size) ?? 'md'}
+			value={value}
+			onChange={(event) => setValue(event.target.value)}
+			placeholder="name@company.com"
+			clearable={on('clearable')}
+			invalid={on('invalid')}
+			loading={on('loading')}
+			disabled={on('disabled')}
+			readOnly={on('readOnly')}
+		/>
 	);
 };
+
+const Stage = ({ props }: { props: DemoProps }) => (
+	<div className="w-full max-w-sm">
+		<Specimen props={props} />
+	</div>
+);
 
 const demo: Demo = {
 	overview: 'compact',

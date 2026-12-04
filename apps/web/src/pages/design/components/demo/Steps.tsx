@@ -10,25 +10,31 @@ const steps = [
 	{ title: 'Billing', description: 'A card, or a trial.' },
 ];
 
-const Stage = ({ props }: { props: DemoProps }) => {
+const Specimen = ({ props }: { props: DemoProps }) => {
 	const [step, setStep] = useState(1);
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
 	const vertical = on('vertical');
 
 	return (
-		<div className={vertical ? 'max-w-xs' : 'w-full max-w-md'}>
-			<div onClick={() => setStep((current) => (current % steps.length) + 1)} role="presentation">
-				<Steps
-					items={on('description') ? steps : steps.map(({ title }) => ({ title }))}
-					current={step}
-					orientation={vertical ? 'vertical' : 'horizontal'}
-					variant={on('dot') ? 'dot' : 'numbered'}
-					size={(props.size as 'md') ?? 'md'}
-				/>
-			</div>
+		<div onClick={() => setStep((current) => (current % steps.length) + 1)} role="presentation">
+			<Steps
+				items={on('description') ? steps : steps.map(({ title }) => ({ title }))}
+				current={step}
+				orientation={vertical ? 'vertical' : 'horizontal'}
+				variant={on('dot') ? 'dot' : 'numbered'}
+				size={(props.size as 'md') ?? 'md'}
+			/>
 		</div>
 	);
 };
+
+// The width follows the orientation because the snippet has no box of its own: a rail is narrow,
+// a row across a form is not. That is the demo's call, not the component's.
+const Stage = ({ props }: { props: DemoProps }) => (
+	<div className={onOf({ props, key: 'vertical' }) ? 'max-w-xs' : 'w-full max-w-md'}>
+		<Specimen props={props} />
+	</div>
+);
 
 const demo: Demo = {
 	overview: 'tall',

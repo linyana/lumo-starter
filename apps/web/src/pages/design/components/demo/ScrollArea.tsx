@@ -4,7 +4,7 @@ import { lines, offOf, onOf } from './util';
 
 const rows = Array.from({ length: 24 }, (_, index) => `Audit entry ${index + 1}`);
 
-const Stage = ({ props }: { props: DemoProps }) => {
+const Specimen = ({ props }: { props: DemoProps }) => {
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
 	const orientation = on('both') ? 'both' : on('horizontal') ? 'horizontal' : 'vertical';
 
@@ -12,7 +12,7 @@ const Stage = ({ props }: { props: DemoProps }) => {
 		<ScrollArea
 			height={on('tall') ? 260 : 160}
 			orientation={orientation}
-			className="w-full max-w-sm rounded-lg border border-border-soft bg-card"
+			className="rounded-lg border border-border-soft bg-card"
 			classNames={{ content: 'p-3' }}
 		>
 			<ul className={orientation === 'horizontal' ? 'flex gap-2' : 'space-y-2'}>
@@ -32,6 +32,12 @@ const Stage = ({ props }: { props: DemoProps }) => {
 		</ScrollArea>
 	);
 };
+
+const Stage = ({ props }: { props: DemoProps }) => (
+	<div className="w-full max-w-sm">
+		<Specimen props={props} />
+	</div>
+);
 
 const demo: Demo = {
 	overview: 'tall',

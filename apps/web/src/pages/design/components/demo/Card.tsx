@@ -3,7 +3,7 @@ import type { Demo, DemoProps } from '../registry';
 import { choices } from './choice';
 import { lines, offOf, onOf, textOf } from './util';
 
-const Stage = ({ props }: { props: DemoProps }) => {
+const Specimen = ({ props }: { props: DemoProps }) => {
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
 
 	return (
@@ -21,12 +21,17 @@ const Stage = ({ props }: { props: DemoProps }) => {
 					<p className="w-full text-xs text-muted-foreground">Updated just now</p>
 				) : undefined
 			}
-			className="w-full max-w-sm"
 		>
 			One box for a heading, the thing itself, and the meta under it.
 		</Card>
 	);
 };
+
+const Stage = ({ props }: { props: DemoProps }) => (
+	<div className="w-full max-w-sm">
+		<Specimen props={props} />
+	</div>
+);
 
 const demo: Demo = {
 	overview: 'tall',

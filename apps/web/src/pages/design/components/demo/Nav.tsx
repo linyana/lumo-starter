@@ -4,12 +4,12 @@ import { Nav } from '@/components';
 import type { Demo, DemoProps } from '../registry';
 import { lines, offOf, onOf } from './util';
 
-const Stage = ({ props }: { props: DemoProps }) => {
+const Specimen = ({ props }: { props: DemoProps }) => {
 	const [selected, setSelected] = useState('members');
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
 
 	return (
-		<div className="w-full max-w-52 space-y-2 rounded-lg border border-border-soft bg-card p-2">
+		<>
 			<Nav
 				compact={on('compact')}
 				selectedKey={selected}
@@ -37,9 +37,15 @@ const Stage = ({ props }: { props: DemoProps }) => {
 				]}
 			/>
 			<p className="px-2 text-xs text-muted-foreground">Selected: {selected}</p>
-		</div>
+		</>
 	);
 };
+
+const Stage = ({ props }: { props: DemoProps }) => (
+	<div className="w-full max-w-52 space-y-2 rounded-lg border border-border-soft bg-card p-2">
+		<Specimen props={props} />
+	</div>
+);
 
 const demo: Demo = {
 	overview: 'tall',

@@ -10,12 +10,12 @@ type Color = 'primary' | 'neutral' | 'success' | 'warning' | 'info' | 'destructi
 
 const files = ['lumo-tokens.zip', 'brand.png', 'schema.sql'];
 
-const Stage = ({ props }: { props: DemoProps }) => {
+const Specimen = ({ props }: { props: DemoProps }) => {
 	const [name, setName] = useState('');
 	const uploaded = files.filter((file) => file.toLowerCase().includes(name.toLowerCase()));
 
 	return (
-		<div className="flex w-full max-w-sm flex-col items-center gap-3">
+		<>
 			<Badge variant={props.variant as Emphasis} color={props.color as Color}>
 				{textOf({ props, own: 'Live' })}
 			</Badge>
@@ -46,9 +46,15 @@ const Stage = ({ props }: { props: DemoProps }) => {
 					Add
 				</Button>
 			</div>
-		</div>
+		</>
 	);
 };
+
+const Stage = ({ props }: { props: DemoProps }) => (
+	<div className="flex w-full max-w-sm flex-col items-center gap-3">
+		<Specimen props={props} />
+	</div>
+);
 
 const demo: Demo = {
 	overview: 'regular',

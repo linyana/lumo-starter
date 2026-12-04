@@ -2,23 +2,27 @@ import { Field, Input } from '@/components';
 import type { Demo, DemoProps } from '../registry';
 import { lines, offOf, onOf, textOf } from './util';
 
-const Stage = ({ props }: { props: DemoProps }) => {
+const Specimen = ({ props }: { props: DemoProps }) => {
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
 
 	return (
-		<div className="w-full max-w-sm">
-			<Field
-				label={textOf({ props, own: 'Work email' })}
-				required={on('required')}
-				description={on('description') ? 'We only use this to sign you in.' : undefined}
-				error={on('error') ? 'That address is already in use.' : undefined}
-				disabled={on('disabled')}
-			>
-				<Input placeholder="name@company.com" invalid={on('error')} />
-			</Field>
-		</div>
+		<Field
+			label={textOf({ props, own: 'Work email' })}
+			required={on('required')}
+			description={on('description') ? 'We only use this to sign you in.' : undefined}
+			error={on('error') ? 'That address is already in use.' : undefined}
+			disabled={on('disabled')}
+		>
+			<Input placeholder="name@company.com" invalid={on('error')} />
+		</Field>
 	);
 };
+
+const Stage = ({ props }: { props: DemoProps }) => (
+	<div className="w-full max-w-sm">
+		<Specimen props={props} />
+	</div>
+);
 
 const demo: Demo = {
 	overview: 'regular',

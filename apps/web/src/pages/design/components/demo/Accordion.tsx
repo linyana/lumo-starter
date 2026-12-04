@@ -20,21 +20,25 @@ const sections = [
 	},
 ];
 
-const Stage = ({ props }: { props: DemoProps }) => {
+const Specimen = ({ props }: { props: DemoProps }) => {
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
-	const openAtFirst = on('open');
 
 	return (
-		<div className="w-full max-w-sm">
-			<Accordion
-				key={openAtFirst ? 'open' : 'shut'}
-				multiple={on('multiple')}
-				defaultValue={openAtFirst ? ['sessions', 'webhooks'] : []}
-				items={sections}
-			/>
-		</div>
+		<Accordion
+			multiple={on('multiple')}
+			defaultValue={on('open') ? ['sessions', 'webhooks'] : []}
+			items={sections}
+		/>
 	);
 };
+
+// The frame, and the remount that resets an uncontrolled accordion when a switch changes, are the
+// demo's own: they stand here beside the switches, not inside the usage a reader copies.
+const Stage = ({ props }: { props: DemoProps }) => (
+	<div key={onOf({ props, key: 'open' }) ? 'open' : 'shut'} className="w-full max-w-sm">
+		<Specimen props={props} />
+	</div>
+);
 
 const demo: Demo = {
 	overview: 'compact',

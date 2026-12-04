@@ -3,7 +3,7 @@ import { Button, Progress } from '@/components';
 import type { Demo, DemoProps } from '../registry';
 import { lines, offOf, onOf, textOf } from './util';
 
-const Stage = ({ props }: { props: DemoProps }) => {
+const Specimen = ({ props }: { props: DemoProps }) => {
 	const [value, setValue] = useState(40);
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
 
@@ -14,7 +14,7 @@ const Stage = ({ props }: { props: DemoProps }) => {
 	}, [on('running')]);
 
 	return (
-		<div className="w-full max-w-sm space-y-3">
+		<>
 			<Progress
 				value={on('indeterminate') ? null : value}
 				label={on('label') ? textOf({ props, own: 'Uploading' }) : undefined}
@@ -25,9 +25,15 @@ const Stage = ({ props }: { props: DemoProps }) => {
 				</Button>
 				{on('running') && <span className="text-xs text-muted-foreground">Running…</span>}
 			</div>
-		</div>
+		</>
 	);
 };
+
+const Stage = ({ props }: { props: DemoProps }) => (
+	<div className="w-full max-w-sm space-y-3">
+		<Specimen props={props} />
+	</div>
+);
 
 const demo: Demo = {
 	overview: 'regular',

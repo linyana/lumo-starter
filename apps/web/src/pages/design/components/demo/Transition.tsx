@@ -3,11 +3,11 @@ import { Button, Input, Switch, Transition } from '@/components';
 import type { Demo } from '../registry';
 import { lines } from './util';
 
-const Stage = () => {
+const Specimen = () => {
 	const [open, setOpen] = useState(true);
 
 	return (
-		<div className="w-full max-w-sm space-y-3">
+		<>
 			<Transition>
 				<div className="space-y-3 rounded-lg border border-border-soft bg-card p-4">
 					<p className="text-sm font-medium">Advanced settings</p>
@@ -26,9 +26,15 @@ const Stage = () => {
 			<Button variant="outline" size="sm" onClick={() => setOpen((value) => !value)}>
 				{open ? 'Collapse' : 'Expand'}
 			</Button>
-		</div>
+		</>
 	);
 };
+
+const Stage = () => (
+	<div className="w-full max-w-sm space-y-3">
+		<Specimen />
+	</div>
+);
 
 // Transition is the box around content that comes and goes: its demo is a card of controls whose
 // height changes while the spring carries the edge to it.

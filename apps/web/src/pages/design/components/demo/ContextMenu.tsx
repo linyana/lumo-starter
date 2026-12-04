@@ -7,12 +7,12 @@ import { lines, offOf, onOf } from './util';
 
 // The real context menu, on the two things a page puts one on: a row anywhere in the box, and the
 // row's own actions button, which opens it at that element.
-const Stage = ({ props }: { props: DemoProps }) => {
+const Specimen = ({ props }: { props: DemoProps }) => {
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
 	const [anchor, setAnchor] = useState<ContextMenuAnchor>(null);
 
 	return (
-		<div className="flex w-full max-w-sm flex-col items-center gap-3">
+		<>
 			<div
 				onContextMenu={(event) => {
 					event.preventDefault();
@@ -43,9 +43,15 @@ const Stage = ({ props }: { props: DemoProps }) => {
 					},
 				]}
 			/>
-		</div>
+		</>
 	);
 };
+
+const Stage = ({ props }: { props: DemoProps }) => (
+	<div className="flex w-full max-w-sm flex-col items-center gap-3">
+		<Specimen props={props} />
+	</div>
+);
 
 const demo: Demo = {
 	overview: 'compact',

@@ -43,7 +43,7 @@ const numbered: TableColumn<Member, 'name'>[] = [
 	},
 ];
 
-const Stage = ({ props }: { props: DemoProps }) => {
+const Specimen = ({ props }: { props: DemoProps }) => {
 	const [sort, setSort] = useState<{ key: 'name'; order: 'asc' | 'desc' }>();
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
 	const rows = [...members].sort((a, b) =>
@@ -55,21 +55,25 @@ const Stage = ({ props }: { props: DemoProps }) => {
 	);
 
 	return (
-		<div className="w-full max-w-xl">
-			<Table
-				columns={on('numbered') ? numbered : columns}
-				rows={rows}
-				sort={sort}
-				onSortChange={setSort}
-				variant={on('outlined') ? 'outlined' : 'borderless'}
-				size={on('dense') ? 'sm' : 'md'}
-				hoverable={!on('noHover')}
-				wait={on('opening') ? 'opening' : on('refreshing') ? 'refreshing' : null}
-				empty="No members"
-			/>
-		</div>
+		<Table
+			columns={on('numbered') ? numbered : columns}
+			rows={rows}
+			sort={sort}
+			onSortChange={setSort}
+			variant={on('outlined') ? 'outlined' : 'borderless'}
+			size={on('dense') ? 'sm' : 'md'}
+			hoverable={!on('noHover')}
+			wait={on('opening') ? 'opening' : on('refreshing') ? 'refreshing' : null}
+			empty="No members"
+		/>
 	);
 };
+
+const Stage = ({ props }: { props: DemoProps }) => (
+	<div className="w-full max-w-xl">
+		<Specimen props={props} />
+	</div>
+);
 
 const demo: Demo = {
 	overview: 'xtall',

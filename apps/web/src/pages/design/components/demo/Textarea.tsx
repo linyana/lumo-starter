@@ -6,24 +6,28 @@ import { lines, offOf, onOf } from './util';
 
 type Size = 'sm' | 'md' | 'lg';
 
-const Stage = ({ props }: { props: DemoProps }) => {
+const Specimen = ({ props }: { props: DemoProps }) => {
 	const [value, setValue] = useState('Welcome aboard — ping #general if you need anything.');
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
 
 	return (
-		<div className="w-full max-w-sm">
-			<Textarea
-				size={(props.size as Size) ?? 'md'}
-				value={value}
-				onChange={(event) => setValue(event.target.value)}
-				placeholder="Welcome message sent with every invite"
-				clearable={on('clearable')}
-				loading={on('loading')}
-				disabled={on('disabled')}
-			/>
-		</div>
+		<Textarea
+			size={(props.size as Size) ?? 'md'}
+			value={value}
+			onChange={(event) => setValue(event.target.value)}
+			placeholder="Welcome message sent with every invite"
+			clearable={on('clearable')}
+			loading={on('loading')}
+			disabled={on('disabled')}
+		/>
 	);
 };
+
+const Stage = ({ props }: { props: DemoProps }) => (
+	<div className="w-full max-w-sm">
+		<Specimen props={props} />
+	</div>
+);
 
 const demo: Demo = {
 	overview: 'compact',

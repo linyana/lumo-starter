@@ -7,7 +7,7 @@ import { lines, offOf, onOf } from './util';
 
 type Kind = 'success' | 'error' | 'info' | 'warning' | 'loading' | undefined;
 
-const Stage = ({ props }: { props: DemoProps }) => {
+const Specimen = ({ props }: { props: DemoProps }) => {
 	const toast = useToast();
 	const [title, setTitle] = useState('');
 	const [description, setDescription] = useState('');
@@ -36,7 +36,7 @@ const Stage = ({ props }: { props: DemoProps }) => {
 	};
 
 	return (
-		<div className="flex w-full max-w-sm flex-col gap-2">
+		<>
 			<Input
 				value={title}
 				onChange={(event) => setTitle(event.target.value)}
@@ -62,9 +62,15 @@ const Stage = ({ props }: { props: DemoProps }) => {
 					{shown === 0 ? 'nothing shown yet' : `${shown} shown`}
 				</span>
 			</div>
-		</div>
+		</>
 	);
 };
+
+const Stage = ({ props }: { props: DemoProps }) => (
+	<div className="flex w-full max-w-sm flex-col gap-2">
+		<Specimen props={props} />
+	</div>
+);
 
 const demo: Demo = {
 	overview: 'regular',

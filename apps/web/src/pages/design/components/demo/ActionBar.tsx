@@ -8,13 +8,13 @@ import { lines, offOf, onOf } from './util';
 
 // The bar a selection turns on. The page shows it by selecting something, so the demo's own button
 // stands in for that press; the bar itself is fixed to the window and rises from its edge.
-const Stage = ({ props }: { props: DemoProps }) => {
+const Specimen = ({ props }: { props: DemoProps }) => {
 	const [visible, setVisible] = useState(false);
 	const toast = useToast();
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
 
 	return (
-		<div className="flex w-full max-w-sm flex-col items-center gap-3">
+		<>
 			<Button variant="outline" onClick={() => setVisible((open) => !open)}>
 				{visible ? 'Clear the selection' : 'Select 2 rows'}
 			</Button>
@@ -39,9 +39,15 @@ const Stage = ({ props }: { props: DemoProps }) => {
 					</Button>
 				</div>
 			</ActionBar>
-		</div>
+		</>
 	);
 };
+
+const Stage = ({ props }: { props: DemoProps }) => (
+	<div className="flex w-full max-w-sm flex-col items-center gap-3">
+		<Specimen props={props} />
+	</div>
+);
 
 const demo: Demo = {
 	overview: 'compact',

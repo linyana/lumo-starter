@@ -4,25 +4,29 @@ import type { Demo, DemoProps } from '../registry';
 import { choices } from './choice';
 import { lines, offOf, onOf } from './util';
 
-const Stage = ({ props }: { props: DemoProps }) => {
+const Specimen = ({ props }: { props: DemoProps }) => {
 	const [value, setValue] = useState(Number(props.step ?? 1) > 1 ? 40 : 47);
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
 
 	return (
-		<div className="w-full max-w-xs">
-			<Slider
-				label="Seat limit"
-				value={value}
-				onChange={(next) => setValue(typeof next === 'number' ? next : (next[0] ?? 0))}
-				max={100}
-				step={Number(props.step ?? 1)}
-				orientation={on('vertical') ? 'vertical' : 'horizontal'}
-				loading={on('loading')}
-				disabled={on('disabled')}
-			/>
-		</div>
+		<Slider
+			label="Seat limit"
+			value={value}
+			onChange={(next) => setValue(typeof next === 'number' ? next : (next[0] ?? 0))}
+			max={100}
+			step={Number(props.step ?? 1)}
+			orientation={on('vertical') ? 'vertical' : 'horizontal'}
+			loading={on('loading')}
+			disabled={on('disabled')}
+		/>
 	);
 };
+
+const Stage = ({ props }: { props: DemoProps }) => (
+	<div className="w-full max-w-xs">
+		<Specimen props={props} />
+	</div>
+);
 
 const demo: Demo = {
 	overview: 'regular',

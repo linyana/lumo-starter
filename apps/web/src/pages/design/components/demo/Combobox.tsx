@@ -15,26 +15,30 @@ const sources: Record<List, { items: string[]; empty?: string }> = {
 	loading: { items: [], empty: 'Loading tokens…' },
 };
 
-const Stage = ({ props }: { props: DemoProps }) => {
+const Specimen = ({ props }: { props: DemoProps }) => {
 	const [value, setValue] = useState<string | null>('Berlin');
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
 	const source = sources[(props.list as List) ?? 'cities'];
 
 	return (
-		<div className="w-full max-w-sm">
-			<Combobox
-				items={source.items}
-				value={value}
-				onChange={setValue}
-				placeholder="Where are you based?"
-				size={(props.size as Size) ?? 'md'}
-				loading={on('loading')}
-				disabled={on('disabled')}
-				empty={source.empty}
-			/>
-		</div>
+		<Combobox
+			items={source.items}
+			value={value}
+			onChange={setValue}
+			placeholder="Where are you based?"
+			size={(props.size as Size) ?? 'md'}
+			loading={on('loading')}
+			disabled={on('disabled')}
+			empty={source.empty}
+		/>
 	);
 };
+
+const Stage = ({ props }: { props: DemoProps }) => (
+	<div className="w-full max-w-sm">
+		<Specimen props={props} />
+	</div>
+);
 
 const demo: Demo = {
 	overview: 'regular',
