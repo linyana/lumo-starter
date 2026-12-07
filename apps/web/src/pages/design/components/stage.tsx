@@ -179,8 +179,8 @@ export const Stage = ({
 						hasControls && '@3xl:grid-cols-[minmax(0,1fr)_17rem]',
 					)}
 				>
-					<div className="min-w-0 overflow-x-auto p-4 sm:p-6">
-						<div className="flex min-h-48 flex-wrap items-center-safe justify-center-safe gap-3">
+					<div className="flex min-w-0 overflow-x-auto p-4 sm:p-6">
+						<div className="flex min-h-48 min-w-0 flex-1 flex-wrap content-center items-center-safe justify-center-safe gap-3">
 							{scenario.render({ props })}
 						</div>
 					</div>
