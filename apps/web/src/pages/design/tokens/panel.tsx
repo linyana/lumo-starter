@@ -41,7 +41,7 @@ export const TokenPanel = ({ query = '' }: { query?: string }) => {
 				any row to change it.
 			</p>
 
-				{visible.map(({ id, label, note, tokens: groupTokens }) => (
+			{visible.map(({ id, label, note, tokens: groupTokens }) => (
 				<section key={id} aria-labelledby={id} className="space-y-3">
 					<h2 id={id} tabIndex={-1} className="scroll-mt-6 text-lg font-semibold">
 						{label}

@@ -110,7 +110,10 @@ export const Stage = ({
 	const { search, hash } = useLocation();
 	const navigate = useNavigate();
 	const fromUrl = new URLSearchParams(search).get('example');
-	const active = Math.max(0, scenarios.findIndex((entry) => entry.title === fromUrl));
+	const active = Math.max(
+		0,
+		scenarios.findIndex((entry) => entry.title === fromUrl),
+	);
 	const [overrides, setOverrides] = useState<DemoProps[]>(() => scenarios.map(() => ({})));
 	const [typed, setTyped] = useState<string[]>(() => scenarios.map(() => ''));
 	const scenario = scenarios[active];
@@ -192,13 +195,13 @@ export const Stage = ({
 							{fields.length > 0 && (
 								<div className="border-t border-border-soft">
 									{fields.map(([prop, control]) => (
-											<ControlRow
-												key={prop}
-												prop={prop}
-												control={control}
-												value={props[prop]}
-												onChange={(value) => setProp({ prop, value })}
-											/>
+										<ControlRow
+											key={prop}
+											prop={prop}
+											control={control}
+											value={props[prop]}
+											onChange={(value) => setProp({ prop, value })}
+										/>
 									))}
 								</div>
 							)}

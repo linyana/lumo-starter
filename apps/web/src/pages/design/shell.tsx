@@ -72,7 +72,13 @@ const keysByHref = (entries: LayoutNavEntry[]): Map<string, string> =>
 
 const selectedKeys = keysByHref(nav);
 
-export const DesignShell = ({ children, wide = false }: { children: ReactNode; wide?: boolean }) => {
+export const DesignShell = ({
+	children,
+	wide = false,
+}: {
+	children: ReactNode;
+	wide?: boolean;
+}) => {
 	const { pathname } = useLocation();
 
 	return (

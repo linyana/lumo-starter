@@ -75,7 +75,8 @@ export function IntentExample() {
 							{label}
 						</dt>
 						<dd className="font-mono text-xs wrap-anywhere text-muted-foreground">
-							{tokens[key]}<span className="sr-only"> supplies {variable}</span>
+							{tokens[key]}
+							<span className="sr-only"> supplies {variable}</span>
 						</dd>
 					</div>
 				))}
@@ -89,7 +90,9 @@ export function SizeExample() {
 		<div className="flex flex-wrap items-end gap-x-6 gap-y-4 rounded-xl border bg-card p-4">
 			{buttonSizes.map((size) => (
 				<figure key={size} className="space-y-2 text-center">
-					<Button size={size} variant="outline">Save</Button>
+					<Button size={size} variant="outline">
+						Save
+					</Button>
 					<figcaption className="font-mono text-xs text-muted-foreground">{size}</figcaption>
 				</figure>
 			))}
@@ -103,7 +106,11 @@ export function AliasExample() {
 			{Object.entries(COLOR_ALIAS).map(([alias, color]) => (
 				<div key={alias} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2.5">
 					<dt className="w-18 font-mono text-xs">{alias}</dt>
-					<dd><Badge color={color} variant="outline">{color}</Badge></dd>
+					<dd>
+						<Badge color={color} variant="outline">
+							{color}
+						</Badge>
+					</dd>
 				</div>
 			))}
 		</dl>
@@ -122,8 +129,12 @@ export function StateExample() {
 		<div className="grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-2">
 			<div className="space-y-3 bg-card p-4">
 				<h3 className="text-sm font-medium">Hover, focus, press</h3>
-				<Toggle variant="outline" size="sm">Pin item</Toggle>
-				<p className="text-xs text-muted-foreground">Hover or Tab to it, then activate it to toggle the pressed state.</p>
+				<Toggle variant="outline" size="sm">
+					Pin item
+				</Toggle>
+				<p className="text-xs text-muted-foreground">
+					Hover or Tab to it, then activate it to toggle the pressed state.
+				</p>
 			</div>
 			<div className="space-y-3 bg-card p-4">
 				<h3 className="text-sm font-medium">Open and selected</h3>
@@ -131,7 +142,9 @@ export function StateExample() {
 				<p className="text-xs text-muted-foreground">Open the menu to see the current selection.</p>
 			</div>
 			<div className="space-y-3 bg-card p-4">
-				<label htmlFor={emailId} className="block text-sm font-medium">Invalid input</label>
+				<label htmlFor={emailId} className="block text-sm font-medium">
+					Invalid input
+				</label>
 				<Input
 					id={emailId}
 					size="sm"
@@ -150,14 +163,20 @@ export function StateExample() {
 					}}
 				/>
 				<p id={`${emailId}-hint`} className="text-xs text-muted-foreground">
-					{showInvalid ? 'Enter a valid email address.' : 'Type an incomplete address, then leave the field.'}
+					{showInvalid
+						? 'Enter a valid email address.'
+						: 'Type an incomplete address, then leave the field.'}
 				</p>
 			</div>
 			<div className="space-y-3 bg-card p-4">
 				<h3 className="text-sm font-medium">Loading and disabled</h3>
 				<div className="flex flex-wrap items-center gap-2">
-					<Button size="sm" loading={loading}>Save</Button>
-					<Button size="sm" variant="outline" disabled>Unavailable</Button>
+					<Button size="sm" loading={loading}>
+						Save
+					</Button>
+					<Button size="sm" variant="outline" disabled>
+						Unavailable
+					</Button>
 				</div>
 				<Switch label="Show loading" value={loading} onChange={setLoading} />
 			</div>

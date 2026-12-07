@@ -30,7 +30,10 @@ function PropsTable({ props }: { props: PropDoc[] }) {
 			tabIndex={0}
 			className="overflow-x-auto rounded-xl border bg-card focus-visible:outline-2 focus-visible:outline-offset-2"
 		>
-			<table className="w-full min-w-[32rem] table-fixed text-start text-sm" aria-labelledby="props">
+			<table
+				className="w-full min-w-[32rem] table-fixed text-start text-sm"
+				aria-labelledby="props"
+			>
 				<thead className="bg-muted/55 text-xs text-muted-foreground">
 					<tr>
 						<th scope="col" className="w-[30%] px-3 py-2.5 text-start font-medium sm:px-4">
@@ -51,7 +54,9 @@ function PropsTable({ props }: { props: PropDoc[] }) {
 								<code className="font-mono text-xs">{prop.name}</code>
 								{!prop.optional && (
 									<>
-										<span aria-hidden="true" className="ms-1 text-destructive">*</span>
+										<span aria-hidden="true" className="ms-1 text-destructive">
+											*
+										</span>
 										<span className="sr-only"> (required)</span>
 									</>
 								)}
@@ -104,12 +109,16 @@ export const DesignComponentPage = () => {
 		<DesignShell>
 			<DesignIntro
 				title={doc?.name ?? (name || 'Component not found')}
-				description={doc === undefined ? undefined : <code className="font-mono">src/{doc.path}</code>}
+				description={
+					doc === undefined ? undefined : <code className="font-mono">src/{doc.path}</code>
+				}
 				parent={parent}
 			/>
 			{doc === undefined || entry === undefined ? (
 				<div className="space-y-2 text-sm">
-					<p className="text-muted-foreground">There is no component documentation at this address.</p>
+					<p className="text-muted-foreground">
+						There is no component documentation at this address.
+					</p>
 					<Link to={overviewHref} className="underline underline-offset-4">
 						Browse components
 					</Link>
