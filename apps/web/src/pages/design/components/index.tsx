@@ -1,7 +1,6 @@
 import { Search } from 'lucide-react';
 import { useState } from 'react';
 import { Button, Input, Tabs } from '@/components';
-import { ToastProvider } from '@/components/ui/feedback/toast';
 import { cn } from '@/lib/utils';
 import { components } from './manifest';
 import { entryOf } from './registry';
@@ -53,48 +52,45 @@ export const DesignComponentsPage = () => {
 				</div>
 			}
 		>
-			{/* The Toast demo reads its queue from context and shows it in the fixed strip. */}
-			<ToastProvider toaster={{ position: 'bottom-center' }}>
-				<Tabs
-					value={active}
-					onChange={select}
-					size="sm"
-					items={[
-						{ value: 'all', label: 'All', content: null },
-						...categories.map((category) => ({
-							value: category,
-							label: category,
-							content: null,
-						})),
-					]}
-					className="mb-4"
-				/>
+			<Tabs
+				value={active}
+				onChange={select}
+				size="sm"
+				items={[
+					{ value: 'all', label: 'All', content: null },
+					...categories.map((category) => ({
+						value: category,
+						label: category,
+						content: null,
+					})),
+				]}
+				className="mb-4"
+			/>
 
-				{shown.length === 0 ? (
-					<div className="flex flex-col items-center gap-3 py-16 text-sm text-muted-foreground">
-						<p>No component matches “{query.trim() || active}”.</p>
-						<Button
-							variant="secondary"
-							size="sm"
-							onClick={() => {
-								setQuery('');
-								select('all');
-							}}
-						>
-							Clear filters
-						</Button>
-					</div>
-				) : (
-					<div
-						key={switched ? active : undefined}
-						className={cn('columns-1 md:columns-2 xl:columns-3', switched && arrive)}
+			{shown.length === 0 ? (
+				<div className="flex flex-col items-center gap-3 py-16 text-sm text-muted-foreground">
+					<p>No component matches “{query.trim() || active}”.</p>
+					<Button
+						variant="secondary"
+						size="sm"
+						onClick={() => {
+							setQuery('');
+							select('all');
+						}}
 					>
-						{shown.map(({ item, demo }) => (
-							<Tile key={item.name} name={item.name} demo={demo} />
-						))}
-					</div>
-				)}
-			</ToastProvider>
+						Clear filters
+					</Button>
+				</div>
+			) : (
+				<div
+					key={switched ? active : undefined}
+					className={cn('columns-1 md:columns-2 xl:columns-3', switched && arrive)}
+				>
+					{shown.map(({ item, demo }) => (
+						<Tile key={item.name} name={item.name} demo={demo} />
+					))}
+				</div>
+			)}
 		</DesignShell>
 	);
 };

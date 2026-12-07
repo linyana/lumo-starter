@@ -22,10 +22,14 @@ const sizeOptions: SelectOption<number>[] = PAGE_SIZE_OPTIONS.map((size) => ({
 
 export const PreferenceSection = () => {
 	const { theme, setTheme } = useTheme();
-	const { settings, update } = useSetting();
+	const { settings, ready, update } = useSetting();
 	const form = useForm();
 
 	const autosave = useHttp({ endpoint: update, successMessage: 'Preference saved', form });
+
+	// A form seeds once, from whatever it is given at mount: it waits for the stored preference
+	// rather than opening on the default and refusing to take the real one afterwards.
+	if (!ready) return null;
 
 	return (
 		<Form

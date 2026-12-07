@@ -15,10 +15,11 @@ import {
 } from 'react';
 import { settingsApi } from '@/api';
 import { useHttp } from '@/hooks';
-import { FullPageLoader, useAuth } from '@/providers/auth';
+import { useAuth } from '@/providers/auth';
 
 type SettingContextValue = {
 	settings: UserSettingContent;
+	ready: boolean;
 	update: (input: UpdateUserSettingInput) => Promise<UserSettingContent>;
 };
 
@@ -26,6 +27,12 @@ const SettingContext = createContext<SettingContextValue | null>(null);
 
 const EMPTY: UserSetting = { type: 'user', content: userSettingContentDefaults, updatedAt: null };
 
+/**
+ * Settings are preferences, so this provider reports `ready` rather than withholding the app while
+ * they load: the two screens that open on a stored value wait for it themselves. Withholding here
+ * covered every route, and the design pages — public, so they paint before the session resolves —
+ * flashed a full-page loader a moment after they had already appeared.
+ */
 export const SettingProvider = ({ children }: { children: ReactNode }) => {
 	const { status } = useAuth();
 
@@ -61,11 +68,9 @@ export const SettingProvider = ({ children }: { children: ReactNode }) => {
 	}, []);
 
 	const value = useMemo<SettingContextValue>(
-		() => ({ settings: setting.content, update }),
-		[setting.content, update],
+		() => ({ settings: setting.content, ready, update }),
+		[setting.content, ready, update],
 	);
-
-	if (status === 'authenticated' && !ready) return <FullPageLoader />;
 
 	return <SettingContext.Provider value={value}>{children}</SettingContext.Provider>;
 };

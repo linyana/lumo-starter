@@ -1,13 +1,13 @@
 import { membersApi } from '@/api';
+import { Spinner } from '@/components';
 import { useQuery } from '@/hooks';
 import { Can } from '@/providers/auth';
 import { useSetting } from '@/providers/setting';
 import { CreateMember } from './create';
 import { MemberList } from './list';
 
-export const MembersPage = () => {
-	const { settings } = useSetting();
-	const list = useQuery({ fetcher: membersApi.list, pageSize: settings.pageSize });
+const MembersScreen = ({ pageSize }: { pageSize: number }) => {
+	const list = useQuery({ fetcher: membersApi.list, pageSize });
 
 	return (
 		<div className="space-y-3">
@@ -26,4 +26,21 @@ export const MembersPage = () => {
 			<MemberList list={list} />
 		</div>
 	);
+};
+
+export const MembersPage = () => {
+	const { settings, ready } = useSetting();
+
+	// The list opens on the rows-per-page the account holds: mounting it before that is known would
+	// ask the server for the default size and leave the first page at the wrong one.
+	if (!ready) {
+		return (
+			<div className="flex items-center gap-2 text-sm text-muted-foreground">
+				<Spinner size={1} label="Loading members" />
+				Loading members…
+			</div>
+		);
+	}
+
+	return <MembersScreen pageSize={settings.pageSize} />;
 };
