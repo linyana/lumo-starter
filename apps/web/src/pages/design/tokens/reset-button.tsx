@@ -1,6 +1,6 @@
 import { RotateCcw } from 'lucide-react';
 import { Button } from '@/components';
-import { useTokenEditor } from './editor';
+import { useTokenEditor } from './context';
 
 export const ResetOverrides = () => {
 	const editor = useTokenEditor();

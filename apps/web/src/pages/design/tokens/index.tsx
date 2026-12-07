@@ -20,7 +20,8 @@ export const DesignTokensPage = () => {
 			actions={
 				<Input
 					size="sm"
-					className="w-52"
+					className="w-52 max-w-full"
+					aria-label="Filter tokens"
 					placeholder="Filter tokens"
 					value={query}
 					onChange={(event) => setQuery(event.target.value)}

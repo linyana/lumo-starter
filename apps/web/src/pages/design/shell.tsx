@@ -4,8 +4,8 @@ import { NavLink, useLocation } from 'react-router';
 import { Layout, type LayoutNavEntry } from '@/providers/layout';
 import { ThemeToggle } from '@/providers/theme';
 import { components } from './components/manifest';
+import { DesignHeader, type DesignHeaderProps } from './header';
 import { TokenEditorProvider } from './tokens/editor';
-import { ResetOverrides } from './tokens/reset-button';
 
 const componentHref = (name: string): string => `/design/components/${name}`;
 
@@ -72,17 +72,7 @@ const keysByHref = (entries: LayoutNavEntry[]): Map<string, string> =>
 
 const selectedKeys = keysByHref(nav);
 
-export const DesignShell = ({
-	title,
-	description,
-	actions,
-	children,
-}: {
-	title: ReactNode;
-	description?: ReactNode;
-	actions?: ReactNode;
-	children: ReactNode;
-}) => {
+export const DesignShell = ({ children, ...header }: DesignHeaderProps & { children: ReactNode }) => {
 	const { pathname } = useLocation();
 
 	return (
@@ -92,6 +82,7 @@ export const DesignShell = ({
 				selectedKey={selectedKeys.get(pathname)}
 				logo={<img src="/logo.svg" alt="" className="size-5 shrink-0" />}
 				title="Design"
+				header={<DesignHeader {...header} />}
 				resetScrollKey={pathname}
 				footer={
 					<div className="flex items-center gap-2">
@@ -102,16 +93,6 @@ export const DesignShell = ({
 					</div>
 				}
 			>
-				<Layout.Header
-					title={title}
-					description={description}
-					actions={
-						<>
-							{actions}
-							<ResetOverrides />
-						</>
-					}
-				/>
 				<Layout.Content>{children}</Layout.Content>
 			</Layout>
 		</TokenEditorProvider>

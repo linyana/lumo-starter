@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { Button, Input, Popover, Separator } from '@/components';
 import { components } from '../components/manifest';
-import { useTokenEditor } from './editor';
+import { useTokenEditor } from './context';
 import { editTargetOf, isLive, paintsAsColor, tokenNamed, valueOf } from './model';
 
 const ValueEditor = ({ name }: { name: string }) => {

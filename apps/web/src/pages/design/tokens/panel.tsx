@@ -1,4 +1,4 @@
-import { useTokenEditor } from './editor';
+import { useTokenEditor } from './context';
 import { editTargetOf, inheritedFromLight, isLive, tokenGroups } from './model';
 import { TokenRow } from './token-row';
 

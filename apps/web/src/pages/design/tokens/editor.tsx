@@ -1,27 +1,7 @@
-import {
-	createContext,
-	useCallback,
-	useContext,
-	useMemo,
-	useSyncExternalStore,
-	type ReactNode,
-} from 'react';
+import { useCallback, useMemo, useSyncExternalStore, type ReactNode } from 'react';
 import { useTheme } from '@/providers/theme';
+import { TokenEditorContext, type Theme, type TokenEditor, type TokenOverrides } from './context';
 import { editTargetOf, tokenNamed, valueOf } from './model';
-
-type Theme = 'light' | 'dark';
-
-type TokenOverrides = Record<Theme, Record<string, string>>;
-
-export type TokenEditor = {
-	theme: Theme;
-	overrides: TokenOverrides;
-	count: number;
-	set: (input: { name: string; value: string }) => void;
-	reset: () => void;
-	valueOf: (name: string) => string;
-	overridden: (name: string) => boolean;
-};
 
 const unsafe = /[{};]/;
 const empty: TokenOverrides = { light: {}, dark: {} };
@@ -68,8 +48,6 @@ const Style = ({ overrides }: { overrides: TokenOverrides }) => (
 	)}}`}</style>
 );
 
-const TokenEditorContext = createContext<TokenEditor | null>(null);
-
 export const TokenEditorProvider = ({ children }: { children: ReactNode }) => {
 	const { resolved } = useTheme();
 	const overrides = useSyncExternalStore(subscribe, getSnapshot);
@@ -106,10 +84,4 @@ export const TokenEditorProvider = ({ children }: { children: ReactNode }) => {
 			{children}
 		</TokenEditorContext.Provider>
 	);
-};
-
-export const useTokenEditor = (): TokenEditor => {
-	const context = useContext(TokenEditorContext);
-	if (context === null) throw new Error('useTokenEditor must be used inside <TokenEditorProvider>');
-	return context;
 };

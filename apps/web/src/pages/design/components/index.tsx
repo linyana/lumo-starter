@@ -39,15 +39,19 @@ export const DesignComponentsPage = () => {
 			title="Components"
 			description="Every tile is the component running: press it, type in it, open it. The pill names the page it belongs to."
 			actions={
-				<div className="relative">
-					<Search className="pointer-events-none absolute top-1/2 inset-s-2.5 size-3.5 -translate-y-1/2 text-muted-foreground" />
+				<div className="relative w-56 max-w-full">
 					<Input
 						size="sm"
-						className="w-56 ps-8"
+						classNames={{ input: 'ps-8' }}
+						aria-label="Filter components"
 						placeholder="Filter components"
 						value={query}
 						onChange={(event) => setQuery(event.target.value)}
 						clearable
+					/>
+					<Search
+						aria-hidden="true"
+						className="pointer-events-none absolute inset-y-0 inset-s-2.5 my-auto size-3.5 text-muted-foreground"
 					/>
 				</div>
 			}

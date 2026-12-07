@@ -86,7 +86,8 @@ export const DesignComponentPage = () => {
 	return (
 		<DesignShell
 			title={doc?.name ?? name}
-			description={doc === undefined ? undefined : `src/${doc.path}`}
+			description={doc === undefined ? undefined : <code className="font-mono">src/{doc.path}</code>}
+			parent={{ label: 'Components', href: '/design/components' }}
 		>
 			{doc === undefined || entry === undefined ? (
 				<p className="text-sm text-muted-foreground">
