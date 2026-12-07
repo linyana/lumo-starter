@@ -1,10 +1,10 @@
 import { Boxes, FlaskConical, LayoutGrid, Palette, Ruler } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router';
+import { cn } from '@/lib/utils';
 import { Layout, type LayoutNavEntry } from '@/providers/layout';
 import { ThemeToggle } from '@/providers/theme';
 import { components } from './components/manifest';
-import { DesignHeader, type DesignHeaderProps } from './header';
 import { TokenEditorProvider } from './tokens/editor';
 
 const componentHref = (name: string): string => `/design/components/${name}`;
@@ -72,7 +72,7 @@ const keysByHref = (entries: LayoutNavEntry[]): Map<string, string> =>
 
 const selectedKeys = keysByHref(nav);
 
-export const DesignShell = ({ children, ...header }: DesignHeaderProps & { children: ReactNode }) => {
+export const DesignShell = ({ children, wide = false }: { children: ReactNode; wide?: boolean }) => {
 	const { pathname } = useLocation();
 
 	return (
@@ -82,18 +82,15 @@ export const DesignShell = ({ children, ...header }: DesignHeaderProps & { child
 				selectedKey={selectedKeys.get(pathname)}
 				logo={<img src="/logo.svg" alt="" className="size-5 shrink-0" />}
 				title="Design"
-				header={<DesignHeader {...header} />}
+				brandActions={<ThemeToggle />}
 				resetScrollKey={pathname}
-				footer={
-					<div className="flex items-center gap-2">
-						<span className="text-xs text-muted-foreground">dev only</span>
-						<div className="ms-auto">
-							<ThemeToggle />
-						</div>
-					</div>
-				}
+				footer={<span className="text-xs text-muted-foreground">dev only</span>}
 			>
-				<Layout.Content>{children}</Layout.Content>
+				<Layout.Content>
+					<div className={cn('@container mx-auto w-full min-w-0 space-y-6', !wide && 'max-w-6xl')}>
+						{children}
+					</div>
+				</Layout.Content>
 			</Layout>
 		</TokenEditorProvider>
 	);

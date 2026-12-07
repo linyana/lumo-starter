@@ -7,6 +7,8 @@ export const Tabs = ({
 	value,
 	defaultValue,
 	onChange,
+	ariaLabel,
+	keepMounted,
 	variant = 'rounded',
 	size = 'md',
 	className,
@@ -22,7 +24,7 @@ export const Tabs = ({
 		size={size}
 		className={cn(className, classNames?.root)}
 	>
-		<TabsList className={classNames?.list}>
+		<TabsList aria-label={ariaLabel} className={classNames?.list}>
 			<TabsIndicator className={classNames?.indicator} />
 			{items.map((item) => (
 				<TabsTab
@@ -37,7 +39,12 @@ export const Tabs = ({
 			))}
 		</TabsList>
 		{items.map((item) => (
-			<TabsPanel key={item.value} value={item.value} className={classNames?.panel}>
+			<TabsPanel
+				key={item.value}
+				value={item.value}
+				keepMounted={keepMounted}
+				className={classNames?.panel}
+			>
 				{item.content}
 			</TabsPanel>
 		))}

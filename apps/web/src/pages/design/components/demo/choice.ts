@@ -12,10 +12,13 @@ export const words = (hint: string): Control => ({ kind: 'text', hint });
 
 // How a prop is offered: enumerated strings where a demo says so, numbers as sliders, other
 // strings as free text, booleans as what is left.
-export function withAutoChoices(
-	controls: Record<string, Control>,
-	props: Record<string, unknown>,
-): Record<string, Control> {
+export function withAutoChoices({
+	controls,
+	props,
+}: {
+	controls: Record<string, Control>;
+	props: Record<string, unknown>;
+}): Record<string, Control> {
 	const merged: Record<string, Control> = { ...controls };
 
 	for (const [prop, value] of Object.entries(props)) {

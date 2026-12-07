@@ -16,13 +16,11 @@ import { MobileNavigation } from './mobile';
 import { Sidebar } from './sidebar';
 import type { LayoutNavEntry } from './types';
 
-const surfaceFrame = 'relative flex min-h-0 min-w-0 flex-1 flex-col';
-
 export const layoutVariants = tv({
 	slots: {
 		root: 'flex h-svh w-full overflow-hidden bg-layout-background',
 		main: 'flex min-h-0 min-w-0 flex-1 flex-col',
-		surface: surfaceFrame,
+		surface: cn('relative flex min-w-0 flex-1 flex-col', scrollArea),
 	},
 	variants: {
 		variant: {
@@ -49,7 +47,6 @@ type IPropsType = Omit<ComponentProps<'div'>, 'title' | 'onSelect'> & {
 	title?: ReactNode;
 	brandActions?: ReactNode;
 	toolbar?: ReactNode;
-	header?: ReactNode;
 	footer?: ReactNode;
 	collapsible?: boolean;
 	defaultCollapsed?: boolean;
@@ -67,7 +64,6 @@ function LayoutRoot({
 	title,
 	brandActions,
 	toolbar,
-	header,
 	footer,
 	collapsible = false,
 	defaultCollapsed = false,
@@ -110,16 +106,6 @@ function LayoutRoot({
 		return () => window.removeEventListener('keydown', onKeyDown);
 	}, [collapsible, toggle]);
 
-	const content = (
-		<main
-			ref={surfaceRef}
-			data-slot="layout-surface"
-			className={cn(header == null ? surface() : surfaceFrame, scrollArea)}
-		>
-			{children}
-		</main>
-	);
-
 	return (
 		<div
 			data-slot="layout"
@@ -155,14 +141,9 @@ function LayoutRoot({
 						resetScrollKey={resetScrollKey}
 					/>
 				)}
-				{header == null ? (
-					content
-				) : (
-					<div className={cn(surface(), 'overflow-clip')}>
-						{header}
-						{content}
-					</div>
-				)}
+				<main ref={surfaceRef} data-slot="layout-surface" className={surface()}>
+					{children}
+				</main>
 			</div>
 		</div>
 	);

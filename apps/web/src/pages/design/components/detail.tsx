@@ -1,82 +1,99 @@
-import { useParams } from 'react-router';
-import { Card } from '@/components';
+import { Link, useParams } from 'react-router';
+import { DesignDocBody } from '../doc-body';
+import { DesignIntro } from '../intro';
 import { DesignShell } from '../shell';
 import { TokenList } from '../tokens/list';
-import { docOf } from './manifest';
+import { ResetOverrides } from '../tokens/reset-button';
+import { docOf, type ComponentDoc, type PropDoc } from './manifest';
 import { entryOf } from './registry';
 import { scenariosOf } from './scenarios';
 import { Stage } from './stage';
 
-const PropsTable = ({ name }: { name: string }) => {
-	const doc = docOf(name);
-	if (doc === undefined) return null;
+const overviewHref = '/design/components';
+const parent = { label: 'Components', href: overviewHref };
+const sections = [
+	{ id: 'examples', label: 'Examples' },
+	{ id: 'usage', label: 'Usage' },
+	{ id: 'props', label: 'Props' },
+	{ id: 'tokens', label: 'Tokens' },
+] as const;
 
-	if (doc.props.length === 0) {
-		return (
-			<p className="text-sm text-muted-foreground">
-				No props of its own: everything is passed through to the parts or the native element.
-			</p>
-		);
+function PropsTable({ props }: { props: PropDoc[] }) {
+	if (props.length === 0) {
+		return <p className="text-sm text-muted-foreground">No component-specific props.</p>;
 	}
 
 	return (
-		<div className="overflow-x-auto">
-			<table className="w-full text-left text-sm">
-				<thead className="text-xs text-muted-foreground">
+		<div
+			role="region"
+			aria-labelledby="props"
+			tabIndex={0}
+			className="overflow-x-auto rounded-xl border bg-card focus-visible:outline-2 focus-visible:outline-offset-2"
+		>
+			<table className="w-full min-w-[32rem] table-fixed text-start text-sm" aria-labelledby="props">
+				<thead className="bg-muted/55 text-xs text-muted-foreground">
 					<tr>
-						<th className="py-1.5 pe-4 font-medium">Prop</th>
-						<th className="py-1.5 pe-4 font-medium">Type</th>
-						<th className="py-1.5 font-medium">Note</th>
+						<th scope="col" className="w-[30%] px-3 py-2.5 text-start font-medium sm:px-4">
+							Prop
+						</th>
+						<th scope="col" className="w-[35%] px-3 py-2.5 text-start font-medium sm:px-4">
+							Type
+						</th>
+						<th scope="col" className="px-3 py-2.5 text-start font-medium sm:px-4">
+							Description
+						</th>
 					</tr>
 				</thead>
 				<tbody>
-					{doc.props.map((prop) => (
+					{props.map((prop) => (
 						<tr key={prop.name} className="border-t border-border-soft align-top">
-							<td className="py-1.5 pe-4 whitespace-nowrap">
+							<th scope="row" className="px-3 py-2.5 text-start font-medium wrap-anywhere sm:px-4">
 								<code className="font-mono text-xs">{prop.name}</code>
-								{!prop.optional && <span className="ms-1 text-destructive">*</span>}
-							</td>
-							<td className="py-1.5 pe-4">
+								{!prop.optional && (
+									<>
+										<span aria-hidden="true" className="ms-1 text-destructive">*</span>
+										<span className="sr-only"> (required)</span>
+									</>
+								)}
+							</th>
+							<td className="px-3 py-2.5 wrap-anywhere sm:px-4">
 								<code className="font-mono text-xs text-muted-foreground">{prop.type}</code>
 							</td>
-							<td className="py-1.5 text-xs text-muted-foreground">{prop.description ?? '—'}</td>
+							<td className="px-3 py-2.5 text-xs leading-relaxed wrap-anywhere text-muted-foreground sm:px-4">
+								{prop.description ?? '—'}
+							</td>
 						</tr>
 					))}
 				</tbody>
 			</table>
 		</div>
 	);
-};
+}
 
-const Tokens = ({ name }: { name: string }) => {
-	const doc = docOf(name);
-	if (doc === undefined) return null;
-
+function Tokens({ doc }: { doc: ComponentDoc }) {
 	const shared = doc.sharedTokens.filter((token) => !doc.tokens.includes(token));
 
 	if (doc.tokens.length === 0 && shared.length === 0) {
-		return <p className="text-sm text-muted-foreground">No token references.</p>;
+		return <p className="text-sm text-muted-foreground">This component has no token references.</p>;
 	}
 
 	return (
-		<div className="space-y-4">
+		<div className="divide-y divide-border-soft rounded-xl border bg-card">
 			{doc.tokens.length > 0 && (
-				<div>
-					<p className="mb-1.5 text-xs text-muted-foreground">Declared in the component</p>
+				<div className="space-y-1.5 px-4 py-3">
+					<h3 className="text-sm font-medium">Component tokens</h3>
 					<TokenList tokens={doc.tokens} />
 				</div>
 			)}
 			{shared.length > 0 && (
-				<div>
-					<p className="mb-1.5 text-xs text-muted-foreground">
-						From the shared interaction layer <code className="font-mono">lib/control</code>
-					</p>
+				<div className="space-y-1.5 px-4 py-3">
+					<h3 className="text-sm font-medium">Shared interaction tokens</h3>
 					<TokenList tokens={shared} />
 				</div>
 			)}
 		</div>
 	);
-};
+}
 
 export const DesignComponentPage = () => {
 	const { name = '' } = useParams();
@@ -84,42 +101,52 @@ export const DesignComponentPage = () => {
 	const entry = entryOf(name);
 
 	return (
-		<DesignShell
-			title={doc?.name ?? name}
-			description={doc === undefined ? undefined : <code className="font-mono">src/{doc.path}</code>}
-			parent={{ label: 'Components', href: '/design/components' }}
-		>
+		<DesignShell>
+			<DesignIntro
+				title={doc?.name ?? (name || 'Component not found')}
+				description={doc === undefined ? undefined : <code className="font-mono">src/{doc.path}</code>}
+				parent={parent}
+			/>
 			{doc === undefined || entry === undefined ? (
-				<p className="text-sm text-muted-foreground">
-					<code className="font-mono">{name}</code> has no page. The specimen comes from{' '}
-					<code className="font-mono">components/demo/{name}.tsx</code>, and the props from the
-					manifest — run <code className="font-mono">pnpm --filter @lumo/web design:manifest</code>.
-				</p>
-			) : (
-				<div key={name} className="space-y-3">
-					<Stage
-						name={doc.name}
-						scenarios={scenariosOf(entry.demo)}
-						controls={entry.demo.controls}
-						text={entry.demo.text}
-					/>
-
-					<div className="grid items-start gap-3 xl:grid-cols-2">
-						<Card
-							title="Props"
-							description="Read off the source. The switches above are the props this demo can be given."
-						>
-							<PropsTable name={doc.name} />
-						</Card>
-
-						<Card
-							title="Tokens"
-							description="Click a row to change the value; it applies immediately and can be reset to the source value."
-						>
-							<Tokens name={doc.name} />
-						</Card>
-					</div>
+				<div className="space-y-2 text-sm">
+					<p className="text-muted-foreground">There is no component documentation at this address.</p>
+					<Link to={overviewHref} className="underline underline-offset-4">
+						Browse components
+					</Link>
 				</div>
+			) : (
+				<DesignDocBody sections={sections}>
+					<article key={doc.name} className="space-y-9">
+						<Stage
+							name={doc.name}
+							scenarios={scenariosOf(entry.demo)}
+							controls={entry.demo.controls}
+							text={entry.demo.text}
+						/>
+
+						<section aria-labelledby="props" className="space-y-3">
+							<h2 id="props" tabIndex={-1} className="scroll-mt-6 text-lg font-semibold">
+								Props
+							</h2>
+							<PropsTable props={doc.props} />
+						</section>
+
+						<section aria-labelledby="tokens" className="space-y-3">
+							<div className="flex flex-wrap items-center justify-between gap-2">
+								<h2 id="tokens" tabIndex={-1} className="scroll-mt-6 text-lg font-semibold">
+									Tokens
+								</h2>
+								<ResetOverrides />
+							</div>
+							{(doc.tokens.length > 0 || doc.sharedTokens.length > 0) && (
+								<p className="text-sm text-muted-foreground">
+									Select a token to inspect its value and edit it where supported.
+								</p>
+							)}
+							<Tokens doc={doc} />
+						</section>
+					</article>
+				</DesignDocBody>
 			)}
 		</DesignShell>
 	);
