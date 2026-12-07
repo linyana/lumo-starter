@@ -1026,6 +1026,81 @@
 			]
 		},
 		{
+			"name": "ColorPicker",
+			"category": "form",
+			"path": "components/ui/form/color-picker",
+			"props": [
+				{
+					"name": "alpha",
+					"type": "boolean",
+					"optional": true
+				},
+				{
+					"name": "className",
+					"type": "string",
+					"optional": true
+				},
+				{
+					"name": "defaultValue",
+					"type": "string",
+					"optional": true
+				},
+				{
+					"name": "disabled",
+					"type": "boolean",
+					"optional": true
+				},
+				{
+					"name": "inline",
+					"type": "boolean",
+					"optional": true
+				},
+				{
+					"name": "label",
+					"type": "string",
+					"optional": true,
+					"description": "Accessible name of the color setting."
+				},
+				{
+					"name": "name",
+					"type": "string",
+					"optional": true
+				},
+				{
+					"name": "onChange",
+					"type": "((value: string) => void)",
+					"optional": true,
+					"description": "Emits lowercase hex, with an alpha byte only for translucent colors."
+				},
+				{
+					"name": "presets",
+					"type": "readonly string[]",
+					"optional": true,
+					"description": "Hex swatches to offer. Pass an empty array to hide the palette."
+				},
+				{
+					"name": "value",
+					"type": "string",
+					"optional": true,
+					"description": "Hex color in #RGB, #RGBA, #RRGGBB, or #RRGGBBAA notation."
+				}
+			],
+			"tokens": [
+				"--background",
+				"--border",
+				"--destructive",
+				"--duration-state",
+				"--foreground",
+				"--muted",
+				"--muted-foreground",
+				"--popover",
+				"--popover-foreground",
+				"--radius",
+				"--ring"
+			],
+			"sharedTokens": []
+		},
+		{
 			"name": "Combobox",
 			"category": "form",
 			"path": "components/ui/form/combobox",

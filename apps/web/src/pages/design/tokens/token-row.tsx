@@ -1,48 +1,69 @@
 import { RotateCcw } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
-import { Button, Input, Popover, Separator } from '@/components';
+import {
+	Button,
+	ColorPicker,
+	Input,
+	parseColorPickerValue,
+	Popover,
+	Separator,
+} from '@/components';
 import { components } from '../components/manifest';
 import { useTokenEditor } from './context';
 import { editTargetOf, isLive, paintsAsColor, tokenNamed, valueOf } from './model';
 
-const ValueEditor = ({ name }: { name: string }) => {
+const ValueEditor = ({ name, color }: { name: string; color: string | undefined }) => {
 	const editor = useTokenEditor();
 	const target = editTargetOf(name);
 	const value = editor.valueOf(name);
+	const disabled = !isLive(target);
 	const [draft, setDraft] = useState(value);
 
 	useEffect(() => setDraft(value), [value]);
 
 	return (
-		<div className="flex items-center gap-1">
-			<Input
-				size="sm"
-				aria-label={name}
-				value={draft}
-				disabled={!isLive(target)}
-				onChange={(event) => {
-					setDraft(event.target.value);
-					editor.set({ name: target, value: event.target.value });
-				}}
-				onKeyDown={(event) => {
-					if (event.key === 'Escape') {
-						editor.set({ name: target, value: '' });
-						setDraft(editor.valueOf(name));
-					}
-				}}
-				className="min-w-0 flex-1 font-mono text-xs"
-			/>
-			<Button
-				type="button"
-				variant="ghost"
-				size="icon-sm"
-				aria-label={`Reset ${name}`}
-				icon={<RotateCcw />}
-				disabled={!editor.overridden(name)}
-				onClick={() => editor.set({ name: target, value: '' })}
-				className="shrink-0"
-			/>
+		<div className="space-y-3">
+			{color !== undefined && (
+				<ColorPicker
+					label={`Edit ${name} color`}
+					value={color}
+					onChange={(next) => editor.set({ name: target, value: next })}
+					disabled={disabled}
+					className="w-full rounded-none border-0 bg-transparent p-0"
+					alpha
+					inline
+				/>
+			)}
+			<div className="flex items-center gap-1">
+				<Input
+					size="sm"
+					aria-label={`CSS value for ${name}`}
+					value={draft}
+					disabled={disabled}
+					onChange={(event) => {
+						setDraft(event.target.value);
+						editor.set({ name: target, value: event.target.value });
+					}}
+					onKeyDown={(event) => {
+						if (event.key === 'Escape') {
+							editor.set({ name: target, value: '' });
+							setDraft(editor.valueOf(name));
+						}
+					}}
+					className="min-w-0 flex-1 font-mono text-xs"
+				/>
+				<Button
+					type="button"
+					variant="ghost"
+					size="icon-sm"
+					aria-label={`Reset ${name}`}
+					icon={<RotateCcw />}
+					disabled={!editor.overridden(name)}
+					onClick={() => editor.set({ name: target, value: '' })}
+					className="shrink-0"
+				/>
+			</div>
 		</div>
 	);
 };
@@ -53,6 +74,8 @@ export const TokenRow = ({ name }: { name: string }) => {
 	const target = editTargetOf(name);
 	const token = tokenNamed(target);
 	const value = editor.valueOf(name);
+	const isColor = paintsAsColor(value);
+	const color = isColor ? parseColorPickerValue({ text: value, alpha: true }) : undefined;
 	const light =
 		editor.overrides.light[target] ??
 		(token === undefined ? '' : valueOf({ token, theme: 'light' }));
@@ -74,7 +97,7 @@ export const TokenRow = ({ name }: { name: string }) => {
 			align="start"
 			anchor={point}
 			arrow={false}
-			className="w-80"
+			className={`max-h-(--available-height) max-w-(--available-width) overflow-y-auto overscroll-contain ${color === undefined ? 'w-80' : 'w-96'}`}
 			trigger={
 				<button
 					type="button"
@@ -83,7 +106,7 @@ export const TokenRow = ({ name }: { name: string }) => {
 					className="flex w-full items-start gap-2 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-accent"
 				>
 					<span className="mt-1 grid size-4 shrink-0 place-items-center">
-						{paintsAsColor(value) && (
+						{isColor && (
 							<span
 								aria-hidden
 								className="size-4 rounded border border-border-soft"
@@ -104,7 +127,7 @@ export const TokenRow = ({ name }: { name: string }) => {
 					<p className="text-[11px] text-muted-foreground">{status}</p>
 				</div>
 
-				<ValueEditor name={name} />
+				<ValueEditor name={name} color={color} />
 
 				<div className="grid grid-cols-2 gap-2 text-[11px]">
 					<div className="min-w-0">

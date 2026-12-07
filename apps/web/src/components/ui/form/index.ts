@@ -1,6 +1,7 @@
 export * from './button';
 export * from './checkbox';
 export * from './clear';
+export * from './color-picker';
 export * from './combobox';
 export * from './field';
 export * from './fieldset';
