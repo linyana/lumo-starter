@@ -38,12 +38,16 @@ const demo: Demo = {
 	Stage,
 	usage: (props) =>
 		lines(
-			'<Avatar',
-			`  alt=${JSON.stringify(onOf({ props, key: 'initials' }) ? 'Rik Li' : 'Lumo')}`,
-			`  size=${JSON.stringify(props.size)}`,
-			`  shape=${JSON.stringify(props.shape)}`,
-			onOf({ props, key: 'photo' }) && '  src="/avatars/rik.png"',
-			'/>',
+			'return (',
+			'  <Avatar',
+			`    alt=${JSON.stringify(onOf({ props, key: 'initials' }) ? 'Rik Li' : 'Lumo')}`,
+			props.size !== undefined && props.size !== 'md' && `    size=${JSON.stringify(props.size)}`,
+			props.shape !== undefined &&
+				props.shape !== 'circle' &&
+				`    shape=${JSON.stringify(props.shape)}`,
+			onOf({ props, key: 'photo' }) && '    src="/logo.svg"',
+			'  />',
+			');',
 		),
 };
 

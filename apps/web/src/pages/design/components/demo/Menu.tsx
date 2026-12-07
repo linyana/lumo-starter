@@ -1,24 +1,20 @@
 import { Ellipsis } from 'lucide-react';
-import { Button } from '@/components';
-import { Menu } from '@/components/ui/overlay/menu';
+import { Button, Menu } from '@/components';
 import type { Demo, DemoProps } from '../registry';
-import { lines, offOf, onOf } from './util';
+import { lines, onOf } from './util';
 
-const items = [
-	{ label: 'Rename', onClick: () => {} },
-	{ label: 'Duplicate', onClick: () => {} },
-	{ label: 'Disable', disabled: true, onClick: () => {} },
-	{ label: 'Delete', destructive: true, separatorBefore: true, onClick: () => {} },
-];
-
-// The real menu on the button a page gives it: nothing is on the page until somebody presses.
 const Stage = ({ props }: { props: DemoProps }) => {
-	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
+	const destructive = onOf({ props, key: 'destructive' });
 
 	return (
 		<Menu
 			trigger={<Button variant="outline" size="icon-sm" aria-label="Actions" icon={<Ellipsis />} />}
-			items={on('destructive') ? items : items.filter((item) => !item.destructive)}
+			items={[
+				{ label: 'Rename', onClick: () => {} },
+				{ label: 'Duplicate', onClick: () => {} },
+				{ label: 'Disable', disabled: true, onClick: () => {} },
+				{ label: 'Delete', destructive, separatorBefore: destructive, onClick: () => {} },
+			]}
 		/>
 	);
 };
@@ -33,16 +29,24 @@ const demo: Demo = {
 	Stage,
 	usage: (props) =>
 		lines(
-			`<Menu`,
-			`  trigger={<Button icon={<Ellipsis />} aria-label="Actions" />}`,
-			`  items={[`,
-			`    { label: 'Rename', onClick: rename },`,
-			`    { label: 'Duplicate', onClick: duplicate },`,
-			onOf({ props, key: 'destructive' })
-				? `    { label: 'Delete', destructive: true, separatorBefore: true, onClick: remove },`
-				: `    { label: 'Delete', onClick: remove },`,
-			`  ]}`,
-			`/>`,
+			"const select = (action: string) => console.info('Selected:', action);",
+			'',
+			'return (',
+			'  <Menu',
+			'    trigger={<Button variant="outline" size="icon-sm" aria-label="Actions" icon={<Ellipsis />} />}',
+			'    items={[',
+			"      { label: 'Rename', onClick: () => select('Rename') },",
+			"      { label: 'Duplicate', onClick: () => select('Duplicate') },",
+			"      { label: 'Disable', disabled: true },",
+			'      {',
+			"        label: 'Delete',",
+			onOf({ props, key: 'destructive' }) && '        destructive: true,',
+			onOf({ props, key: 'destructive' }) && '        separatorBefore: true,',
+			"        onClick: () => select('Delete'),",
+			'      },',
+			'    ]}',
+			'  />',
+			');',
 		),
 };
 

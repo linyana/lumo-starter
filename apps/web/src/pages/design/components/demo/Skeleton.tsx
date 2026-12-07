@@ -49,13 +49,24 @@ const demo: Demo = {
 	hidden: [],
 	props: { effect: 'shimmer' },
 	Stage,
-	usage: (props) =>
-		lines(
-			`<Skeleton effect=${JSON.stringify(props.effect)} className="h-3 w-full" />`,
-			`<Skeleton effect=${JSON.stringify(props.effect)} className="h-3 w-2/3" />`,
-			onOf({ props, key: 'card' }) &&
-				`<Skeleton effect=${JSON.stringify(props.effect)} className="size-9 rounded-full" />`,
-		),
+	usage: (props) => {
+		const effect =
+			props.effect === undefined || props.effect === 'shimmer'
+				? ''
+				: ` effect=${JSON.stringify(props.effect)}`;
+		const card = onOf({ props, key: 'card' });
+
+		return lines(
+			'return (',
+			'  <div className="space-y-2">',
+			card && `    <Skeleton${effect} className="size-9 rounded-full" />`,
+			`    <Skeleton${effect} className="h-3 w-full" />`,
+			`    <Skeleton${effect} className="h-3 w-2/3" />`,
+			!card && `    <Skeleton${effect} className="h-8 w-24 rounded-md" />`,
+			'  </div>',
+			');',
+		);
+	},
 };
 
 export default demo;

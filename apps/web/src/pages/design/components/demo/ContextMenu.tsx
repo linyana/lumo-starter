@@ -1,14 +1,11 @@
 import { Ellipsis } from 'lucide-react';
 import { useState } from 'react';
-import { Button } from '@/components';
-import { ContextMenu, type ContextMenuAnchor } from '@/components/ui/overlay/context-menu';
+import { Button, ContextMenu, type ContextMenuAnchor } from '@/components';
 import type { Demo, DemoProps } from '../registry';
-import { lines, offOf, onOf } from './util';
+import { lines, onOf } from './util';
 
-// The real context menu, on the two things a page puts one on: a row anywhere in the box, and the
-// row's own actions button, which opens it at that element.
 const Specimen = ({ props }: { props: DemoProps }) => {
-	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
+	const destructive = onOf({ props, key: 'destructive' });
 	const [anchor, setAnchor] = useState<ContextMenuAnchor>(null);
 
 	return (
@@ -37,8 +34,8 @@ const Specimen = ({ props }: { props: DemoProps }) => {
 					{ label: 'Copy email', onClick: () => {} },
 					{
 						label: 'Remove',
-						destructive: true,
-						separatorBefore: on('destructive'),
+						destructive,
+						separatorBefore: destructive,
 						onClick: () => {},
 					},
 				]}
@@ -63,19 +60,43 @@ const demo: Demo = {
 	Stage,
 	usage: (props) =>
 		lines(
-			'const [anchor, setAnchor] = useState(null);',
+			'const [anchor, setAnchor] = useState<ContextMenuAnchor>(null);',
+			"const select = (action: string) => console.info('Selected:', action);",
 			'',
-			'<ContextMenu',
-			'  anchor={anchor}',
-			'  items={[',
-			"    { label: 'Open', onClick: open },",
-			"    { label: 'Copy email', onClick: copy },",
-			onOf({ props, key: 'destructive' })
-				? "    { label: 'Remove', destructive: true, separatorBefore: true, onClick: remove },"
-				: "    { label: 'Remove', onClick: remove },",
-			'  ]}',
-			'  onClose={() => setAnchor(null)}',
-			'/>',
+			'return (',
+			'  <>',
+			'    <div',
+			'      className="rounded-md border border-dashed px-3 py-6"',
+			'      onContextMenu={(event) => {',
+			'        event.preventDefault();',
+			'        setAnchor({ x: event.clientX, y: event.clientY });',
+			'      }}',
+			'    >',
+			'      Right-click anywhere in this box',
+			'    </div>',
+			'    <Button',
+			'      variant="ghost"',
+			'      size="icon-sm"',
+			'      aria-label="Row actions"',
+			'      icon={<Ellipsis />}',
+			'      onClick={(event) => setAnchor(event.currentTarget)}',
+			'    />',
+			'    <ContextMenu',
+			'      anchor={anchor}',
+			'      items={[',
+			"        { label: 'Open', onClick: () => select('Open') },",
+			"        { label: 'Copy email', onClick: () => select('Copy email') },",
+			'        {',
+			"          label: 'Remove',",
+			onOf({ props, key: 'destructive' }) && '          destructive: true,',
+			onOf({ props, key: 'destructive' }) && '          separatorBefore: true,',
+			"          onClick: () => select('Remove'),",
+			'        },',
+			'      ]}',
+			'      onClose={() => setAnchor(null)}',
+			'    />',
+			'  </>',
+			');',
 		),
 };
 

@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { Table } from '@/components';
-import type { TableColumn } from '@/components/ui/data/table';
+import { Table, type TableColumn, type TableSort } from '@/components';
 import type { Demo, DemoProps } from '../registry';
 import { lines, offOf, onOf } from './util';
 
@@ -44,15 +43,13 @@ const numbered: TableColumn<Member, 'name'>[] = [
 ];
 
 const Specimen = ({ props }: { props: DemoProps }) => {
-	const [sort, setSort] = useState<{ key: 'name'; order: 'asc' | 'desc' }>();
+	const [sort, setSort] = useState<TableSort<'name'>>();
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
-	const rows = [...members].sort((a, b) =>
+	const direction = sort?.order === 'desc' ? -1 : 1;
+	const rows =
 		sort === undefined
-			? 0
-			: sort.order === 'asc'
-				? a.name.localeCompare(b.name)
-				: b.name.localeCompare(a.name),
-	);
+			? members
+			: [...members].sort((a, b) => direction * a.name.localeCompare(b.name));
 
 	return (
 		<Table
@@ -96,37 +93,40 @@ const demo: Demo = {
 				: undefined;
 
 		return lines(
-			'const columns = [',
-			`  { key: 'name', header: 'Name', sortKey: 'name', cell: (row) => row.name },`,
-			`  { key: 'email', header: 'Email', cell: (row) => row.email },`,
-			`  { key: 'role', header: 'Role', align: 'end', cell: (row) => row.role },`,
+			'const members = [',
+			...members.map(
+				({ id, name, email, role }) =>
+					`  { id: '${id}', name: '${name}', email: '${email}', role: '${role}' },`,
+			),
 			'];',
-			onOf({ props, key: 'numbered' }) && '',
-			onOf({ props, key: 'numbered' }) && 'const numbered = [',
-			onOf({ props, key: 'numbered' }) && '  ...columns,',
+			'',
+			"const columns: TableColumn<(typeof members)[number], 'name'>[] = [",
+			"  { key: 'name', header: 'Name', sortKey: 'name', cell: (row) => row.name },",
+			"  { key: 'email', header: 'Email', cell: (row) => row.email },",
+			"  { key: 'role', header: 'Role', align: 'end', cell: (row) => row.role },",
 			onOf({ props, key: 'numbered' }) &&
-				`  { key: 'id', header: 'ID', align: 'end', width: '4rem', cell: (row) => row.id },`,
-			onOf({ props, key: 'numbered' }) && '];',
-			'',
-			'const rows = [',
-			`  { id: '1', name: 'Rik Li', email: 'rik@lumo.dev', role: 'Owner' },`,
-			`  { id: '2', name: 'Ada Chen', email: 'ada@lumo.dev', role: 'Admin' },`,
-			`  { id: '3', name: 'Mori Tanaka', email: 'mori@lumo.dev', role: 'Member' },`,
+				"  { key: 'id', header: 'ID', align: 'end', width: '4rem', cell: (row) => row.id },",
 			'];',
 			'',
-			'const [sort, setSort] = useState();',
+			"const [sort, setSort] = useState<TableSort<'name'>>();",
+			"const direction = sort?.order === 'desc' ? -1 : 1;",
+			'const rows = sort',
+			'  ? [...members].sort((a, b) => direction * a.name.localeCompare(b.name))',
+			'  : members;',
 			'',
-			'<Table',
-			`  columns={${onOf({ props, key: 'numbered' }) ? 'numbered' : 'columns'}}`,
-			'  rows={rows}',
-			'  sort={sort}',
-			'  onSortChange={setSort}',
-			`  variant="${onOf({ props, key: 'outlined' }) ? 'outlined' : 'borderless'}"`,
-			`  size="${onOf({ props, key: 'dense' }) ? 'sm' : 'md'}"`,
-			onOf({ props, key: 'noHover' }) && '  hoverable={false}',
-			wait !== undefined && `  wait="${wait}"`,
-			'  empty="No members"',
-			'/>',
+			'return (',
+			'  <Table',
+			'    columns={columns}',
+			'    rows={rows}',
+			'    sort={sort}',
+			'    onSortChange={setSort}',
+			onOf({ props, key: 'outlined' }) && '    variant="outlined"',
+			onOf({ props, key: 'dense' }) && '    size="sm"',
+			onOf({ props, key: 'noHover' }) && '    hoverable={false}',
+			wait !== undefined && `    wait="${wait}"`,
+			'    empty="No members"',
+			'  />',
+			');',
 		);
 	},
 };

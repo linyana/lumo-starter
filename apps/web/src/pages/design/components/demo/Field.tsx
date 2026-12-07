@@ -1,20 +1,33 @@
-import { Field, Input } from '@/components';
+import { useEffect } from 'react';
+import { Field, Form, Input, useForm } from '@/components';
 import type { Demo, DemoProps } from '../registry';
-import { lines, offOf, onOf, textOf } from './util';
+import { lines, onOf, textOf } from './util';
+
+const emailError = 'That address is already in use.';
 
 const Specimen = ({ props }: { props: DemoProps }) => {
-	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
+	const form = useForm();
+	const { setErrors } = form;
+	const on = (key: string) => onOf({ props, key });
+	const error = on('error');
+
+	useEffect(() => {
+		setErrors(error ? { email: emailError } : {});
+	}, [error, setErrors]);
 
 	return (
-		<Field
-			label={textOf({ props, own: 'Work email' })}
-			required={on('required')}
-			description={on('description') ? 'We only use this to sign you in.' : undefined}
-			error={on('error') ? 'That address is already in use.' : undefined}
-			disabled={on('disabled')}
-		>
-			<Input placeholder="name@company.com" invalid={on('error')} />
-		</Field>
+		<Form form={form}>
+			<Field
+				name="email"
+				label={textOf({ props, own: 'Work email' })}
+				required={on('required')}
+				description={on('description') ? 'We only use this to sign you in.' : undefined}
+				error={error ? emailError : undefined}
+				disabled={on('disabled')}
+			>
+				<Input type="email" placeholder="name@company.com" required={on('required')} />
+			</Field>
+		</Form>
 	);
 };
 
@@ -38,17 +51,35 @@ const demo: Demo = {
 	Stage,
 	usage: (props) => {
 		const error = onOf({ props, key: 'error' });
+		const required = onOf({ props, key: 'required' });
+
+		const indent = error ? '    ' : '  ';
+		const field = lines(
+			'<Field',
+			error && '  name="email"',
+			`  label={${JSON.stringify(textOf({ props, own: 'Work email' }))}}`,
+			required && '  required',
+			onOf({ props, key: 'description' }) && '  description="We only use this to sign you in."',
+			error && `  error={${JSON.stringify(emailError)}}`,
+			onOf({ props, key: 'disabled' }) && '  disabled',
+			'>',
+			`  <Input type="email" placeholder="name@company.com"${required ? ' required' : ''} />`,
+			'</Field>',
+		);
 
 		return lines(
-			`<Field`,
-			`  label=${JSON.stringify(textOf({ props, own: 'Work email' }))}`,
-			onOf({ props, key: 'required' }) && `  required`,
-			onOf({ props, key: 'description' }) && `  description="We only use this to sign you in."`,
-			error && `  error="That address is already in use."`,
-			onOf({ props, key: 'disabled' }) && `  disabled`,
-			`>`,
-			`  <Input placeholder="name@company.com"${error ? ' invalid' : ''} />`,
-			`</Field>`,
+			error && 'const form = useForm();',
+			error && 'const { setErrors } = form;',
+			error && '',
+			error && 'useEffect(() => {',
+			error && `  setErrors({ email: ${JSON.stringify(emailError)} });`,
+			error && '}, [setErrors]);',
+			error && '',
+			'return (',
+			error && '  <Form form={form}>',
+			...field.split('\n').map((line) => `${indent}${line}`),
+			error && '  </Form>',
+			');',
 		);
 	},
 };

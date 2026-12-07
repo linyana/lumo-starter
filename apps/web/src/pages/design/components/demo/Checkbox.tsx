@@ -6,21 +6,30 @@ import { lines, offOf, onOf, textOf } from './util';
 
 type Tri = 'checked' | 'unchecked' | 'indeterminate';
 
-const Stage = ({ props }: { props: DemoProps }) => {
-	const [checked, setChecked] = useState(true);
+const initialState = (props: DemoProps): Tri => {
+	const { tri } = props;
+	return tri === 'unchecked' || tri === 'indeterminate' ? tri : 'checked';
+};
+
+const Specimen = ({ props, initial }: { props: DemoProps; initial: Tri }) => {
+	const [state, setState] = useState(initial);
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
-	const tri = props.tri as Tri;
 
 	return (
 		<Checkbox
 			label={textOf({ props, own: 'Can invite members' })}
-			value={tri === 'checked' ? checked : undefined}
-			indeterminate={tri === 'indeterminate'}
+			value={state === 'checked'}
+			indeterminate={state === 'indeterminate'}
 			loading={on('loading')}
 			disabled={on('disabled')}
-			onChange={setChecked}
+			onChange={(checked) => setState(checked ? 'checked' : 'unchecked')}
 		/>
 	);
+};
+
+const Stage = ({ props }: { props: DemoProps }) => {
+	const initial = initialState(props);
+	return <Specimen key={initial} props={props} initial={initial} />;
 };
 
 const demo: Demo = {
@@ -38,20 +47,19 @@ const demo: Demo = {
 	text: { title: 'Label', placeholder: 'Can invite members' },
 	Stage,
 	usage: (props) => {
-		const checked = props.tri === 'checked';
-		const indeterminate = props.tri === 'indeterminate';
-
 		return lines(
-			'const [granted, setGranted] = useState(true);',
+			`const [state, setState] = useState<'checked' | 'unchecked' | 'indeterminate'>('${initialState(props)}');`,
 			'',
-			'<Checkbox',
-			`  label=${JSON.stringify(textOf({ props, own: 'Can invite members' }))}`,
-			checked && '  value={granted}',
-			indeterminate && '  indeterminate',
-			onOf({ props, key: 'loading' }) && '  loading',
-			onOf({ props, key: 'disabled' }) && '  disabled',
-			'  onChange={setGranted}',
-			'/>',
+			'return (',
+			'  <Checkbox',
+			`    label={${JSON.stringify(textOf({ props, own: 'Can invite members' }))}}`,
+			`    value={state === 'checked'}`,
+			`    indeterminate={state === 'indeterminate'}`,
+			onOf({ props, key: 'loading' }) && '    loading',
+			onOf({ props, key: 'disabled' }) && '    disabled',
+			`    onChange={(checked) => setState(checked ? 'checked' : 'unchecked')}`,
+			'  />',
+			');',
 		);
 	},
 };

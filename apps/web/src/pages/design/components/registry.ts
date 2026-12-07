@@ -16,7 +16,6 @@ export type DemoCase = { label: string; props: DemoProps };
 export type DemoScenario = {
 	title: string;
 	note: string;
-	/** The snippet beside the specimen, printed from the same element tree that renders it. */
 	code: (props: DemoProps) => string;
 	props: DemoProps;
 	cases?: DemoCase[];

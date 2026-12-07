@@ -21,7 +21,7 @@ const Specimen = ({ props }: { props: DemoProps }) => {
 	return (
 		<Select<string>
 			options={options}
-			value={value}
+			value={options.length === 0 ? null : value}
 			onChange={setValue}
 			size={(props.size as Size) ?? 'md'}
 			ariaLabel="Role"
@@ -53,30 +53,34 @@ const demo: Demo = {
 	hidden: [],
 	props: { list: 'roles', size: 'md', clearable: true },
 	Stage,
-	usage: (props) =>
-		lines(
-			'const roles = [',
-			`  { value: 'owner', label: 'Owner' },`,
-			`  { value: 'admin', label: 'Admin' },`,
-			`  { value: 'member', label: 'Member' },`,
-			`  { value: 'billing', label: 'Billing only', disabled: true },`,
-			'];',
-			'',
-			"const [role, setRole] = useState<string | null>('member');",
-			'',
-			'<Select',
-			`  options={${props.list === 'empty' ? '[]' : 'roles'}}`,
-			'  value={role}',
-			'  onChange={setRole}',
-			`  size=${JSON.stringify(props.size)}`,
-			'  ariaLabel="Role"',
-			'  placeholder="Pick a role"',
-			onOf({ props, key: 'clearable' }) && '  clearable',
-			onOf({ props, key: 'invalid' }) && '  invalid',
-			onOf({ props, key: 'loading' }) && '  loading',
-			onOf({ props, key: 'disabled' }) && '  disabled',
-			'/>',
-		),
+	usage: (props) => {
+		const hasRoles = props.list !== 'empty';
+
+		return lines(
+			hasRoles && 'const roles = [',
+			hasRoles && "  { value: 'owner', label: 'Owner' },",
+			hasRoles && "  { value: 'admin', label: 'Admin' },",
+			hasRoles && "  { value: 'member', label: 'Member' },",
+			hasRoles && "  { value: 'billing', label: 'Billing only', disabled: true },",
+			hasRoles && '];',
+			hasRoles && "const [role, setRole] = useState<string | null>('member');",
+			hasRoles && '',
+			'return (',
+			'  <Select<string>',
+			`    options={${hasRoles ? 'roles' : '[]'}}`,
+			hasRoles && '    value={role}',
+			hasRoles && '    onChange={setRole}',
+			props.size !== undefined && props.size !== 'md' && `    size=${JSON.stringify(props.size)}`,
+			'    ariaLabel="Role"',
+			'    placeholder="Pick a role"',
+			onOf({ props, key: 'clearable' }) && '    clearable',
+			onOf({ props, key: 'invalid' }) && '    invalid',
+			onOf({ props, key: 'loading' }) && '    loading',
+			onOf({ props, key: 'disabled' }) && '    disabled',
+			'  />',
+			');',
+		);
+	},
 };
 
 export default demo;

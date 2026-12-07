@@ -8,26 +8,29 @@ type Variant = 'rounded' | 'pill' | 'square' | 'point';
 type Size = 'sm' | 'md' | 'lg';
 
 const tabs = [
-	{ value: 'overview', label: 'Overview' },
-	{ value: 'activity', label: 'Activity' },
-	{ value: 'settings', label: 'Settings' },
+	{ value: 'overview', label: 'Overview', content: null },
+	{ value: 'activity', label: 'Activity', content: null },
+	{ value: 'settings', label: 'Settings', content: null },
 ];
+
+const variantOf = (props: DemoProps) => (props.variant as Variant) ?? 'rounded';
+const sizeOf = (props: DemoProps) => (props.size as Size) ?? 'md';
+const stretchSlots = { list: 'w-full', tab: 'flex-1' };
 
 const Stage = ({ props }: { props: DemoProps }) => {
 	const [value, setValue] = useState('overview');
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
 
 	return (
-		<div className={on('stretch') ? 'w-full max-w-md' : 'w-auto'}>
-			<Tabs
-				items={tabs.map((tab) => ({ ...tab, content: null }))}
-				value={value}
-				onChange={setValue}
-				variant={(props.variant as Variant) ?? 'rounded'}
-				size={(props.size as Size) ?? 'md'}
-				classNames={{ panel: 'hidden' }}
-			/>
-		</div>
+		<Tabs
+			items={tabs}
+			value={value}
+			onChange={setValue}
+			variant={variantOf(props)}
+			size={sizeOf(props)}
+			className={on('stretch') ? 'w-full max-w-md' : undefined}
+			classNames={{ panel: 'hidden', ...(on('stretch') ? stretchSlots : {}) }}
+		/>
 	);
 };
 
@@ -47,22 +50,21 @@ const demo: Demo = {
 	usage: (props) =>
 		lines(
 			'const tabs = [',
-			`  { value: 'overview', label: 'Overview', content: <Overview /> },`,
-			`  { value: 'activity', label: 'Activity', content: <Activity /> },`,
-			`  { value: 'settings', label: 'Settings', content: <Settings /> },`,
+			"  { value: 'overview', label: 'Overview', content: 'Workspace overview' },",
+			"  { value: 'activity', label: 'Activity', content: 'Recent activity' },",
+			"  { value: 'settings', label: 'Settings', content: 'Workspace settings' },",
 			'];',
 			'',
-			"const [tab, setTab] = useState('overview');",
-			'',
-			`<div className="${onOf({ props, key: 'stretch' }) ? 'w-full max-w-md' : 'w-auto'}">`,
+			'return (',
 			'  <Tabs',
 			'    items={tabs}',
-			'    value={tab}',
-			'    onChange={setTab}',
-			`    variant=${JSON.stringify(props.variant)}`,
-			`    size=${JSON.stringify(props.size)}`,
+			variantOf(props) !== 'rounded' && `    variant="${variantOf(props)}"`,
+			sizeOf(props) !== 'md' && `    size="${sizeOf(props)}"`,
+			onOf({ props, key: 'stretch' }) && '    className="w-full"',
+			onOf({ props, key: 'stretch' }) &&
+				`    classNames={{ list: '${stretchSlots.list}', tab: '${stretchSlots.tab}' }}`,
 			'  />',
-			'</div>',
+			');',
 		),
 };
 

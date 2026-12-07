@@ -72,19 +72,24 @@ const demo: Demo = {
 	props: { variant: 'soft', color: 'success' },
 	text: { title: 'Label', placeholder: 'Live' },
 	Stage,
-	usage: (props) =>
-		lines(
-			`<Badge variant=${JSON.stringify(props.variant)} color=${JSON.stringify(props.color)}>`,
-			`  ${textOf({ props, own: 'Live' })}`,
-			`</Badge>`,
-			'',
-			`<Input clearable className="pe-16" />`,
-			`<Badge variant=${JSON.stringify(props.variant)} color=${JSON.stringify(props.color)}`,
-			'  className="absolute inset-e-9"',
-			'>',
-			'  3',
-			'</Badge>',
-		),
+	usage: (props) => {
+		const variant =
+			props.variant === undefined || props.variant === 'solid'
+				? ''
+				: ` variant=${JSON.stringify(props.variant)}`;
+		const color =
+			props.color === undefined || props.color === 'primary'
+				? ''
+				: ` color=${JSON.stringify(props.color)}`;
+
+		return lines(
+			'return (',
+			`  <Badge${variant}${color}>`,
+			`    {${JSON.stringify(textOf({ props, own: 'Live' }))}}`,
+			'  </Badge>',
+			');',
+		);
+	},
 };
 
 export default demo;

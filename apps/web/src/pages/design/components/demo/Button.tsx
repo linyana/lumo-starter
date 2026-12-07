@@ -50,16 +50,22 @@ const demo: Demo = {
 		const on = (key: string) => onOf({ props, key });
 
 		return lines(
-			'<Button',
-			`  variant=${JSON.stringify(props.variant)}`,
-			`  size=${JSON.stringify(props.size)}`,
-			`  color=${JSON.stringify(props.color)}`,
-			on('icon') && '  icon={<Search />}',
-			on('loading') && '  loading',
-			on('disabled') && '  disabled',
-			'>',
-			`  ${textOf({ props, own: 'Save changes' })}`,
-			'</Button>',
+			'return (',
+			'  <Button',
+			props.variant !== undefined &&
+				props.variant !== 'primary' &&
+				`    variant=${JSON.stringify(props.variant)}`,
+			props.size !== undefined && props.size !== 'md' && `    size=${JSON.stringify(props.size)}`,
+			props.color !== undefined &&
+				props.color !== 'neutral' &&
+				`    color=${JSON.stringify(props.color)}`,
+			on('icon') && '    icon={<Search />}',
+			on('loading') && '    loading',
+			on('disabled') && '    disabled',
+			'  >',
+			`    {${JSON.stringify(textOf({ props, own: 'Save changes' }))}}`,
+			'  </Button>',
+			');',
 		);
 	},
 };

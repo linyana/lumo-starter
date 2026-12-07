@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Steps } from '@/components';
+import { Button, Steps } from '@/components';
 import type { Demo, DemoProps } from '../registry';
 import { choices } from './choice';
 import { lines, offOf, onOf } from './util';
@@ -10,28 +10,40 @@ const steps = [
 	{ title: 'Billing', description: 'A card, or a trial.' },
 ];
 
+const sizeOf = (props: DemoProps) => (props.size as 'sm' | 'md') ?? 'md';
+
 const Specimen = ({ props }: { props: DemoProps }) => {
 	const [step, setStep] = useState(1);
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
 	const vertical = on('vertical');
 
 	return (
-		<div onClick={() => setStep((current) => (current % steps.length) + 1)} role="presentation">
+		<>
 			<Steps
 				items={on('description') ? steps : steps.map(({ title }) => ({ title }))}
 				current={step}
 				orientation={vertical ? 'vertical' : 'horizontal'}
 				variant={on('dot') ? 'dot' : 'numbered'}
-				size={(props.size as 'md') ?? 'md'}
+				size={sizeOf(props)}
 			/>
-		</div>
+			<Button
+				type="button"
+				variant="outline"
+				size="sm"
+				onClick={() => setStep((current) => (current + 1) % steps.length)}
+			>
+				{step === steps.length - 1 ? 'Start over' : 'Next step'}
+			</Button>
+		</>
 	);
 };
 
-// The width follows the orientation because the snippet has no box of its own: a rail is narrow,
-// a row across a form is not. That is the demo's call, not the component's.
 const Stage = ({ props }: { props: DemoProps }) => (
-	<div className={onOf({ props, key: 'vertical' }) ? 'max-w-xs' : 'w-full max-w-md'}>
+	<div
+		className={
+			onOf({ props, key: 'vertical' }) ? 'max-w-xs space-y-3' : 'w-full max-w-md space-y-3'
+		}
+	>
 		<Specimen props={props} />
 	</div>
 );
@@ -50,26 +62,35 @@ const demo: Demo = {
 	hidden: [],
 	props: { size: 'md', description: true },
 	Stage,
-	usage: (props) =>
-		lines(
+	usage: (props) => {
+		const describe = onOf({ props, key: 'description' });
+
+		return lines(
 			'const steps = [',
-			`  { title: 'Workspace', description: 'Name and region.' },`,
-			`  { title: 'Members', description: 'Who gets in first.' },`,
-			`  { title: 'Billing', description: 'A card, or a trial.' },`,
+			...steps.map(
+				({ title, description }) =>
+					`  { title: ${JSON.stringify(title)}${describe ? `, description: ${JSON.stringify(description)}` : ''} },`,
+			),
 			'];',
 			'',
 			'const [step, setStep] = useState(1);',
 			'',
-			`<Steps`,
-			onOf({ props, key: 'description' })
-				? `  items={steps}`
-				: `  items={steps.map(({ title }) => ({ title }))}`,
-			`  current={step}`,
-			`  size=${JSON.stringify(props.size)}`,
-			onOf({ props, key: 'dot' }) && `  variant="dot"`,
-			onOf({ props, key: 'vertical' }) && `  orientation="vertical"`,
-			`/>`,
-		),
+			'return (',
+			'  <>',
+			'    <Steps',
+			'      items={steps}',
+			'      current={step}',
+			sizeOf(props) !== 'md' && `      size="${sizeOf(props)}"`,
+			onOf({ props, key: 'dot' }) && '      variant="dot"',
+			onOf({ props, key: 'vertical' }) && '      orientation="vertical"',
+			'    />',
+			'    <Button onClick={() => setStep((current) => (current + 1) % steps.length)}>',
+			"      {step === steps.length - 1 ? 'Start over' : 'Next step'}",
+			'    </Button>',
+			'  </>',
+			');',
+		);
+	},
 };
 
 export default demo;

@@ -1,42 +1,47 @@
 import { LayoutGrid, List, Users } from 'lucide-react';
 import { useState } from 'react';
-import { Nav } from '@/components';
+import { Nav, type NavItemEntry } from '@/components';
 import type { Demo, DemoProps } from '../registry';
-import { lines, offOf, onOf } from './util';
+import { lines, onOf } from './util';
 
 const Specimen = ({ props }: { props: DemoProps }) => {
 	const [selected, setSelected] = useState('members');
-	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
+	const nested = onOf({ props, key: 'children' });
+	const disabled = onOf({ props, key: 'disabled' });
+	const activeKey = !nested && selected.startsWith('settings:') ? 'members' : selected;
+	const entries: NavItemEntry[] = [
+		{ key: 'members', label: 'Members', icon: <Users /> },
+		{ key: 'roles', label: 'Roles', icon: <LayoutGrid />, badge: '3' },
+	];
+	if (nested) {
+		entries.push({
+			key: 'settings',
+			label: 'Settings',
+			icon: <List />,
+			children: [
+				{ key: 'settings:general', label: 'General' },
+				{ key: 'settings:billing', label: 'Billing', disabled },
+			],
+		});
+	}
 
 	return (
 		<>
 			<Nav
-				compact={on('compact')}
-				selectedKey={selected}
+				compact={onOf({ props, key: 'compact' })}
+				selectedKey={activeKey}
 				onSelect={setSelected}
 				items={[
 					{
 						type: 'group',
-						label: on('grouped') ? 'Workspace' : undefined,
-						children: [
-							{ key: 'members', label: 'Members', icon: <Users /> },
-							{ key: 'roles', label: 'Roles', icon: <LayoutGrid />, badge: '3' },
-							on('children') && {
-								key: 'settings',
-								label: 'Settings',
-								icon: <List />,
-								children: [
-									{ key: 'settings:general', label: 'General' },
-									{ key: 'settings:billing', label: 'Billing', disabled: on('disabled') },
-								],
-							},
-						].filter(Boolean) as never,
+						label: onOf({ props, key: 'grouped' }) ? 'Workspace' : undefined,
+						children: entries,
 					},
 					{ type: 'separator' },
-					{ key: 'audit', label: 'Audit log', icon: <List /> },
+					{ key: 'audit', label: 'Audit log', icon: <List />, disabled: disabled && !nested },
 				]}
 			/>
-			<p className="px-2 text-xs text-muted-foreground">Selected: {selected}</p>
+			<p className="px-2 text-xs text-muted-foreground">Selected: {activeKey}</p>
 		</>
 	);
 };
@@ -60,31 +65,41 @@ const demo: Demo = {
 	Stage,
 	usage: (props) => {
 		const grouped = onOf({ props, key: 'grouped' });
-		const children = onOf({ props, key: 'children' });
+		const nested = onOf({ props, key: 'children' });
+		const compact = onOf({ props, key: 'compact' });
+		const disabled = onOf({ props, key: 'disabled' }) ? ', disabled: true' : '';
 
 		return lines(
-			`const [selected, setSelected] = useState('members');`,
+			"const [selected, setSelected] = useState('members');",
 			'',
-			`<Nav`,
-			onOf({ props, key: 'compact' }) && `  compact`,
-			`  selectedKey={selected}`,
-			`  onSelect={setSelected}`,
-			`  items={[`,
-			`    { type: 'group',`,
-			grouped && `      label: 'Workspace',`,
-			`      children: [`,
-			`        { key: 'members', label: 'Members', icon: <Users /> },`,
-			`        { key: 'roles', label: 'Roles', icon: <LayoutGrid />, badge: '3' },`,
-			children && `        { key: 'settings', label: 'Settings', icon: <List />, children: [`,
-			children && `          { key: 'settings:general', label: 'General' },`,
-			children &&
-				`          { key: 'settings:billing', label: 'Billing'${onOf({ props, key: 'disabled' }) ? ', disabled: true' : ''} },`,
-			children && `        ]},`,
-			`      ]},`,
-			`    { type: 'separator' },`,
-			`    { key: 'audit', label: 'Audit log', icon: <ScrollText /> },`,
-			`  ]}`,
-			`/>`,
+			'return (',
+			'  <Nav',
+			compact && '    compact',
+			'    selectedKey={selected}',
+			'    onSelect={setSelected}',
+			'    items={[',
+			'      {',
+			"        type: 'group',",
+			grouped && "        label: 'Workspace',",
+			'        children: [',
+			`          { key: 'members', label: 'Members'${compact ? ', icon: <Users />' : ''} },`,
+			`          { key: 'roles', label: 'Roles', badge: '3'${compact ? ', icon: <LayoutGrid />' : ''} },`,
+			nested && '          {',
+			nested && "            key: 'settings',",
+			nested && "            label: 'Settings',",
+			nested && compact && '            icon: <List />,',
+			nested && '            children: [',
+			nested && "              { key: 'settings:general', label: 'General' },",
+			nested && `              { key: 'settings:billing', label: 'Billing'${disabled} },`,
+			nested && '            ],',
+			nested && '          },',
+			'        ],',
+			'      },',
+			"      { type: 'separator' },",
+			`      { key: 'audit', label: 'Audit log'${compact ? ', icon: <List />' : ''}${nested ? '' : disabled} },`,
+			'    ]}',
+			'  />',
+			');',
 		);
 	},
 };

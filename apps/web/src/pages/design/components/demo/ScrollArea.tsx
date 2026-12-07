@@ -1,21 +1,35 @@
 import { ScrollArea } from '@/components';
 import type { Demo, DemoProps } from '../registry';
-import { lines, offOf, onOf } from './util';
+import { lines, onOf } from './util';
 
-const rows = Array.from({ length: 24 }, (_, index) => `Audit entry ${index + 1}`);
+const rows = [...Array(24).keys()].map((index) => `Audit entry ${index + 1}`);
+const orientationOf = (props: DemoProps) =>
+	onOf({ props, key: 'both' })
+		? 'both'
+		: onOf({ props, key: 'horizontal' })
+			? 'horizontal'
+			: 'vertical';
+const heightOf = (props: DemoProps) => (onOf({ props, key: 'tall' }) ? 260 : 160);
 
 const Specimen = ({ props }: { props: DemoProps }) => {
-	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
-	const orientation = on('both') ? 'both' : on('horizontal') ? 'horizontal' : 'vertical';
+	const orientation = orientationOf(props);
 
 	return (
 		<ScrollArea
-			height={on('tall') ? 260 : 160}
+			height={heightOf(props)}
 			orientation={orientation}
 			className="rounded-lg border border-border-soft bg-card"
 			classNames={{ content: 'p-3' }}
 		>
-			<ul className={orientation === 'horizontal' ? 'flex gap-2' : 'space-y-2'}>
+			<ul
+				className={
+					orientation === 'horizontal'
+						? 'flex w-max gap-2'
+						: orientation === 'both'
+							? 'min-w-[36rem] space-y-2'
+							: 'space-y-2'
+				}
+			>
 				{rows.map((row) => (
 					<li
 						key={row}
@@ -50,28 +64,29 @@ const demo: Demo = {
 	props: {},
 	Stage,
 	usage: (props) => {
-		const horizontal = onOf({ props, key: 'horizontal' });
-		const orientation = onOf({ props, key: 'both' })
-			? 'both'
-			: horizontal
-				? 'horizontal'
-				: 'vertical';
+		const orientation = orientationOf(props);
+		const contentWidth =
+			orientation === 'horizontal'
+				? ' className="flex w-max"'
+				: orientation === 'both'
+					? ' className="min-w-[36rem]"'
+					: '';
+		const rowClass = orientation === 'horizontal' ? ' className="whitespace-nowrap px-2"' : '';
+		const orientationProp = orientation === 'vertical' ? '' : ` orientation="${orientation}"`;
+		const width = orientation !== 'vertical' ? ' className="w-full max-w-sm"' : '';
 
 		return lines(
-			'const entries = Array.from({ length: 24 }, (_, index) => ({',
-			'  id: index,',
-			'  title: `Audit entry ${index + 1}`,',
-			'}));',
+			'const rows = [...Array(24).keys()].map((index) => `Audit entry ${index + 1}`);',
 			'',
-			`<ScrollArea`,
-			`  height={${onOf({ props, key: 'tall' }) ? 260 : 160}}`,
-			`  orientation=${JSON.stringify(orientation)}`,
-			`  className="rounded-lg border"`,
-			`>`,
-			`  {entries.map((entry) => (`,
-			`    <p key={entry.id}>{entry.title}</p>`,
-			`  ))}`,
-			`</ScrollArea>`,
+			'return (',
+			`  <ScrollArea height={${heightOf(props)}}${orientationProp}${width}>`,
+			`    <ul${contentWidth}>`,
+			'      {rows.map((row) => (',
+			`        <li key={row}${rowClass}>{row}</li>`,
+			'      ))}',
+			'    </ul>',
+			'  </ScrollArea>',
+			');',
 		);
 	},
 };

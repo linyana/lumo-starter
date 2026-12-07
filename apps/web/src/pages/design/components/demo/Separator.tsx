@@ -38,18 +38,24 @@ const demo: Demo = {
 	usage: (props) =>
 		onOf({ props, key: 'list' })
 			? lines(
-					`<div className="divide-y divide-border">`,
-					`  <p>Created</p>`,
-					`  <Separator />`,
-					`  <p>Updated</p>`,
-					`</div>`,
+					'return (',
+					'  <>',
+					'    <p>Created</p>',
+					'    <Separator />',
+					'    <p>Updated</p>',
+					'    <Separator />',
+					'    <p>Deleted</p>',
+					'  </>',
+					');',
 				)
 			: lines(
-					`<div className="flex h-24 items-center gap-4">`,
-					`  <span>before</span>`,
-					`  <Separator orientation="vertical" />`,
-					`  <span>after</span>`,
-					`</div>`,
+					'return (',
+					'  <div className="flex gap-2">',
+					'    <span>Before</span>',
+					'    <Separator orientation="vertical" />',
+					'    <span>After</span>',
+					'  </div>',
+					');',
 				),
 };
 

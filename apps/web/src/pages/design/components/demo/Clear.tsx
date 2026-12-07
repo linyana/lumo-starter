@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Input } from '@/components';
+import { Field, Input } from '@/components';
 import type { Demo, DemoProps } from '../registry';
 import { lines, offOf, onOf, textOf } from './util';
 
@@ -8,8 +8,7 @@ const Specimen = ({ props }: { props: DemoProps }) => {
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
 
 	return (
-		<label className="block space-y-1.5">
-			<span className="text-sm font-medium">{textOf({ props, own: 'Display name' })}</span>
+		<Field label={textOf({ props, own: 'Display name' })}>
 			<Input
 				value={value}
 				onChange={(event) => setValue(event.target.value)}
@@ -18,7 +17,7 @@ const Specimen = ({ props }: { props: DemoProps }) => {
 				invalid={on('invalid')}
 				loading={on('loading')}
 			/>
-		</label>
+		</Field>
 	);
 };
 
@@ -43,13 +42,18 @@ const demo: Demo = {
 		lines(
 			`const [name, setName] = useState('Rik Li');`,
 			'',
-			'<Input',
-			'  value={name}',
-			'  onChange={(event) => setName(event.target.value)}',
-			onOf({ props, key: 'clearable' }) && '  clearable',
-			onOf({ props, key: 'invalid' }) && '  invalid',
-			onOf({ props, key: 'loading' }) && '  loading',
-			'/>',
+			'return (',
+			`  <Field label={${JSON.stringify(textOf({ props, own: 'Display name' }))}}>`,
+			'    <Input',
+			'      value={name}',
+			'      onChange={(event) => setName(event.target.value)}',
+			'      placeholder="Name your workspace"',
+			onOf({ props, key: 'clearable' }) && '      clearable',
+			onOf({ props, key: 'invalid' }) && '      invalid',
+			onOf({ props, key: 'loading' }) && '      loading',
+			'    />',
+			'  </Field>',
+			');',
 		),
 };
 

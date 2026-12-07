@@ -1,4 +1,4 @@
-import { ControlSpinner } from '@/components/ui/form/loading';
+import { ControlSpinner } from '@/components';
 import type { Demo, DemoProps } from '../registry';
 import { lines, offOf, onOf } from './util';
 
@@ -22,13 +22,19 @@ const demo: Demo = {
 	hidden: [],
 	props: { saving: true },
 	Stage,
-	usage: (props) =>
-		lines(
-			'<span className="inline-flex items-center gap-2 text-muted-foreground">',
-			`  <ControlSpinner${onOf({ props, key: 'large' }) ? ' size="1.5em"' : ''} />`,
-			onOf({ props, key: 'saving' }) && '  Saving…',
-			'</span>',
-		),
+	usage: (props) => {
+		const spinner = `<ControlSpinner${onOf({ props, key: 'large' }) ? ' size="1.5em"' : ''} />`;
+		if (!onOf({ props, key: 'saving' })) return `return ${spinner};`;
+
+		return lines(
+			'return (',
+			'  <span className="inline-flex items-center gap-2">',
+			`    ${spinner}`,
+			'    Saving…',
+			'  </span>',
+			');',
+		);
+	},
 };
 
 export default demo;

@@ -4,18 +4,24 @@ import type { Demo, DemoProps } from '../registry';
 import { choices } from './choice';
 import { lines, offOf, onOf } from './util';
 
+const stepOf = (props: DemoProps): number => (props.step === '10' ? 10 : 1);
+
 const Specimen = ({ props }: { props: DemoProps }) => {
-	const [value, setValue] = useState(Number(props.step ?? 1) > 1 ? 40 : 47);
+	const step = stepOf(props);
+	const [value, setValue] = useState(47);
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
 
 	return (
 		<Slider
 			label="Seat limit"
-			value={value}
-			onChange={(next) => setValue(typeof next === 'number' ? next : (next[0] ?? 0))}
+			value={Math.round(value / step) * step}
+			onChange={(next) => {
+				if (typeof next === 'number') setValue(next);
+			}}
 			max={100}
-			step={Number(props.step ?? 1)}
+			step={step}
 			orientation={on('vertical') ? 'vertical' : 'horizontal'}
+			classNames={on('vertical') ? { control: 'h-32' } : undefined}
 			loading={on('loading')}
 			disabled={on('disabled')}
 		/>
@@ -41,18 +47,22 @@ const demo: Demo = {
 	Stage,
 	usage: (props) =>
 		lines(
-			`const [seats, setSeats] = useState(10);`,
+			`const [seats, setSeats] = useState(${stepOf(props) === 10 ? 50 : 47});`,
 			'',
-			`<Slider`,
-			`  label="Seat limit"`,
-			`  value={seats}`,
-			`  onChange={setSeats}`,
-			`  max={100}`,
-			`  step={${Number(props.step)}}`,
-			onOf({ props, key: 'vertical' }) && `  orientation="vertical"`,
-			onOf({ props, key: 'loading' }) && `  loading`,
-			onOf({ props, key: 'disabled' }) && `  disabled`,
-			`/>`,
+			'return (',
+			'  <Slider',
+			'    label="Seat limit"',
+			'    value={seats}',
+			'    onChange={(next) => {',
+			"      if (typeof next === 'number') setSeats(next);",
+			'    }}',
+			stepOf(props) !== 1 && `    step={${stepOf(props)}}`,
+			onOf({ props, key: 'vertical' }) && '    orientation="vertical"',
+			onOf({ props, key: 'vertical' }) && '    classNames={{ control: "h-32" }}',
+			onOf({ props, key: 'loading' }) && '    loading',
+			onOf({ props, key: 'disabled' }) && '    disabled',
+			'  />',
+			');',
 		),
 };
 

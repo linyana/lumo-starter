@@ -37,18 +37,31 @@ const demo: Demo = {
 	props: { label: true },
 	text: { title: 'Label', placeholder: 'Saving' },
 	Stage,
-	usage: (props) =>
-		lines(
-			`<Spinner`,
-			onOf({ props, key: 'large' }) && `  size="2.5em"`,
-			onOf({ props, key: 'label' })
-				? `  label=${JSON.stringify(textOf({ props, own: 'Saving' }))}`
-				: `  label={null}`,
-			onOf({ props, key: 'caption' }) && `  caption="Still working — the network is slow."`,
-			onOf({ props, key: 'caption' }) &&
-				`  captionDelay={${onOf({ props, key: 'quickCaption' }) ? 600 : 5000}}`,
-			`/>`,
-		),
+	usage: (props) => {
+		const row = onOf({ props, key: 'row' });
+		const caption = onOf({ props, key: 'caption' });
+		const label = onOf({ props, key: 'label' }) ? textOf({ props, own: 'Saving' }) : null;
+		const attributes = [
+			onOf({ props, key: 'large' }) && 'size="2.5em"',
+			label !== 'Loading' && `label={${JSON.stringify(label)}}`,
+			caption && 'caption="Still working — the network is slow."',
+			caption && onOf({ props, key: 'quickCaption' }) && 'captionDelay={600}',
+		].filter(Boolean);
+		const spinner = ['<Spinner', ...attributes, '/>'].join(' ');
+
+		return lines(
+			'return (',
+			row && '  <>',
+			`${row ? '    ' : '  '}${spinner}`,
+			row && '    <div className="flex gap-2">',
+			row && '      <Spinner size="1em" label={null} />',
+			row && '      <Spinner size="1.5em" label={null} />',
+			row && '      <Spinner size="2em" label={null} />',
+			row && '    </div>',
+			row && '  </>',
+			');',
+		);
+	},
 };
 
 export default demo;

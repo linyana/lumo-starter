@@ -1,8 +1,11 @@
-import { Button } from '@/components';
-import { HoverCard } from '@/components/ui/overlay/hover-card';
+import { Button, HoverCard } from '@/components';
 import type { Demo, DemoProps } from '../registry';
 import { choices } from './choice';
 import { lines } from './util';
+
+const sides = ['bottom', 'top', 'left', 'right'] as const;
+
+const sideOf = (props: DemoProps) => sides.find((side) => side === props.side) ?? 'bottom';
 
 const Card = () => (
 	<div className="w-56 space-y-1">
@@ -12,10 +15,8 @@ const Card = () => (
 	</div>
 );
 
-// The real card on the name it explains: hover or focus the name, and the card arrives after the
-// delay the wrapper sets.
 const Stage = ({ props }: { props: DemoProps }) => (
-	<HoverCard content={<Card />} side={(props.side as 'bottom') ?? 'bottom'} arrow>
+	<HoverCard content={<Card />} side={sideOf(props)} arrow>
 		<Button variant="link">@ada</Button>
 	</HoverCard>
 );
@@ -23,27 +24,27 @@ const Stage = ({ props }: { props: DemoProps }) => (
 const demo: Demo = {
 	overview: 'compact',
 	controls: {
-		side: choices(['bottom', 'top', 'left', 'right'], 'where the card hangs from the name'),
+		side: choices(sides, 'where the card hangs from the name'),
 	},
 	hidden: [],
 	props: { side: 'bottom' },
 	Stage,
 	usage: (props) =>
 		lines(
-			'const ada = {',
-			`  name: 'Ada Chen',`,
-			`  email: 'ada@lumo.dev',`,
-			`  role: 'Admin',`,
-			'  sessions: 12,',
-			'};',
-			'',
-			'<HoverCard',
-			'  content={<MemberCard member={ada} />}',
-			`  side=${JSON.stringify(props.side)}`,
-			'  arrow',
-			'>',
-			'  <Button variant="link">@ada</Button>',
-			'</HoverCard>',
+			'return (',
+			'  <HoverCard',
+			sideOf(props) !== 'bottom' && `    side="${sideOf(props)}"`,
+			'    arrow',
+			'    content={',
+			'      <div>',
+			'        <p>Ada Chen</p>',
+			'        <p>Workspace admin</p>',
+			'      </div>',
+			'    }',
+			'  >',
+			'    <Button variant="link">@ada</Button>',
+			'  </HoverCard>',
+			');',
 		),
 };
 

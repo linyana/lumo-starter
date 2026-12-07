@@ -16,10 +16,13 @@ const marks = [
 const Stage = ({ props }: { props: DemoProps }) => {
 	const [value, setValue] = useState<string[]>(['bold']);
 	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
+	const items = on('icon')
+		? marks.map(({ value, label, icon }) => ({ value, icon, 'aria-label': label }))
+		: marks;
 
 	return (
 		<ToggleGroup
-			items={marks.map((mark) => ({ ...mark, label: on('icon') ? undefined : mark.label }))}
+			items={items}
 			value={value}
 			onChange={setValue}
 			multiple={on('multiple')}
@@ -47,23 +50,33 @@ const demo: Demo = {
 	hidden: [],
 	props: { size: 'md' },
 	Stage,
-	usage: (props) =>
-		lines(
+	usage: (props) => {
+		const labelProp = onOf({ props, key: 'icon' }) ? "'aria-label'" : 'label';
+
+		return lines(
+			'const items = [',
+			`  { value: 'bold', ${labelProp}: 'Bold', icon: <Bold /> },`,
+			`  { value: 'italic', ${labelProp}: 'Italic', icon: <Italic /> },`,
+			`  { value: 'underline', ${labelProp}: 'Underline', icon: <Underline /> },`,
+			'];',
 			`const [marks, setMarks] = useState<string[]>(['bold']);`,
 			'',
-			`<ToggleGroup`,
-			`  items={marks}`,
-			`  value={marks}`,
-			`  onChange={setMarks}`,
-			`  size=${JSON.stringify(props.size)}`,
-			onOf({ props, key: 'multiple' }) && `  multiple`,
-			`  variant="${onOf({ props, key: 'outline' }) ? 'outline' : 'ghost'}"`,
-			onOf({ props, key: 'vertical' }) && `  orientation="vertical"`,
-			onOf({ props, key: 'loading' }) && `  loading`,
-			onOf({ props, key: 'disabled' }) && `  disabled`,
-			`  aria-label="Text style"`,
-			`/>`,
-		),
+			'return (',
+			'  <ToggleGroup',
+			'    items={items}',
+			'    value={marks}',
+			'    onChange={setMarks}',
+			props.size !== undefined && props.size !== 'md' && `    size=${JSON.stringify(props.size)}`,
+			onOf({ props, key: 'multiple' }) && '    multiple',
+			onOf({ props, key: 'outline' }) && '    variant="outline"',
+			onOf({ props, key: 'vertical' }) && '    orientation="vertical"',
+			onOf({ props, key: 'loading' }) && '    loading',
+			onOf({ props, key: 'disabled' }) && '    disabled',
+			'    aria-label="Text style"',
+			'  />',
+			');',
+		);
+	},
 };
 
 export default demo;

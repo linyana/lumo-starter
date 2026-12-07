@@ -1,27 +1,30 @@
 import { useState } from 'react';
-import { Button, Form, Input } from '@/components';
+import { Button, Field, Form, Input } from '@/components';
 import type { Demo, DemoProps } from '../registry';
-import { lines, offOf, onOf } from './util';
+import { lines, onOf } from './util';
 
 const Specimen = ({ props }: { props: DemoProps }) => {
-	const [sent, setSent] = useState(0);
-	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
+	const [submission, setSubmission] = useState({ count: 0, name: '' });
+	const hasField = onOf({ props, key: 'field' });
 
 	return (
-		<Form
+		<Form<{ name?: string }>
+			key={String(hasField)}
 			className="rounded-lg border border-border-soft bg-card p-4"
-			onSubmit={() => setSent((count) => count + 1)}
+			onSubmit={({ name }) =>
+				setSubmission(({ count }) => ({ count: count + 1, name: name ?? '' }))
+			}
 		>
-			<p className="text-sm text-muted-foreground">
-				{sent === 0
+			<p role="status" className="text-sm text-muted-foreground">
+				{submission.count === 0
 					? 'One submit path, shared by every control in the form.'
-					: `Submitted ${sent} time(s).`}
+					: `Submitted ${submission.count} time(s).`}
+				{submission.name && ` Display name: ${submission.name}.`}
 			</p>
-			{on('field') && (
-				<label className="space-y-1.5">
-					<span className="text-sm font-medium">Display name</span>
+			{hasField && (
+				<Field name="name" label="Display name">
 					<Input placeholder="Rik Li" clearable />
-				</label>
+				</Field>
 			)}
 			<Button type="submit" className="self-start">
 				Save
@@ -44,13 +47,30 @@ const demo: Demo = {
 	hidden: [],
 	props: { field: true },
 	Stage,
-	usage: (props) =>
-		lines(
-			'<Form onSubmit={save}>',
-			onOf({ props, key: 'field' }) && '  <Input name="name" placeholder="Rik Li" />',
-			'  <Button type="submit">Save</Button>',
-			'</Form>',
-		),
+	usage: (props) => {
+		const hasField = onOf({ props, key: 'field' });
+
+		return lines(
+			"const [submission, setSubmission] = useState({ count: 0, name: '' });",
+			'',
+			'return (',
+			'  <Form<{ name?: string }>',
+			'    onSubmit={({ name }) =>',
+			"      setSubmission(({ count }) => ({ count: count + 1, name: name ?? '' }))",
+			'    }',
+			'  >',
+			hasField && '    <Field name="name" label="Display name">',
+			hasField && '      <Input placeholder="Rik Li" clearable />',
+			hasField && '    </Field>',
+			'    <Button type="submit">Save</Button>',
+			'    <p role="status">',
+			'      {submission.count > 0 && `Submitted ${submission.count} time(s).`}',
+			hasField && '      {submission.name && ` Display name: ${submission.name}.`}',
+			'    </p>',
+			'  </Form>',
+			');',
+		);
+	},
 };
 
 export default demo;

@@ -1,30 +1,33 @@
 import { useEffect, useState } from 'react';
 import { Button, Progress } from '@/components';
 import type { Demo, DemoProps } from '../registry';
-import { lines, offOf, onOf, textOf } from './util';
+import { lines, onOf, textOf } from './util';
+
+const labelOf = (props: DemoProps) =>
+	onOf({ props, key: 'label' }) ? textOf({ props, own: 'Uploading' }) : undefined;
 
 const Specimen = ({ props }: { props: DemoProps }) => {
 	const [value, setValue] = useState(40);
-	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
+	const indeterminate = onOf({ props, key: 'indeterminate' });
+	const running = !indeterminate && onOf({ props, key: 'running' });
 
 	useEffect(() => {
-		if (!on('running')) return;
+		if (!running) return;
 		const timer = setInterval(() => setValue((current) => (current >= 100 ? 0 : current + 4)), 160);
 		return () => clearInterval(timer);
-	}, [on('running')]);
+	}, [running]);
 
 	return (
 		<>
-			<Progress
-				value={on('indeterminate') ? null : value}
-				label={on('label') ? textOf({ props, own: 'Uploading' }) : undefined}
-			/>
-			<div className="flex items-center gap-2">
-				<Button variant="ghost" size="sm" onClick={() => setValue(0)}>
-					Restart
-				</Button>
-				{on('running') && <span className="text-xs text-muted-foreground">Running…</span>}
-			</div>
+			<Progress value={indeterminate ? null : running ? value : 40} label={labelOf(props)} />
+			{running && (
+				<div className="flex items-center gap-2">
+					<Button variant="ghost" size="sm" onClick={() => setValue(0)}>
+						Restart
+					</Button>
+					<span className="text-xs text-muted-foreground">Running…</span>
+				</div>
+			)}
 		</>
 	);
 };
@@ -49,16 +52,36 @@ const demo: Demo = {
 	props: { label: true },
 	text: { title: 'Label', placeholder: 'Uploading' },
 	Stage,
-	usage: (props) =>
-		lines(
-			'const uploaded = 40;',
+	usage: (props) => {
+		const label = labelOf(props);
+		const labelProp = label === undefined ? '' : ` label={${JSON.stringify(label)}}`;
+		if (onOf({ props, key: 'indeterminate' })) {
+			return `return <Progress value={null}${labelProp} />;`;
+		}
+
+		if (!onOf({ props, key: 'running' })) {
+			return `return <Progress value={40}${labelProp} />;`;
+		}
+
+		return lines(
+			'const [value, setValue] = useState(40);',
 			'',
-			`<Progress`,
-			`  value={${onOf({ props, key: 'indeterminate' }) ? 'null' : 'uploaded'}}`,
-			onOf({ props, key: 'label' }) &&
-				`  label=${JSON.stringify(textOf({ props, own: 'Uploading' }))}`,
-			`/>`,
-		),
+			'useEffect(() => {',
+			'  const timer = setInterval(',
+			'    () => setValue((current) => (current >= 100 ? 0 : current + 4)),',
+			'    160,',
+			'  );',
+			'  return () => clearInterval(timer);',
+			'}, []);',
+			'',
+			'return (',
+			'  <>',
+			`    <Progress value={value}${labelProp} />`,
+			'    <Button onClick={() => setValue(0)}>Restart</Button>',
+			'  </>',
+			');',
+		);
+	},
 };
 
 export default demo;

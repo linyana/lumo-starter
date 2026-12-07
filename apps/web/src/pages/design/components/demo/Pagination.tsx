@@ -1,22 +1,25 @@
 import { useState } from 'react';
-import { Pagination } from '@/components';
+import { Pagination, type PaginationProps } from '@/components';
 import type { Demo, DemoProps } from '../registry';
 import { choices } from './choice';
-import { lines, offOf, onOf } from './util';
+import { lines, onOf } from './util';
+
+const sizeOf = (props: DemoProps) => (props.size as PaginationProps['size']) ?? 'md';
+const rangeData = { total: 240, pageSize: 10 };
 
 const Stage = ({ props }: { props: DemoProps }) => {
 	const [page, setPage] = useState(4);
-	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
+	const range = onOf({ props, key: 'range' });
 
 	return (
 		<Pagination
 			page={page}
-			pageCount={24}
-			size={(props.size as 'md') ?? 'md'}
-			firstLast={on('firstLast')}
-			jump={on('jump')}
-			range={on('range')}
-			busy={on('busy')}
+			{...(range ? rangeData : { pageCount: 24 })}
+			size={sizeOf(props)}
+			firstLast={onOf({ props, key: 'firstLast' })}
+			jump={onOf({ props, key: 'jump' })}
+			range={range}
+			busy={onOf({ props, key: 'busy' })}
 			onPageChange={setPage}
 		/>
 	);
@@ -34,21 +37,27 @@ const demo: Demo = {
 	hidden: [],
 	props: { size: 'md' },
 	Stage,
-	usage: (props) =>
-		lines(
-			`const [page, setPage] = useState(4);`,
+	usage: (props) => {
+		const range = onOf({ props, key: 'range' });
+
+		return lines(
+			'const [page, setPage] = useState(4);',
 			'',
-			`<Pagination`,
-			`  size=${JSON.stringify(props.size)}`,
-			`  page={page}`,
-			`  pageCount={24}`,
-			`  onPageChange={setPage}`,
-			onOf({ props, key: 'range' }) && `  range`,
-			onOf({ props, key: 'jump' }) && `  jump`,
-			onOf({ props, key: 'firstLast' }) && `  firstLast`,
-			onOf({ props, key: 'busy' }) && `  busy`,
-			`/>`,
-		),
+			'return (',
+			'  <Pagination',
+			'    page={page}',
+			range ? `    total={${rangeData.total}}` : '    pageCount={24}',
+			range && `    pageSize={${rangeData.pageSize}}`,
+			sizeOf(props) !== 'md' && `    size=${JSON.stringify(sizeOf(props))}`,
+			range && '    range',
+			onOf({ props, key: 'jump' }) && '    jump',
+			onOf({ props, key: 'firstLast' }) && '    firstLast',
+			onOf({ props, key: 'busy' }) && '    busy',
+			'    onPageChange={setPage}',
+			'  />',
+			');',
+		);
+	},
 };
 
 export default demo;

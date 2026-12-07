@@ -49,17 +49,21 @@ const demo: Demo = {
 	Stage,
 	usage: (props) =>
 		lines(
-			'<Card',
-			`  size=${JSON.stringify(props.size)}`,
-			`  surface=${JSON.stringify(props.surface)}`,
-			`  title=${JSON.stringify(textOf({ props, own: 'Billing' }))}`,
-			onOf({ props, key: 'description' }) && '  description="Invoices, seats and plan."',
-			onOf({ props, key: 'hoverable' }) && '  hoverable',
-			onOf({ props, key: 'action' }) && '  action={<span className="text-xs">5 members</span>}',
-			onOf({ props, key: 'footer' }) && '  footer={<p className="text-xs">Updated just now</p>}',
-			'>',
-			'  One box for a heading, the thing itself, and the meta under it.',
-			'</Card>',
+			'return (',
+			'  <Card',
+			props.size !== undefined && props.size !== 'md' && `    size=${JSON.stringify(props.size)}`,
+			props.surface !== undefined &&
+				props.surface !== 'gray' &&
+				`    surface=${JSON.stringify(props.surface)}`,
+			`    title={${JSON.stringify(textOf({ props, own: 'Billing' }))}}`,
+			onOf({ props, key: 'description' }) && '    description="Invoices, seats and plan."',
+			onOf({ props, key: 'hoverable' }) && '    hoverable',
+			onOf({ props, key: 'action' }) && '    action={<span>5 members</span>}',
+			onOf({ props, key: 'footer' }) && '    footer={<p>Updated just now</p>}',
+			'  >',
+			'    Invoices are available at the end of each month.',
+			'  </Card>',
+			');',
 		),
 };
 

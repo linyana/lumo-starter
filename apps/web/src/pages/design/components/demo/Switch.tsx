@@ -3,19 +3,24 @@ import { Switch } from '@/components';
 import type { Demo, DemoProps } from '../registry';
 import { lines, offOf, onOf, textOf } from './util';
 
-const Stage = ({ props }: { props: DemoProps }) => {
-	const [on, setOn] = useState(true);
-	const live = (key: string) => props[key] === true && !offOf(props).includes(key);
+const Specimen = ({ props, initial }: { props: DemoProps; initial: boolean }) => {
+	const [checked, setChecked] = useState(initial);
+	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
 
 	return (
 		<Switch
 			label={textOf({ props, own: 'Email me when someone joins' })}
-			value={live('checked') ? on : false}
-			loading={live('loading')}
-			disabled={live('disabled')}
-			onChange={setOn}
+			value={checked}
+			loading={on('loading')}
+			disabled={on('disabled')}
+			onChange={setChecked}
 		/>
 	);
+};
+
+const Stage = ({ props }: { props: DemoProps }) => {
+	const initial = onOf({ props, key: 'checked' });
+	return <Specimen key={String(initial)} props={props} initial={initial} />;
 };
 
 const demo: Demo = {
@@ -31,15 +36,17 @@ const demo: Demo = {
 	Stage,
 	usage: (props) =>
 		lines(
-			`const [notify, setNotify] = useState(true);`,
+			`const [notify, setNotify] = useState(${onOf({ props, key: 'checked' })});`,
 			'',
-			`<Switch`,
-			`  label=${JSON.stringify(textOf({ props, own: 'Email me when someone joins' }))}`,
-			`  value={${onOf({ props, key: 'checked' }) ? 'notify' : 'false'}}`,
-			onOf({ props, key: 'loading' }) && `  loading`,
-			onOf({ props, key: 'disabled' }) && `  disabled`,
-			`  onChange={setNotify}`,
-			`/>`,
+			'return (',
+			'  <Switch',
+			`    label={${JSON.stringify(textOf({ props, own: 'Email me when someone joins' }))}}`,
+			'    value={notify}',
+			'    onChange={setNotify}',
+			onOf({ props, key: 'loading' }) && '    loading',
+			onOf({ props, key: 'disabled' }) && '    disabled',
+			'  />',
+			');',
 		),
 };
 

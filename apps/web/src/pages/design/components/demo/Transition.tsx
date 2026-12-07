@@ -14,8 +14,8 @@ const Specimen = () => {
 					{open && (
 						<>
 							<p className="text-sm text-muted-foreground">
-								The box below collapses to nothing and comes back at its own height — no fixed
-								number, no jump.
+								These settings collapse and come back at their own height — no fixed number, no
+								jump.
 							</p>
 							<Switch label="Require two-factor authentication" />
 							<Input placeholder="https://example.com/hooks/lumo" clearable />
@@ -23,7 +23,7 @@ const Specimen = () => {
 					)}
 				</div>
 			</Transition>
-			<Button variant="outline" size="sm" onClick={() => setOpen((value) => !value)}>
+			<Button type="button" variant="outline" size="sm" onClick={() => setOpen((value) => !value)}>
 				{open ? 'Collapse' : 'Expand'}
 			</Button>
 		</>
@@ -36,8 +36,6 @@ const Stage = () => (
 	</div>
 );
 
-// Transition is the box around content that comes and goes: its demo is a card of controls whose
-// height changes while the spring carries the edge to it.
 const demo: Demo = {
 	overview: 'tall',
 	controls: {},
@@ -48,9 +46,22 @@ const demo: Demo = {
 		lines(
 			'const [open, setOpen] = useState(true);',
 			'',
-			'<Transition>',
-			'  {open && <Input placeholder="https://example.com/hooks/lumo" />}',
-			'</Transition>',
+			'return (',
+			'  <>',
+			'    <Transition>',
+			'      <p>Advanced settings</p>',
+			'      {open && (',
+			'        <>',
+			'          <Switch label="Require two-factor authentication" />',
+			'          <Input placeholder="https://example.com/hooks/lumo" clearable />',
+			'        </>',
+			'      )}',
+			'    </Transition>',
+			'    <Button onClick={() => setOpen((value) => !value)}>',
+			"      {open ? 'Collapse' : 'Expand'}",
+			'    </Button>',
+			'  </>',
+			');',
 		),
 };
 

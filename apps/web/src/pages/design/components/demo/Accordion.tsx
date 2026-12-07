@@ -1,6 +1,6 @@
 import { Accordion } from '@/components';
 import type { Demo, DemoProps } from '../registry';
-import { lines, offOf, onOf } from './util';
+import { lines, onOf } from './util';
 
 const sections = [
 	{
@@ -20,25 +20,26 @@ const sections = [
 	},
 ];
 
-const Specimen = ({ props }: { props: DemoProps }) => {
-	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
-
-	return (
-		<Accordion
-			multiple={on('multiple')}
-			defaultValue={on('open') ? ['sessions', 'webhooks'] : []}
-			items={sections}
-		/>
-	);
+const defaultValueOf = (props: DemoProps) => {
+	if (!onOf({ props, key: 'open' })) return [];
+	return onOf({ props, key: 'multiple' }) ? ['sessions', 'webhooks'] : ['sessions'];
 };
 
-// The frame, and the remount that resets an uncontrolled accordion when a switch changes, are the
-// demo's own: they stand here beside the switches, not inside the usage a reader copies.
-const Stage = ({ props }: { props: DemoProps }) => (
-	<div key={onOf({ props, key: 'open' }) ? 'open' : 'shut'} className="w-full max-w-sm">
-		<Specimen props={props} />
-	</div>
-);
+const Stage = ({ props }: { props: DemoProps }) => {
+	const multiple = onOf({ props, key: 'multiple' });
+	const defaultValue = defaultValueOf(props);
+
+	return (
+		<div className="w-full max-w-sm">
+			<Accordion
+				key={`${multiple}:${defaultValue.join(',')}`}
+				items={sections}
+				multiple={multiple}
+				defaultValue={defaultValue}
+			/>
+		</div>
+	);
+};
 
 const demo: Demo = {
 	overview: 'compact',
@@ -49,8 +50,10 @@ const demo: Demo = {
 	hidden: [],
 	props: { open: false },
 	Stage,
-	usage: (props) =>
-		lines(
+	usage: (props) => {
+		const defaultValue = defaultValueOf(props);
+
+		return lines(
 			'const sections = [',
 			'  {',
 			`    value: 'sessions',`,
@@ -69,12 +72,15 @@ const demo: Demo = {
 			'  },',
 			'];',
 			'',
-			'<Accordion',
-			'  items={sections}',
-			onOf({ props, key: 'open' }) && "  defaultValue={['sessions', 'webhooks']}",
-			onOf({ props, key: 'multiple' }) && '  multiple',
-			'/>',
-		),
+			'return (',
+			'  <Accordion',
+			'    items={sections}',
+			defaultValue.length > 0 && `    defaultValue={${JSON.stringify(defaultValue)}}`,
+			onOf({ props, key: 'multiple' }) && '    multiple',
+			'  />',
+			');',
+		);
+	},
 };
 
 export default demo;

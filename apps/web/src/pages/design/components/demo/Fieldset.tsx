@@ -25,12 +25,19 @@ const demo: Demo = {
 	props: { body: true },
 	text: { title: 'Legend', placeholder: 'Billing' },
 	Stage,
-	usage: (props) =>
-		lines(
-			`<Fieldset legend=${JSON.stringify(textOf({ props, own: 'Billing' }))}>`,
-			onOf({ props, key: 'body' }) && `  <p>Everything a legend names is grouped with it.</p>`,
-			`</Fieldset>`,
-		),
+	usage: (props) => {
+		const legend = JSON.stringify(textOf({ props, own: 'Billing' }));
+		if (!onOf({ props, key: 'body' }))
+			return `return <Fieldset legend={${legend}} children={null} />;`;
+
+		return lines(
+			'return (',
+			`  <Fieldset legend={${legend}}>`,
+			'    <p>Everything a legend names is grouped with it, and reads as one decision.</p>',
+			'  </Fieldset>',
+			');',
+		);
+	},
 };
 
 export default demo;

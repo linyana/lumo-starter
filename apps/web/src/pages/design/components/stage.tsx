@@ -228,11 +228,10 @@ export const Stage = ({
 				<h2 id="usage" tabIndex={-1} className="scroll-mt-6 text-lg font-semibold">
 					Usage
 				</h2>
-				{hasControls && (
-					<p className="text-sm text-muted-foreground">
-						Adjust the preview controls to update this snippet.
-					</p>
-				)}
+				<p className="text-sm text-muted-foreground">
+					Paste this into the body of a React component and add the imports.
+					{hasControls && ' Adjust the preview controls to update the snippet.'}
+				</p>
 				<CodeBlock code={code} />
 			</section>
 		</>

@@ -1,6 +1,7 @@
 import { CircleCheck, CircleX, Trash2 } from 'lucide-react';
 import { Button, FillIcon } from '@/components';
 import type { Demo } from '../registry';
+import { lines } from './util';
 
 const Stage = () => (
 	<div className="flex flex-col items-center gap-4">
@@ -32,14 +33,14 @@ const demo: Demo = {
 	props: {},
 	Stage,
 	usage: () =>
-		[
-			`import { CircleCheck, Trash2 } from 'lucide-react';`,
-			`import { FillIcon } from '@/components';`,
-			'',
-			`<FillIcon name="circle-check" className="text-success" />`,
-			'',
-			`<Button icon={<Trash2 />}>Delete</Button>`,
-		].join('\n'),
+		lines(
+			'return (',
+			'  <>',
+			'    <FillIcon name="circle-exclamation" className="size-5 text-warning" />',
+			'    <Button variant="ghost" size="icon-sm" aria-label="Delete" icon={<Trash2 />} />',
+			'  </>',
+			');',
+		),
 };
 
 export default demo;
