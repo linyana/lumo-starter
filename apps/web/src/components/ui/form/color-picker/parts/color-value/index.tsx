@@ -1,14 +1,8 @@
 import { useState } from 'react';
 import { Input } from '@/components/ui/form/input';
-import { Select, type SelectOption } from '@/components/ui/form/select';
+import { Select } from '@/components/ui/form/select';
+import { cn } from '@/lib/utils';
 import { formatColorValue, parseColorValue, type ColorFormat } from '../../color-format';
-
-const formats: SelectOption<ColorFormat>[] = [
-	{ value: 'hex', label: 'HEX' },
-	{ value: 'rgb', label: 'RGB' },
-	{ value: 'hsl', label: 'HSL' },
-	{ value: 'oklch', label: 'OKLCH' },
-];
 
 const examples: Record<ColorFormat, string> = {
 	hex: '#4263eb',
@@ -21,6 +15,7 @@ type ColorValueProps = {
 	id: string;
 	hex: string;
 	format: ColorFormat;
+	formatOptions: readonly ColorFormat[];
 	alpha: boolean;
 	disabled: boolean;
 	onFormatChange: (format: ColorFormat) => void;
@@ -31,6 +26,7 @@ export function ColorValue({
 	id,
 	hex,
 	format,
+	formatOptions,
 	alpha,
 	disabled,
 	onFormatChange,
@@ -55,23 +51,33 @@ export function ColorValue({
 
 	return (
 		<div className="grid min-w-0 gap-1.5">
-			<div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-1.5">
-				<Select
-					ariaLabel="Color format"
-					options={formats}
-					value={format}
-					size="sm"
-					disabled={disabled}
-					classNames={{
-						trigger: 'w-19 gap-1 px-2 text-xs',
-						popup: 'motion-reduce:transition-none',
-					}}
-					onChange={(next) => {
-						if (next === null || next === format) return;
-						clearDraft();
-						onFormatChange(next);
-					}}
-				/>
+			<div
+				className={cn(
+					'grid items-center gap-1.5',
+					formatOptions.length > 0 && 'grid-cols-[auto_minmax(0,1fr)]',
+				)}
+			>
+				{formatOptions.length > 0 && (
+					<Select
+						ariaLabel="Color format"
+						options={[...new Set(formatOptions)].map((value) => ({
+							value,
+							label: value.toUpperCase(),
+						}))}
+						value={format}
+						size="sm"
+						disabled={disabled}
+						classNames={{
+							trigger: 'w-19 gap-1 px-2 text-xs',
+							popup: 'motion-reduce:transition-none',
+						}}
+						onChange={(next) => {
+							if (next === null || next === format) return;
+							clearDraft();
+							onFormatChange(next);
+						}}
+					/>
+				)}
 				<Input
 					id={id}
 					aria-label="Color value"

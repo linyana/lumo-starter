@@ -13,6 +13,7 @@ type ColorPickerPanelProps = {
 	color: Hsva;
 	hex: string;
 	format: ColorFormat;
+	formatOptions: readonly ColorFormat[];
 	onFormatChange: (format: ColorFormat) => void;
 	label: string;
 	alpha: boolean;
@@ -25,6 +26,7 @@ export function ColorPickerPanel({
 	color,
 	hex,
 	format,
+	formatOptions,
 	onFormatChange,
 	label,
 	alpha,
@@ -89,6 +91,7 @@ export function ColorPickerPanel({
 				id={valueId}
 				hex={hex}
 				format={format}
+				formatOptions={formatOptions}
 				alpha={alpha}
 				disabled={disabled}
 				onFormatChange={onFormatChange}

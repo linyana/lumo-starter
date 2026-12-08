@@ -14,10 +14,11 @@ import type { ColorFormat } from './color-format';
 import { ColorPickerPanel, Swatch } from './parts';
 import type { ColorPickerProps } from './types';
 
-export { parseColorValue as parseColorPickerValue } from './color-format';
+export { parseColorValue as parseColorPickerValue, type ColorFormat } from './color-format';
 export type { ColorPickerProps } from './types';
 
 const defaultColor = '#4263eb';
+const defaultFormats: readonly ColorFormat[] = ['hex', 'rgb', 'hsl', 'oklch'];
 const defaultPresets = [
 	'#26272b',
 	'#ffffff',
@@ -35,13 +36,18 @@ export function ColorPicker({
 	onChange,
 	label = 'Color',
 	alpha = false,
+	formats = defaultFormats,
 	presets = defaultPresets,
 	inline = false,
 	disabled = false,
 	name,
 	className,
 }: ColorPickerProps) {
-	const [format, setFormat] = useState<ColorFormat>('hex');
+	const [preferredFormat, setFormat] = useState<ColorFormat>();
+	const format =
+		preferredFormat !== undefined && formats?.includes(preferredFormat)
+			? preferredFormat
+			: (formats?.[0] ?? 'hex');
 	const [selection, setSelection] = useState(() =>
 		fromHex(normalizeHex(defaultValue) ?? defaultColor),
 	);
@@ -64,10 +70,11 @@ export function ColorPicker({
 			color={color}
 			hex={hex}
 			format={format}
+			formatOptions={formats ?? []}
 			onFormatChange={setFormat}
 			label={label}
 			alpha={alpha}
-			presets={presets}
+			presets={presets ?? []}
 			disabled={disabled}
 			onChange={update}
 		/>

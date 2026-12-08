@@ -1,3 +1,5 @@
+import type { ColorFormat } from './color-format';
+
 export type ColorPickerProps = {
 	/** Hex color in #RGB, #RGBA, #RRGGBB, or #RRGGBBAA notation. */
 	value?: string;
@@ -7,8 +9,10 @@ export type ColorPickerProps = {
 	/** Accessible name of the color setting. */
 	label?: string;
 	alpha?: boolean;
-	/** Hex swatches to offer. Pass an empty array to hide the palette. */
-	presets?: readonly string[];
+	/** Format options in menu order, starting with the initial format. Pass null to hide the menu and use Hex. */
+	formats?: readonly ColorFormat[] | null;
+	/** Hex swatches to offer. Omit for the built-in palette, or pass null to hide it. */
+	presets?: readonly string[] | null;
 	inline?: boolean;
 	disabled?: boolean;
 	name?: string;

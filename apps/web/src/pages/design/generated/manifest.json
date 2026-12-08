@@ -1051,6 +1051,12 @@
 					"optional": true
 				},
 				{
+					"name": "formats",
+					"type": "readonly ColorFormat[] | null",
+					"optional": true,
+					"description": "Format options in menu order, starting with the initial format. Pass null to hide the menu and use Hex."
+				},
+				{
 					"name": "inline",
 					"type": "boolean",
 					"optional": true
@@ -1074,9 +1080,9 @@
 				},
 				{
 					"name": "presets",
-					"type": "readonly string[]",
+					"type": "readonly string[] | null",
 					"optional": true,
-					"description": "Hex swatches to offer. Pass an empty array to hide the palette."
+					"description": "Hex swatches to offer. Omit for the built-in palette, or pass null to hide it."
 				},
 				{
 					"name": "value",
