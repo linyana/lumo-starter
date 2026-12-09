@@ -1,6 +1,5 @@
-import { ChevronDown } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Badge, Button } from '@/components';
+import { Badge, Button, Collapsible, Table, type TableColumn } from '@/components';
 import {
 	COLOR,
 	COLOR_TOKENS,
@@ -10,6 +9,7 @@ import {
 	STATE,
 	STATE_ATTR,
 	STRENGTH,
+	type Color,
 } from '@/lib/control';
 import { DesignDocBody } from '../doc-body';
 import { DesignIntro } from '../intro';
@@ -38,16 +38,15 @@ function InlineCode({ children }: { children: ReactNode }) {
 
 function Reference({ label, children }: { label: string; children: ReactNode }) {
 	return (
-		<details className="group rounded-lg border bg-card">
-			<summary className="flex cursor-pointer list-none items-center justify-between gap-3 rounded-lg px-4 py-3 text-sm font-medium focus-visible:outline-2 focus-visible:-outline-offset-2 [&::-webkit-details-marker]:hidden">
-				{label}
-				<ChevronDown
-					aria-hidden="true"
-					className="size-4 shrink-0 text-muted-foreground group-open:rotate-180"
-				/>
-			</summary>
-			<div className="border-t px-4 py-3">{children}</div>
-		</details>
+		<div className="rounded-lg border bg-card">
+			<Collapsible
+				title={label}
+				className="rounded-lg px-4 py-3"
+				classNames={{ panel: 'border-t px-4 py-3' }}
+			>
+				{children}
+			</Collapsible>
+		</div>
 	);
 }
 
@@ -71,41 +70,39 @@ function AxisReference() {
 	);
 }
 
+const intentRoles = [
+	{ key: 'color', header: '--intent' },
+	{ key: 'solid', header: '--intent-solid' },
+	{ key: 'on', header: '--intent-on' },
+	{ key: 'border', header: '--intent-border' },
+] as const satisfies readonly { key: keyof (typeof COLOR_TOKENS)[Color]; header: string }[];
+
+const colorColumns: TableColumn<Color>[] = [
+	{
+		key: 'color',
+		header: 'Color',
+		width: '8rem',
+		cell: (color) => <span className="font-medium">{color}</span>,
+	},
+	...intentRoles.map(({ key, header }) => ({
+		key,
+		header,
+		cell: (color: Color) => (
+			<code className="font-mono text-xs text-muted-foreground">{COLOR_TOKENS[color][key]}</code>
+		),
+	})),
+];
+
 function ColorReference() {
 	return (
-		<div
-			role="region"
-			aria-label="Color token mappings"
-			tabIndex={0}
-			className="overflow-x-auto focus-visible:outline-2"
-		>
-			<table className="w-full text-start text-sm">
-				<thead className="text-xs text-muted-foreground">
-					<tr>
-						{['Color', '--intent', '--intent-solid', '--intent-on', '--intent-border'].map(
-							(label) => (
-								<th key={label} scope="col" className="py-2 pe-4 text-start font-medium last:pe-0">
-									{label}
-								</th>
-							),
-						)}
-					</tr>
-				</thead>
-				<tbody>
-					{COLOR.map((color) => (
-						<tr key={color} className="border-t border-border-soft">
-							<th scope="row" className="py-2 pe-4 text-start font-medium">
-								{color}
-							</th>
-							{Object.entries(COLOR_TOKENS[color]).map(([role, token]) => (
-								<td key={role} className="py-2 pe-4 last:pe-0">
-									<code className="font-mono text-xs text-muted-foreground">{token}</code>
-								</td>
-							))}
-						</tr>
-					))}
-				</tbody>
-			</table>
+		<div role="region" aria-label="Color token mappings">
+			<Table
+				rows={[...COLOR]}
+				rowKey={(color) => color}
+				columns={colorColumns}
+				size="sm"
+				hoverable={false}
+			/>
 		</div>
 	);
 }

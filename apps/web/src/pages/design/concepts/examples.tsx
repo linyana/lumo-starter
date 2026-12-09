@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Badge, Button, Input, Select, Switch, Toggle, type ButtonSize } from '@/components';
+import { Badge, Button, Field, Input, Select, Switch, Toggle, type ButtonSize } from '@/components';
 import {
 	COLOR,
 	COLOR_ALIAS,
@@ -150,26 +150,24 @@ export function StateExample() {
 				<p className="text-xs text-muted-foreground">Open the menu to see the current selection.</p>
 			</div>
 			<div className="space-y-3 bg-card p-4">
-				<label htmlFor={emailId} className="block text-sm font-medium">
-					Invalid input
-				</label>
-				<Input
-					id={emailId}
-					size="sm"
-					type="email"
-					value={email}
-					invalid={showInvalid}
-					placeholder="name@example.com"
-					aria-describedby={`${emailId}-hint`}
-					onBlur={(event) => {
-						setChecked(true);
-						setInvalid(!event.currentTarget.validity.valid);
-					}}
-					onChange={(event) => {
-						setEmail(event.target.value);
-						setInvalid(!event.target.validity.valid);
-					}}
-				/>
+				<Field label="Invalid input">
+					<Input
+						size="sm"
+						type="email"
+						value={email}
+						invalid={showInvalid}
+						placeholder="name@example.com"
+						aria-describedby={`${emailId}-hint`}
+						onBlur={(event) => {
+							setChecked(true);
+							setInvalid(!event.currentTarget.validity.valid);
+						}}
+						onChange={(event) => {
+							setEmail(event.target.value);
+							setInvalid(!event.target.validity.valid);
+						}}
+					/>
+				</Field>
 				<p id={`${emailId}-hint`} className="text-xs text-muted-foreground">
 					{showInvalid
 						? 'Enter a valid email address.'

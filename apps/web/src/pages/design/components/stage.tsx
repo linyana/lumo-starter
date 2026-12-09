@@ -1,8 +1,8 @@
 import { Check, Copy, RotateCcw } from 'lucide-react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useRef, useState, type ReactNode } from 'react';
+import { useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
-import { Button, Input } from '@/components';
+import { Button, Field, Input, Tabs } from '@/components';
 import { quickSize, useSpring } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { useCopy } from './clipboard';
@@ -12,31 +12,6 @@ import { ControlRow } from './props-panel';
 import type { Control, DemoProps, DemoScenario } from './registry';
 import { elementId } from './scenarios';
 import { rowsOf, type Row } from './snippet';
-
-const Chip = ({
-	active,
-	onClick,
-	children,
-}: {
-	active: boolean;
-	onClick: () => void;
-	children: ReactNode;
-}) => (
-	<button
-		type="button"
-		aria-pressed={active}
-		onClick={onClick}
-		className={cn(
-			'min-h-8 rounded-md border px-3 py-1 text-xs font-medium',
-			'focus-visible:outline-2 focus-visible:outline-offset-2',
-			active
-				? 'border-primary bg-primary text-primary-foreground'
-				: 'bg-card text-muted-foreground hover:text-foreground',
-		)}
-	>
-		{children}
-	</button>
-);
 
 const CodeBlock = ({ code }: { code: string }) => {
 	const counter = useRef(0);
@@ -155,6 +130,61 @@ export const Stage = ({
 		setText('');
 	};
 
+	const note = scenarios.length > 1 && (
+		<p className="max-w-[64ch] text-sm text-muted-foreground">{scenario.note}</p>
+	);
+
+	const panel = (
+		<div className="space-y-3">
+			<div
+				className={cn(
+					'grid rounded-xl border bg-card',
+					hasControls && '@3xl:grid-cols-[minmax(0,1fr)_17rem]',
+				)}
+			>
+				<div className="flex min-w-0 overflow-x-auto p-4 sm:p-6">
+					<div className="flex min-h-48 min-w-0 flex-1 flex-wrap content-center items-center-safe justify-center-safe gap-3">
+						{scenario.render({ props })}
+					</div>
+				</div>
+				{hasControls && (
+					<div className="min-w-0 space-y-2 rounded-b-xl border-t bg-muted/30 px-4 py-3 @3xl:rounded-s-none @3xl:rounded-e-xl @3xl:border-s @3xl:border-t-0">
+						<div className="flex items-center justify-between gap-2">
+							<h3 className="text-sm font-medium">Preview controls</h3>
+							<Button variant="ghost" size="sm" icon={<RotateCcw />} onClick={reset}>
+								Reset
+							</Button>
+						</div>
+						{fields.length > 0 && (
+							<div className="border-t border-border-soft">
+								{fields.map(([prop, control]) => (
+									<ControlRow
+										key={prop}
+										prop={prop}
+										control={control}
+										value={props[prop]}
+										onChange={(value) => setProp({ prop, value })}
+									/>
+								))}
+							</div>
+						)}
+						{text !== undefined && (
+							<Field label={text.title} classNames={{ label: 'text-xs' }}>
+								<Input
+									value={textValue}
+									placeholder={text.placeholder}
+									onChange={(event) => setText(event.target.value)}
+									clearable
+								/>
+							</Field>
+						)}
+					</div>
+				)}
+			</div>
+			{note}
+		</div>
+	);
+
 	return (
 		<>
 			<section
@@ -166,63 +196,27 @@ export const Stage = ({
 				<h2 id="examples" tabIndex={-1} className="scroll-mt-6 text-lg font-semibold">
 					Examples
 				</h2>
-				{scenarios.length > 1 && (
-					<div className="flex flex-wrap gap-2" role="group" aria-label="Choose an example">
-						{scenarios.map((entry, index) => (
-							<Chip key={entry.title} active={index === active} onClick={() => choose(index)}>
-								{entry.title}
-							</Chip>
-						))}
-					</div>
-				)}
-				<div
-					className={cn(
-						'grid rounded-xl border bg-card',
-						hasControls && '@3xl:grid-cols-[minmax(0,1fr)_17rem]',
-					)}
-				>
-					<div className="flex min-w-0 overflow-x-auto p-4 sm:p-6">
-						<div className="flex min-h-48 min-w-0 flex-1 flex-wrap content-center items-center-safe justify-center-safe gap-3">
-							{scenario.render({ props })}
-						</div>
-					</div>
-					{hasControls && (
-						<div className="min-w-0 space-y-2 rounded-b-xl border-t bg-muted/30 px-4 py-3 @3xl:rounded-s-none @3xl:rounded-e-xl @3xl:border-s @3xl:border-t-0">
-							<div className="flex items-center justify-between gap-2">
-								<h3 className="text-sm font-medium">Preview controls</h3>
-								<Button variant="ghost" size="sm" icon={<RotateCcw />} onClick={reset}>
-									Reset
-								</Button>
-							</div>
-							{fields.length > 0 && (
-								<div className="border-t border-border-soft">
-									{fields.map(([prop, control]) => (
-										<ControlRow
-											key={prop}
-											prop={prop}
-											control={control}
-											value={props[prop]}
-											onChange={(value) => setProp({ prop, value })}
-										/>
-									))}
-								</div>
-							)}
-							{text !== undefined && (
-								<label className="block space-y-1.5">
-									<span className="text-xs font-medium">{text.title}</span>
-									<Input
-										value={textValue}
-										placeholder={text.placeholder}
-										onChange={(event) => setText(event.target.value)}
-										clearable
-									/>
-								</label>
-							)}
-						</div>
-					)}
-				</div>
-				{scenarios.length > 1 && (
-					<p className="max-w-[64ch] text-sm text-muted-foreground">{scenario.note}</p>
+				{scenarios.length > 1 ? (
+					<Tabs
+						ariaLabel="Choose an example"
+						size="sm"
+						value={scenario.title}
+						onChange={(value) => choose(scenarios.findIndex((entry) => entry.title === value))}
+						className="gap-3"
+						classNames={{
+							list: 'max-w-full overflow-x-auto',
+							tab: 'shrink-0 focus-visible:outline-offset-0',
+							indicator: 'motion-reduce:transition-none',
+							panel: 'motion-reduce:transition-none',
+						}}
+						items={scenarios.map((entry, index) => ({
+							value: entry.title,
+							label: entry.title,
+							content: index === active ? panel : null,
+						}))}
+					/>
+				) : (
+					panel
 				)}
 			</section>
 

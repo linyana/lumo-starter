@@ -1,5 +1,5 @@
-import { useId, useState } from 'react';
-import { Button, Dialog, Input } from '@/components';
+import { useState } from 'react';
+import { Button, Dialog, Field, Input } from '@/components';
 import type { Demo, DemoProps } from '../registry';
 import { lines, onOf, textOf } from './util';
 
@@ -33,7 +33,6 @@ const WorkspaceDialog = ({
 	action: string;
 }) => {
 	const on = (key: string) => onOf({ props, key });
-	const id = useId();
 	const [open, setOpen] = useState(false);
 	const [name, setName] = useState('Lumo');
 	const [draft, setDraft] = useState(name);
@@ -68,15 +67,13 @@ const WorkspaceDialog = ({
 			trigger={<Button variant="outline">{label}</Button>}
 		>
 			<div className="space-y-1.5">
-				<label htmlFor={id} className="text-sm font-medium">
-					Name
-				</label>
-				<Input
-					id={id}
-					value={draft}
-					onChange={(event) => setDraft(event.target.value)}
-					clearable={on('clearable')}
-				/>
+				<Field label="Name">
+					<Input
+						value={draft}
+						onChange={(event) => setDraft(event.target.value)}
+						clearable={on('clearable')}
+					/>
+				</Field>
 				{on('body') && (
 					<p className="text-xs text-muted-foreground">
 						Renaming changes every link and invite that carries it.
@@ -127,12 +124,13 @@ const dialogCode = ({
 		footer && '      </>',
 		footer && '    }',
 		'  >',
-		'    <Input',
-		'      aria-label="Name"',
-		footer ? '      value={draft}' : '      defaultValue="Lumo"',
-		footer && '      onChange={(event) => setDraft(event.target.value)}',
-		on('clearable') && '      clearable',
-		'    />',
+		'    <Field label="Name">',
+		'      <Input',
+		footer ? '        value={draft}' : '        defaultValue="Lumo"',
+		footer && '        onChange={(event) => setDraft(event.target.value)}',
+		on('clearable') && '        clearable',
+		'      />',
+		'    </Field>',
 		on('body') && '    <p>Renaming changes every link and invite that carries it.</p>',
 		'  </Dialog>',
 		');',

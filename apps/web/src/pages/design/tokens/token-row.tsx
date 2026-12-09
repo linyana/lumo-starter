@@ -99,13 +99,14 @@ export const TokenRow = ({ name }: { name: string }) => {
 			arrow={false}
 			className={`max-h-(--available-height) max-w-(--available-width) overflow-y-auto overscroll-contain ${color === undefined ? 'w-80' : 'w-96'}`}
 			trigger={
-				<button
-					type="button"
+				<Button
+					variant="ghost"
+					size="xs"
 					title={`Edit ${name}`}
 					onPointerDown={(event) => setPoint({ x: event.clientX, y: event.clientY })}
-					className="flex w-full items-start gap-2 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-accent"
+					className="w-full gap-2 py-1 text-start whitespace-normal"
 				>
-					<span className="mt-1 grid size-4 shrink-0 place-items-center">
+					<span className="grid size-4 shrink-0 place-items-center">
 						{isColor && (
 							<span
 								aria-hidden
@@ -118,7 +119,7 @@ export const TokenRow = ({ name }: { name: string }) => {
 					<code className="min-w-0 flex-1 text-right font-mono text-[11px] break-all text-muted-foreground">
 						{value}
 					</code>
-				</button>
+				</Button>
 			}
 		>
 			<div className="space-y-3">

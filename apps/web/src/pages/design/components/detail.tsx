@@ -1,4 +1,5 @@
 import { Link, useParams } from 'react-router';
+import { Table, type TableColumn } from '@/components';
 import { DesignDocBody } from '../doc-body';
 import { DesignIntro } from '../intro';
 import { DesignShell } from '../shell';
@@ -18,59 +19,59 @@ const sections = [
 	{ id: 'tokens', label: 'Tokens' },
 ] as const;
 
+const propColumns: TableColumn<PropDoc>[] = [
+	{
+		key: 'prop',
+		header: 'Prop',
+		width: '30%',
+		className: 'align-top whitespace-normal wrap-anywhere',
+		cell: (prop) => (
+			<>
+				<code className="font-mono text-xs">{prop.name}</code>
+				{!prop.optional && (
+					<>
+						<span aria-hidden="true" className="ms-1 text-destructive">
+							*
+						</span>
+						<span className="sr-only"> (required)</span>
+					</>
+				)}
+			</>
+		),
+	},
+	{
+		key: 'type',
+		header: 'Type',
+		width: '35%',
+		className: 'align-top whitespace-normal wrap-anywhere',
+		cell: (prop) => <code className="font-mono text-xs text-muted-foreground">{prop.type}</code>,
+	},
+	{
+		key: 'description',
+		header: 'Description',
+		className:
+			'align-top whitespace-normal text-xs leading-relaxed wrap-anywhere text-muted-foreground',
+		cell: (prop) => prop.description ?? '—',
+	},
+];
+
 function PropsTable({ props }: { props: PropDoc[] }) {
 	if (props.length === 0) {
 		return <p className="text-sm text-muted-foreground">No component-specific props.</p>;
 	}
 
 	return (
-		<div
-			role="region"
-			aria-labelledby="props"
-			tabIndex={0}
-			className="overflow-x-auto rounded-xl border bg-card focus-visible:outline-2 focus-visible:outline-offset-2"
-		>
-			<table
-				className="w-full min-w-[32rem] table-fixed text-start text-sm"
-				aria-labelledby="props"
-			>
-				<thead className="bg-muted/55 text-xs text-muted-foreground">
-					<tr>
-						<th scope="col" className="w-[30%] px-3 py-2.5 text-start font-medium sm:px-4">
-							Prop
-						</th>
-						<th scope="col" className="w-[35%] px-3 py-2.5 text-start font-medium sm:px-4">
-							Type
-						</th>
-						<th scope="col" className="px-3 py-2.5 text-start font-medium sm:px-4">
-							Description
-						</th>
-					</tr>
-				</thead>
-				<tbody>
-					{props.map((prop) => (
-						<tr key={prop.name} className="border-t border-border-soft align-top">
-							<th scope="row" className="px-3 py-2.5 text-start font-medium wrap-anywhere sm:px-4">
-								<code className="font-mono text-xs">{prop.name}</code>
-								{!prop.optional && (
-									<>
-										<span aria-hidden="true" className="ms-1 text-destructive">
-											*
-										</span>
-										<span className="sr-only"> (required)</span>
-									</>
-								)}
-							</th>
-							<td className="px-3 py-2.5 wrap-anywhere sm:px-4">
-								<code className="font-mono text-xs text-muted-foreground">{prop.type}</code>
-							</td>
-							<td className="px-3 py-2.5 text-xs leading-relaxed wrap-anywhere text-muted-foreground sm:px-4">
-								{prop.description ?? '—'}
-							</td>
-						</tr>
-					))}
-				</tbody>
-			</table>
+		<div role="region" aria-labelledby="props">
+			<Table
+				rows={props}
+				rowKey={(prop) => prop.name}
+				columns={propColumns}
+				variant="outlined"
+				size="sm"
+				layout="fixed"
+				hoverable={false}
+				className="rounded-xl"
+			/>
 		</div>
 	);
 }
