@@ -3,6 +3,7 @@ export * from './checkbox';
 export * from './clear';
 export * from './color-picker';
 export * from './combobox';
+export * from './date-picker';
 export * from './field';
 export * from './fieldset';
 export * from './form';
