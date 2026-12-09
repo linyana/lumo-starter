@@ -1,6 +1,4 @@
-import { Plus } from 'lucide-react';
-import { useState } from 'react';
-import { Badge, Button, Input } from '@/components';
+import { Badge } from '@/components';
 import type { Demo, DemoProps } from '../registry';
 import { choices } from './choice';
 import { lines, textOf } from './util';
@@ -8,44 +6,12 @@ import { lines, textOf } from './util';
 type Emphasis = 'solid' | 'soft' | 'outline' | 'ghost';
 type Color = 'primary' | 'neutral' | 'success' | 'warning' | 'info' | 'destructive';
 
-const files = ['lumo-tokens.zip', 'brand.png', 'schema.sql'];
-
 const Specimen = ({ props }: { props: DemoProps }) => {
-	const [name, setName] = useState('');
-	const uploaded = files.filter((file) => file.toLowerCase().includes(name.toLowerCase()));
-
 	return (
 		<>
 			<Badge variant={props.variant as Emphasis} color={props.color as Color}>
 				{textOf({ props, own: 'Live' })}
 			</Badge>
-			<div className="relative w-full">
-				<Input
-					value={name}
-					onChange={(event) => setName(event.target.value)}
-					placeholder="Search attachments"
-					aria-label="Search attachments"
-					clearable
-					className="pe-16"
-				/>
-				<Badge
-					variant={props.variant as Emphasis}
-					color={props.color as Color}
-					className="pointer-events-none absolute inset-e-9 top-1/2 -translate-y-1/2"
-				>
-					{uploaded.length}
-				</Badge>
-			</div>
-			<div className="flex w-full flex-wrap items-center gap-2">
-				{uploaded.map((file) => (
-					<Badge key={file} variant={props.variant as Emphasis} color={props.color as Color}>
-						{file}
-					</Badge>
-				))}
-				<Button variant="ghost" size="sm" icon={<Plus />}>
-					Add
-				</Button>
-			</div>
 		</>
 	);
 };
