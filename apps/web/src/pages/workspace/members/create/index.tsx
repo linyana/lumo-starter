@@ -33,11 +33,7 @@ export const CreateMember = ({ roles: assignable, rolesLoading, onCreated }: IPr
 		<Dialog
 			open={open}
 			onOpenChange={setOpen}
-			trigger={
-				<Button variant="primary" size="sm">
-					Add member
-				</Button>
-			}
+			trigger={<Button size="sm">Add member</Button>}
 			title="New member"
 			description="They sign in with this email and the password you set."
 			footer={

@@ -39,7 +39,7 @@ export const AlertDialog = ({
 }: AlertDialogProps) => {
 	const confirm = (
 		<Button
-			variant={destructive ? 'destructive' : 'primary'}
+			color={destructive ? 'destructive' : undefined}
 			loading={pending}
 			disabled={pending}
 			onClick={onConfirm}

@@ -12,12 +12,6 @@ import {
 } from '@/lib/control';
 import { cn } from '@/lib/utils';
 
-const LOOK = {
-	primary: { variant: 'default', color: 'neutral' },
-	default: { variant: 'default', color: 'neutral' },
-	destructive: { variant: 'default', color: 'destructive' },
-} as const;
-
 export const buttonVariants = tv({
 	base: [
 		'inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap',
@@ -57,7 +51,6 @@ export const buttonVariants = tv({
 			'icon-lg': `${controlBox.lg} ${fieldText.lg}`,
 		},
 		color: {
-			neutral: '',
 			destructive: '',
 		},
 	},
@@ -74,11 +67,7 @@ export const buttonVariants = tv({
 			variant: 'default',
 			class: 'bg-destructive text-destructive-foreground',
 		},
-		{
-			color: 'destructive',
-			variant: 'secondary',
-			class: 'bg-destructive/10 text-destructive',
-		},
+		{ color: 'destructive', variant: 'secondary', class: 'bg-destructive/10 text-destructive' },
 		{ color: 'destructive', variant: 'outline', class: 'border-destructive text-destructive' },
 		{ color: 'destructive', variant: 'ghost', class: 'text-destructive' },
 		{ color: 'destructive', variant: 'link', class: 'text-destructive' },
@@ -86,7 +75,6 @@ export const buttonVariants = tv({
 	defaultVariants: {
 		variant: 'default',
 		size: 'md',
-		color: 'neutral',
 	},
 });
 
@@ -95,7 +83,7 @@ export type ButtonProps = Omit<ComponentProps<typeof BaseButton>, 'className'> &
 	icon?: ReactNode;
 	loadingIcon?: ReactNode;
 	loading?: boolean;
-	variant?: 'primary' | 'default' | 'secondary' | 'outline' | 'ghost' | 'link' | 'destructive';
+	variant?: 'default' | 'secondary' | 'outline' | 'ghost' | 'link';
 	size?:
 		| 'default'
 		| 'xs'
@@ -107,20 +95,18 @@ export type ButtonProps = Omit<ComponentProps<typeof BaseButton>, 'className'> &
 		| 'icon-sm'
 		| 'icon-md'
 		| 'icon-lg';
-	color?: 'neutral' | 'destructive';
+	color?: 'destructive';
 };
 
 export type ButtonVariant = NonNullable<ButtonProps['variant']>;
 export type ButtonSize = NonNullable<ButtonProps['size']>;
 export type ButtonColor = NonNullable<ButtonProps['color']>;
 
-type VariantKey = keyof typeof buttonVariants.variants.variant;
-
 export function Button({
 	className,
-	variant = 'primary',
+	variant = 'default',
 	size = 'md',
-	color = 'neutral',
+	color,
 	icon = null,
 	loadingIcon,
 	loading = false,
@@ -130,23 +116,19 @@ export function Button({
 	...props
 }: ButtonProps) {
 	const spinner = loadingIcon ?? <Spinner size={1} label={null} />;
-	const look: { variant: VariantKey; color: ButtonColor } | undefined =
-		LOOK[variant as keyof typeof LOOK];
-	const variantName: VariantKey = look === undefined ? (variant as VariantKey) : look.variant;
-	const colorName = look?.color ?? color;
 
 	return (
 		<BaseButton
 			data-slot="button"
 			type={type}
 			data-variant={variant}
-			data-color={colorName}
+			data-color={color}
 			data-size={size}
 			data-loading={loading ? '' : undefined}
 			aria-busy={loading || undefined}
 			disabled={disabled || loading}
 			focusableWhenDisabled={loading || undefined}
-			className={cn(buttonVariants({ variant: variantName, size, color: colorName }), className)}
+			className={cn(buttonVariants({ variant, size, color }), className)}
 			{...props}
 		>
 			{icon ? (

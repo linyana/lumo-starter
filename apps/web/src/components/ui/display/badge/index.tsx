@@ -4,10 +4,7 @@ import { colorVars, emphasis, iconSlot, type Color, type Emphasis } from '@/lib/
 import { cn } from '@/lib/utils';
 
 const LOOK = {
-	primary: { variant: 'solid', color: 'primary' },
-	default: { variant: 'solid', color: 'primary' },
 	secondary: { variant: 'solid', color: 'neutral' },
-	destructive: { variant: 'soft', color: 'destructive' },
 } as const;
 
 export const badgeVariants = tv({
@@ -34,13 +31,13 @@ export const badgeVariants = tv({
 });
 
 export type BadgeProps = ComponentProps<'span'> & {
-	variant?: Emphasis | 'primary' | 'default' | 'secondary' | 'destructive';
+	variant?: Emphasis | 'secondary';
 	color?: Color;
 };
 
 export type BadgeVariant = NonNullable<BadgeProps['variant']>;
 
-export function Badge({ className, variant = 'primary', color, ...props }: BadgeProps) {
+export function Badge({ className, variant = 'solid', color, ...props }: BadgeProps) {
 	const look: { variant: Emphasis; color: Color } | undefined = LOOK[variant as keyof typeof LOOK];
 	const emphasisName = look === undefined ? (variant as Emphasis) : look.variant;
 	const colorName = color ?? look?.color ?? 'primary';

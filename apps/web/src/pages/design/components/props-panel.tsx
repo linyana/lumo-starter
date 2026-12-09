@@ -28,6 +28,10 @@ export const ControlRow = ({
 }) => {
 	if (control.kind === 'choice') {
 		const options = control.options ?? splitList(control.hint);
+		const unset = control.unset;
+		const values = unset === undefined ? options : [unset, ...options];
+		const current = value === undefined ? unset : String(value);
+
 		return (
 			<Row prop={prop} note={control.hint}>
 				<Select<string>
@@ -35,10 +39,11 @@ export const ControlRow = ({
 					className="w-32"
 					ariaLabel={prop}
 					searchable={false}
-					options={options.map((option) => ({ value: option, label: option }))}
-					value={options.includes(String(value)) ? String(value) : (options[0] ?? '')}
+					options={values.map((option) => ({ value: option, label: option }))}
+					value={values.includes(current ?? '') ? (current ?? '') : (values[0] ?? '')}
 					onChange={(next) => {
-						if (next !== null) onChange(next);
+						if (next === null) return;
+						onChange(next === unset ? undefined : next);
 					}}
 				/>
 			</Row>

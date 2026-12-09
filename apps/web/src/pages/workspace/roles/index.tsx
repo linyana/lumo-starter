@@ -40,7 +40,6 @@ export const RolesPage = () => {
 
 				<Can access={{ permission: 'role:create' }}>
 					<Button
-						variant="primary"
 						size="sm"
 						icon={<Plus />}
 						nativeButton={false}

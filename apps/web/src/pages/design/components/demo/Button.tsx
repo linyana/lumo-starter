@@ -1,16 +1,16 @@
 import { Search } from 'lucide-react';
 import { Button, type ButtonColor, type ButtonSize, type ButtonVariant } from '@/components';
 import type { Demo, DemoProps } from '../registry';
-import { lines, offOf, onOf, textOf } from './util';
+import { lines, onOf, textOf } from './util';
 
 const Stage = ({ props }: { props: DemoProps }) => {
-	const on = (key: string) => props[key] === true && !offOf(props).includes(key);
+	const on = (key: string) => onOf({ props, key });
 
 	return (
 		<Button
-			variant={(props.variant as ButtonVariant) ?? 'primary'}
+			variant={(props.variant as ButtonVariant) ?? 'default'}
 			size={(props.size as ButtonSize) ?? 'md'}
-			color={(props.color as ButtonColor) ?? 'neutral'}
+			color={props.color as ButtonColor | undefined}
 			icon={on('icon') ? <Search /> : undefined}
 			loading={on('loading')}
 			disabled={on('disabled')}
@@ -25,8 +25,8 @@ const demo: Demo = {
 	controls: {
 		variant: {
 			kind: 'choice',
-			options: ['primary', 'secondary', 'outline', 'ghost', 'link', 'destructive'],
-			hint: 'primary is the action the view is about; each tier down reads quieter',
+			options: ['default', 'secondary', 'outline', 'ghost', 'link'],
+			hint: 'default is the action the view is about; each tier down reads quieter',
 		},
 		size: {
 			kind: 'choice',
@@ -35,15 +35,16 @@ const demo: Demo = {
 		},
 		color: {
 			kind: 'choice',
-			options: ['neutral', 'destructive'],
-			hint: 'destructive for the irreversible',
+			options: ['destructive'],
+			unset: 'none',
+			hint: 'destructive for the irreversible; none sends nothing and the variant decides',
 		},
 		icon: { hint: 'a leading glyph; the spinner takes its slot while loading' },
 		loading: { hint: 'the label holds its width, the spinner takes its place' },
 		disabled: { hint: 'half opacity, still announced' },
 	},
 	hidden: [],
-	props: { variant: 'primary', size: 'md', color: 'neutral', icon: true },
+	props: { variant: 'default', size: 'md', icon: true },
 	text: { title: 'Label', placeholder: 'Save changes' },
 	Stage,
 	usage: (props) => {
@@ -53,12 +54,10 @@ const demo: Demo = {
 			'return (',
 			'  <Button',
 			props.variant !== undefined &&
-				props.variant !== 'primary' &&
+				props.variant !== 'default' &&
 				`    variant=${JSON.stringify(props.variant)}`,
 			props.size !== undefined && props.size !== 'md' && `    size=${JSON.stringify(props.size)}`,
-			props.color !== undefined &&
-				props.color !== 'neutral' &&
-				`    color=${JSON.stringify(props.color)}`,
+			typeof props.color === 'string' && `    color=${JSON.stringify(props.color)}`,
 			on('icon') && '    icon={<Search />}',
 			on('loading') && '    loading',
 			on('disabled') && '    disabled',

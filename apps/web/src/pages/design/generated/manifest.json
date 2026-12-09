@@ -542,7 +542,7 @@
 				},
 				{
 					"name": "variant",
-					"type": "\"link\" | \"primary\" | \"destructive\" | \"solid\" | \"soft\" | \"outline\" | \"ghost\" | \"default\" | \"secondary\"",
+					"type": "\"link\" | \"solid\" | \"soft\" | \"outline\" | \"ghost\" | \"secondary\"",
 					"optional": true
 				}
 			],
@@ -940,7 +940,7 @@
 				},
 				{
 					"name": "color",
-					"type": "\"neutral\" | \"destructive\"",
+					"type": "\"destructive\"",
 					"optional": true
 				},
 				{
@@ -965,7 +965,7 @@
 				},
 				{
 					"name": "variant",
-					"type": "\"link\" | \"primary\" | \"destructive\" | \"outline\" | \"ghost\" | \"default\" | \"secondary\"",
+					"type": "\"link\" | \"outline\" | \"ghost\" | \"secondary\" | \"default\"",
 					"optional": true
 				}
 			],

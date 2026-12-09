@@ -24,7 +24,7 @@ export type UiState = (typeof STATE)[number];
 
 export const STANDARD = {
 	size: ['default', 'xs', 'sm', 'lg', 'icon', 'icon-xs', 'icon-sm', 'icon-lg'],
-	variant: ['default', 'secondary', 'outline', 'ghost', 'link', 'destructive'],
+	variant: ['default', 'secondary', 'outline', 'ghost', 'link'],
 } as const;
 
 export const COLOR_ALIAS = {
