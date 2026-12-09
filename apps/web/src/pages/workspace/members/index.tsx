@@ -8,8 +8,6 @@ import { MemberList } from './list';
 
 const MembersScreen = ({ pageSize }: { pageSize: number }) => {
 	const list = useQuery({ fetcher: membersApi.list, pageSize });
-	// One request for the whole screen: the edit dialog seeds its role selection from this list when
-	// it mounts, so the list has to exist before a dialog can open.
 	const { roles, loading: rolesLoading } = useAssignableRoles();
 
 	return (
@@ -34,8 +32,6 @@ const MembersScreen = ({ pageSize }: { pageSize: number }) => {
 export const MembersPage = () => {
 	const { settings, ready } = useSetting();
 
-	// The list opens on the rows-per-page the account holds: mounting it before that is known would
-	// ask the server for the default size and leave the first page at the wrong one.
 	if (!ready) {
 		return (
 			<div className="flex items-center gap-2 text-sm text-muted-foreground">

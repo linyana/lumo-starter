@@ -7,7 +7,7 @@ import {
 	controlMinHeight,
 	fieldText,
 	iconSlot,
-	pressable,
+	pressable as pressStyles,
 	stateLayer,
 } from '@/lib/control';
 import { cn } from '@/lib/utils';
@@ -18,7 +18,6 @@ export const buttonVariants = tv({
 		'relative rounded-md font-medium select-none',
 		'transition-[color,background-color,border-color,translate,scale]',
 		'ease-(--ease-spring) duration-(--duration-state)',
-		pressable,
 		stateLayer,
 		'data-pressed:after:opacity-(--state-layer-hover-opacity)',
 		'data-popup-open:after:opacity-(--state-layer-hover-opacity)',
@@ -31,6 +30,11 @@ export const buttonVariants = tv({
 		'cursor-pointer',
 	],
 	variants: {
+		// Kept apart from `variant` because a row or an input-shaped trigger must not shrink on press.
+		pressable: {
+			true: pressStyles,
+			false: '',
+		},
 		variant: {
 			default: 'bg-primary text-primary-foreground',
 			secondary: 'bg-secondary text-secondary-foreground',
@@ -75,6 +79,7 @@ export const buttonVariants = tv({
 	defaultVariants: {
 		variant: 'default',
 		size: 'md',
+		pressable: true,
 	},
 });
 
@@ -83,6 +88,7 @@ export type ButtonProps = Omit<ComponentProps<typeof BaseButton>, 'className'> &
 	icon?: ReactNode;
 	loadingIcon?: ReactNode;
 	loading?: boolean;
+	pressable?: boolean;
 	variant?: 'default' | 'secondary' | 'outline' | 'ghost' | 'link';
 	size?:
 		| 'default'
@@ -107,6 +113,7 @@ export function Button({
 	variant = 'default',
 	size = 'md',
 	color,
+	pressable = true,
 	icon = null,
 	loadingIcon,
 	loading = false,
@@ -128,7 +135,7 @@ export function Button({
 			aria-busy={loading || undefined}
 			disabled={disabled || loading}
 			focusableWhenDisabled={loading || undefined}
-			className={cn(buttonVariants({ variant, size, color }), className)}
+			className={cn(buttonVariants({ variant, size, color, pressable }), className)}
 			{...props}
 		>
 			{icon ? (

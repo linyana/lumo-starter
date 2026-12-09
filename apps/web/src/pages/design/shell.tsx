@@ -84,6 +84,7 @@ const selectedKeys = keysByHref(nav);
 const SearchRow = ({ onOpen, shortcut }: { onOpen: () => void; shortcut: string }) => (
 	<Button
 		variant="ghost"
+		pressable={false}
 		className={cn(
 			inputVariants({ size: 'md' }),
 			'w-full justify-start font-normal text-muted-foreground hover:text-foreground [&_svg]:size-4',

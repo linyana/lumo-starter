@@ -101,6 +101,7 @@ export const TokenRow = ({ name }: { name: string }) => {
 			trigger={
 				<Button
 					variant="ghost"
+					pressable={false}
 					size="xs"
 					title={`Edit ${name}`}
 					onPointerDown={(event) => setPoint({ x: event.clientX, y: event.clientY })}

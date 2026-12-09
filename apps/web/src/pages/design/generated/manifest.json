@@ -959,6 +959,11 @@
 					"optional": true
 				},
 				{
+					"name": "pressable",
+					"type": "boolean",
+					"optional": true
+				},
+				{
 					"name": "size",
 					"type": "\"xs\" | \"sm\" | \"md\" | \"lg\" | \"icon\" | \"default\" | \"icon-xs\" | \"icon-sm\" | \"icon-md\" | \"icon-lg\"",
 					"optional": true
