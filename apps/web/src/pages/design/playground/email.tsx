@@ -226,7 +226,7 @@ export function Email() {
 								key={message.id}
 								variant={selected?.id === message.id ? 'secondary' : 'ghost'}
 								aria-current={selected?.id === message.id ? 'true' : undefined}
-								className="w-full min-w-0 justify-start gap-0 rounded-md px-3 py-2.5 text-start font-normal whitespace-normal focus-visible:outline-offset-0 [&>[data-slot=button-content]]:min-w-0 [&>[data-slot=button-content]]:grid-cols-1"
+								className="w-full min-w-0 justify-start gap-0 rounded-md px-3 py-2.5 text-start font-normal whitespace-normal focus-visible:outline-offset-0"
 								onClick={() => {
 									setSelectedId(message.id);
 									setMobileReading(true);
