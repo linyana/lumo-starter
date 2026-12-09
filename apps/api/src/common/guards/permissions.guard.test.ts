@@ -73,7 +73,7 @@ describe('PermissionsGuard', () => {
 
 	it('refuses when the actor is short of any required permission', () => {
 		const route = handlerOf({
-			[PERMISSIONS_KEY]: ['member:read', 'role:write'] as Permission[],
+			[PERMISSIONS_KEY]: ['member:read', 'role:update'] as Permission[],
 		});
 		expect(codeOf(() => guard.canActivate(contextOf(route, actorWith(['member:read']))))).toBe(
 			'FORBIDDEN',
@@ -82,10 +82,10 @@ describe('PermissionsGuard', () => {
 
 	it('lets the actor through when it holds every required permission', () => {
 		const route = handlerOf({
-			[PERMISSIONS_KEY]: ['member:read', 'role:write'] as Permission[],
+			[PERMISSIONS_KEY]: ['member:read', 'role:update'] as Permission[],
 		});
 		expect(
-			guard.canActivate(contextOf(route, actorWith(['member:read', 'role:write', 'audit:read']))),
+			guard.canActivate(contextOf(route, actorWith(['member:read', 'role:update', 'audit:read']))),
 		).toBe(true);
 	});
 });

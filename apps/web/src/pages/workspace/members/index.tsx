@@ -22,7 +22,7 @@ const MembersScreen = ({ pageSize }: { pageSize: number }) => {
 					</p>
 				</div>
 
-				<Can access={{ permission: 'member:write' }}>
+				<Can access={{ permission: 'member:create' }}>
 					<CreateMember roles={roles} rolesLoading={rolesLoading} onCreated={list.reload} />
 				</Can>
 			</div>

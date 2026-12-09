@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import { ControlSpinner } from '@/components/ui/form/loading';
 import { cn } from '@/lib/utils';
 import { CheckboxIndicator, CheckboxRoot } from './parts';
@@ -17,10 +17,13 @@ export const Checkbox = ({
 }: CheckboxProps) => {
 	const generated = useId();
 	const inputId = id ?? generated;
+	const box = useRef<HTMLElement | null>(null);
+	const blocked = props.disabled === true || loading;
 
 	return (
 		<div className={cn('flex items-center gap-2', className, classNames?.root)}>
 			<CheckboxRoot
+				ref={box}
 				id={inputId}
 				checked={value}
 				defaultChecked={defaultValue}
@@ -41,6 +44,13 @@ export const Checkbox = ({
 				<label
 					htmlFor={inputId}
 					className={cn('cursor-pointer text-sm select-none', classNames?.label)}
+					onClick={(event) => {
+						// The real control is a visually hidden input, which browsers do not reliably
+						// activate from a label click. Drive the visible box instead, and stop the
+						// native forwarding so the toggle never happens twice.
+						event.preventDefault();
+						if (!blocked) box.current?.click();
+					}}
 				>
 					{label}
 				</label>

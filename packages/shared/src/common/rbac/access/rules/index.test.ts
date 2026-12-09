@@ -14,7 +14,7 @@ describe('hasPermission', () => {
 			hasPermission({ permissions: grant.permissions, required: ['member:read', 'audit:read'] }),
 		).toBe(true);
 		expect(
-			hasPermission({ permissions: grant.permissions, required: ['member:read', 'role:write'] }),
+			hasPermission({ permissions: grant.permissions, required: ['member:read', 'role:update'] }),
 		).toBe(false);
 	});
 
@@ -32,7 +32,7 @@ describe('allows', () => {
 
 	it('matches a permission', () => {
 		expect(allows({ condition: { permission: 'member:read' }, grant })).toBe(true);
-		expect(allows({ condition: { permission: 'member:write' }, grant })).toBe(false);
+		expect(allows({ condition: { permission: 'member:update' }, grant })).toBe(false);
 		expect(allows({ condition: { permission: ['member:read', 'audit:read'] }, grant })).toBe(true);
 	});
 
@@ -43,7 +43,7 @@ describe('allows', () => {
 
 	it('runs the predicate last', () => {
 		expect(allows({ condition: { when: () => false }, grant })).toBe(false);
-		expect(allows({ condition: { permission: 'role:write', when: () => true }, grant })).toBe(
+		expect(allows({ condition: { permission: 'role:update', when: () => true }, grant })).toBe(
 			false,
 		);
 	});

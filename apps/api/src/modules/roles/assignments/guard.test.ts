@@ -38,7 +38,7 @@ describe('AssignmentGuard.assertCanGrantPermissions', () => {
 	it('lets an actor hand over what it already holds', () => {
 		expect(() =>
 			guard.assertCanGrantPermissions({
-				actor: actorHolding(['member:read', 'member:write']),
+				actor: actorHolding(['member:read', 'member:update']),
 				permissions: ['member:read'],
 			}),
 		).not.toThrow();
@@ -48,9 +48,9 @@ describe('AssignmentGuard.assertCanGrantPermissions', () => {
 		expect(() =>
 			guard.assertCanGrantPermissions({
 				actor: actorHolding(['member:read']),
-				permissions: ['member:read', 'role:write'],
+				permissions: ['member:read', 'role:update'],
 			}),
-		).toThrow(/cannot grant permissions you do not hold: role:write/);
+		).toThrow(/cannot grant permissions you do not hold: role:update/);
 	});
 });
 
@@ -60,7 +60,7 @@ describe('AssignmentGuard.assertCanManage', () => {
 	it('lets an actor change a subject that carries no more than it does', () => {
 		expect(() =>
 			guard.assertCanManage({
-				actor: actorHolding(['member:read', 'member:write']),
+				actor: actorHolding(['member:read', 'member:update']),
 				permissions: ['member:read'],
 				target: 'that member',
 			}),
@@ -70,8 +70,8 @@ describe('AssignmentGuard.assertCanManage', () => {
 	it('stops an actor from touching a subject that outranks it', () => {
 		try {
 			guard.assertCanManage({
-				actor: actorHolding(['member:read', 'member:write']),
-				permissions: ['member:read', 'member:write', 'audit:read'],
+				actor: actorHolding(['member:read', 'member:update']),
+				permissions: ['member:read', 'member:update', 'audit:read'],
 				target: 'that member',
 			});
 			throw new Error('expected a refusal');
@@ -107,7 +107,7 @@ describe('AssignmentGuard.permissionsOf', () => {
 
 describe('AssignmentGuard.assertCanAssign', () => {
 	const guard = new AssignmentGuard();
-	const manager = actorHolding(['member:read', 'member:write', 'role:write']);
+	const manager = actorHolding(['member:read', 'member:update', 'role:update']);
 
 	it('refuses a subject that carries a permission the actor lacks', async () => {
 		await expect(
@@ -125,7 +125,7 @@ describe('AssignmentGuard.assertCanAssign', () => {
 	});
 
 	it('refuses to strip the last owner', async () => {
-		const owner = actorHolding(['member:read', 'member:write', 'role:write', 'audit:read']);
+		const owner = actorHolding(['member:read', 'member:update', 'role:update', 'audit:read']);
 
 		await expect(
 			guard.assertCanAssign({

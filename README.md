@@ -123,7 +123,7 @@ packages/shared/src/
     auth/                   register & login schemas, the sign-in response, the session
     field/                  email / password / name: rules + the sentence each shows
     rbac/                   who may do what
-      permission/           PERMISSIONS = [...] as const, labels, the resource each belongs to
+      permission/           PERMISSION_KEYS + PERMISSION_CATALOG: one entry per capability, and its parent
       role/                 SYSTEM_ROLES + SYSTEM_ROLE_PERMISSIONS (what the code ships seeded)
       access/               the grant, the conditions, and the one `hasPermission` check
     error/                  ERROR_CODES: the eight codes a client can switch on
@@ -141,9 +141,26 @@ packages/shared/src/
 | Permission check (client)      | `useAuth().can()` over the `permissions` the session carried     |
 | Nav/route visibility           | the same grant, through `allows()` / `filterAccess()`            |
 
-Native labels live beside the constants: `SYSTEM_ROLE_META` (system role → label) and
-`PERMISSION_META` (permission → label), and `PERMISSION_RESOURCE_META` names each group. All three use
-`satisfies Record<…>`, so adding a permission fails compilation until it has a label and a group.
+A permission is one capability. `PERMISSION_KEYS` is the ordered list of them and the union the
+compiler knows; `PERMISSION_CATALOG` describes each one and is `satisfies Record<Permission, …>`, so a
+key without a label, a hint or a group fails compilation, and a `parent` naming a key that does not
+exist fails it too.
+
+Two fields, two jobs:
+
+- **`group`** (`read` / `create` / `update` / `delete`) only says which column a capability is filed
+  under. It is presentation: a column never claims that holding it implies anything.
+- **`parent`** is the only relation with meaning. A capability that refines another one implies it:
+  a `member:export` refining `member:read` would grant `member:read`, and `effectivePermissions()`
+  walks that upward, once. The reverse never holds at check time — a role carrying only
+  `member:read` would not satisfy `member:export`. The role form pre-ticks refinements when a parent
+  is taken, so the default is everything under it; the stored grant is still one key per ticked box.
+
+`permissionTree()` turns the catalog into rows (resources) and cells (groups) holding roots and their
+refinements, leaving a group a resource does not offer empty — which is what the grid renders as a gap.
+
+The catalog is also checked in the other direction: `RouteAccessAudit` refuses to boot when a key in
+`PERMISSION_KEYS` is required by no route, because a role granting it would buy nothing.
 
 Nothing expands a role into actions on the client. The API resolves the grant and hands the session
 its `permissions` array; the client only reads it. A key that is no longer in the catalog is dropped
@@ -167,26 +184,27 @@ session = { accessToken, user, permissions, workspace, workspaces }
           // permissions = what this actor may do in `workspace`; the token carries only sub + wid
 
 GET    /api/members           ?page&pageSize&search&sort&order      (member:read)
-GET    /api/members/assignable-roles                                (member:write)
+GET    /api/members/assignable-roles                                (member:read)
 GET    /api/members/:id                                              (member:read)
-POST   /api/members           { email, username, password, roles? }  (member:write)
-PATCH  /api/members/:id       { email, username, roles }             (member:write)
+POST   /api/members           { email, username, password, roles? }  (member:create)
+PATCH  /api/members/:id       { email, username, roles }             (member:update)
 DELETE /api/members/:id                                              (member:delete)
 POST   /api/members/batch-delete   { ids }                           (member:delete)
 
 GET    /api/roles                                                    (role:read)
 GET    /api/roles/:id                                                (role:read)
-POST   /api/roles             { name, description?, permissions }     (role:write)
+POST   /api/roles             { name, description?, permissions }     (role:create)
                                                                      /lumo/settings/roles/new is the page
-PATCH  /api/roles/:id         { name, description?, permissions }     (role:write, this workspace's own)
-DELETE /api/roles/:id                                                (role:write, its own again)
+PATCH  /api/roles/:id         { name, description?, permissions }     (role:update, this workspace's own)
+DELETE /api/roles/:id                                                (role:delete, its own again)
 
 GET    /api/audit             ?limit&action&targetId                 (audit:read)
 ```
 
 The bracket is the route's declared access rule, and it is the same value the guard reads: a route
-with none of the three decorators is refused at boot. A permission in that bracket is **added to the
-privilege check** below — holding `member:write` does not mean you may edit every member.
+with none of the three decorators is refused at boot, as is a catalog permission no route requires. A
+permission in that bracket is **added to the privilege check** below — holding `member:update` does not
+mean you may edit every member.
 
 Every `/api/members` route reads and writes **memberships of the workspace in the access token**,
 never the `users` table alone: a row is a person _in this workspace_, so the list is that workspace's
@@ -301,11 +319,12 @@ own it.
 
 ## Common tasks
 
-**Add a permission** — append to `PERMISSIONS`, then fix the compiler errors in `PERMISSION_META` and
-`PERMISSION_RESOURCE_META`, and give it to the system roles that should have it in
-`SYSTEM_ROLE_PERMISSIONS`. The catalog syncs itself on the next API boot; `pnpm db:catalog` does the
-same thing by hand, for a deploy that would rather not write from the app. Guards, nav and buttons
-follow.
+**Add a permission** — add the key to `PERMISSION_KEYS` and describe it in `PERMISSION_CATALOG`: a
+label, a hint, and the `group` it is filed under. Refining an existing capability is one more field,
+`parent: '<the key it refines>'`. Then require it on the route it governs with `@RequirePermissions` —
+the boot audit refuses a catalog entry that guards nothing. The catalog syncs itself on the next API
+boot; `pnpm db:catalog` does the same thing by hand, for a deploy that would rather not write from the
+app. Guards, nav and buttons follow: the role form needs no change, it draws whatever the catalog says.
 
 **Add a role** — two shapes, picked deliberately:
 

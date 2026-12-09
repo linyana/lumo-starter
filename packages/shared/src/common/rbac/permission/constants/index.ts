@@ -1,25 +1,51 @@
-import type { Permission, PermissionResource } from '../types';
+import type { Permission, PermissionEntry } from '../types';
 
-export const PERMISSIONS = [
+export const PERMISSION_RESOURCES = [
+	{ key: 'member', label: 'Members', hint: 'Who can sign in to this workspace' },
+	{ key: 'role', label: 'Roles', hint: 'Named sets of permissions' },
+	{ key: 'audit', label: 'Audit log', hint: 'Every privilege change, appended' },
+] as const;
+
+/** Only a grouping: a column says where a capability is filed, never what holding it implies. */
+export const PERMISSION_GROUPS = [
+	{ key: 'read', label: 'View' },
+	{ key: 'create', label: 'Create' },
+	{ key: 'update', label: 'Edit' },
+	{ key: 'delete', label: 'Delete' },
+] as const;
+
+export const PERMISSION_KEYS = [
 	'member:read',
-	'member:write',
+	'member:create',
+	'member:update',
 	'member:delete',
 	'role:read',
-	'role:write',
+	'role:create',
+	'role:update',
+	'role:delete',
 	'audit:read',
 ] as const;
 
-export const PERMISSION_META = {
-	'member:read': 'View members',
-	'member:write': 'Invite and edit members',
-	'member:delete': 'Remove members',
-	'role:read': 'View roles',
-	'role:write': 'Manage roles',
-	'audit:read': 'Read the audit log',
-} satisfies Record<Permission, string>;
-
-export const PERMISSION_RESOURCE_META = {
-	member: 'Members',
-	role: 'Roles',
-	audit: 'Audit log',
-} satisfies Record<PermissionResource, string>;
+/**
+ * `group` files a capability under a column; `parent` is the only relation that means anything —
+ * holding a child grants what it refines, and never the other way round.
+ */
+export const PERMISSION_CATALOG = {
+	'member:read': { group: 'read', label: 'View members', hint: 'See who belongs here' },
+	'member:create': { group: 'create', label: 'Invite members', hint: 'Add someone new' },
+	'member:update': {
+		group: 'update',
+		label: 'Edit members',
+		hint: 'Change a member or what they hold',
+	},
+	'member:delete': { group: 'delete', label: 'Remove members', hint: 'Take their access away' },
+	'role:read': { group: 'read', label: 'View roles', hint: 'See what each role carries' },
+	'role:create': { group: 'create', label: 'Create roles', hint: 'Add a new set of permissions' },
+	'role:update': { group: 'update', label: 'Edit roles', hint: 'Change what a role carries' },
+	'role:delete': { group: 'delete', label: 'Remove roles', hint: 'Delete a set' },
+	'audit:read': {
+		group: 'read',
+		label: 'Read the audit log',
+		hint: 'See every privilege change',
+	},
+} satisfies Record<Permission, PermissionEntry>;

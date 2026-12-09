@@ -22,7 +22,7 @@ import {
 } from '@/components';
 import { useHttp } from '@/hooks';
 import { workspaceHref } from '@/lib';
-import { useAuth } from '@/providers/auth';
+import { Can, useAuth } from '@/providers/auth';
 import { DeleteRole } from '../delete';
 import { Capabilities } from './capabilities';
 
@@ -112,7 +112,6 @@ export const RoleFormPage = () => {
 
 	return (
 		<Page
-			width="narrow"
 			breadcrumb={
 				<Link to={listHref} className="underline-offset-4 hover:underline">
 					Roles
@@ -171,7 +170,8 @@ export const RoleFormPage = () => {
 					<div>
 						<h2 className="text-sm font-medium">Permissions</h2>
 						<p className="text-xs text-muted-foreground">
-							Tick what this role may do. A group header takes every permission under it.
+							Columns group capabilities; every box is one permission. An indented box refines the
+							one above it and implies it, so it can never be held alone.
 						</p>
 					</div>
 
@@ -182,17 +182,19 @@ export const RoleFormPage = () => {
 			</Form>
 
 			{role !== null && (
-				<section className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
-					<div>
-						<h2 className="text-sm font-medium">Delete this role</h2>
-						<p className="text-xs text-muted-foreground">
-							Everyone holding it loses what it granted on their next request.
-						</p>
-					</div>
-					<Button variant="outline" size="sm" onClick={() => setDeleting(true)}>
-						Delete role
-					</Button>
-				</section>
+				<Can access={{ permission: 'role:delete' }}>
+					<section className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-4">
+						<div>
+							<h2 className="text-sm font-medium">Delete this role</h2>
+							<p className="text-xs text-muted-foreground">
+								Everyone holding it loses what it granted on their next request.
+							</p>
+						</div>
+						<Button variant="outline" size="sm" onClick={() => setDeleting(true)}>
+							Delete role
+						</Button>
+					</section>
+				</Can>
 			)}
 
 			{deleting && role !== null && (

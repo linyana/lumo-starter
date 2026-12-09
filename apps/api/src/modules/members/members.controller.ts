@@ -35,7 +35,7 @@ export class MembersController {
 	}
 
 	@Get('assignable-roles')
-	@RequirePermissions('member:write')
+	@RequirePermissions('member:read')
 	async assignableRoles(@CurrentActor() actor: AuthActor) {
 		return { roles: await this.members.assignableRoles({ actor }) };
 	}
@@ -47,7 +47,7 @@ export class MembersController {
 	}
 
 	@Post()
-	@RequirePermissions('member:write')
+	@RequirePermissions('member:create')
 	@ApiZodBody(createMemberSchema)
 	async create(
 		@ZodBody(createMemberSchema) input: CreateMemberInput,
@@ -57,7 +57,7 @@ export class MembersController {
 	}
 
 	@Patch(':id')
-	@RequirePermissions('member:write')
+	@RequirePermissions('member:update')
 	@ApiZodBody(updateMemberSchema)
 	async update(
 		@ZodParams(memberParamsSchema) { id }: MemberParams,

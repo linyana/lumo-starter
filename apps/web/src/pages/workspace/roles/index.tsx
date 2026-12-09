@@ -1,4 +1,4 @@
-import { PERMISSION_META, type Role } from '@lumo/shared';
+import { labelOf, type Role } from '@lumo/shared';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
@@ -38,7 +38,7 @@ export const RolesPage = () => {
 					</p>
 				</div>
 
-				<Can access={{ permission: 'role:write' }}>
+				<Can access={{ permission: 'role:create' }}>
 					<Button
 						variant="primary"
 						size="sm"
@@ -78,8 +78,8 @@ export const RolesPage = () => {
 							}
 							action={
 								role.system ? null : (
-									<Can access={{ permission: 'role:write' }}>
-										<div className="flex items-center gap-1">
+									<div className="flex items-center gap-1">
+										<Can access={{ permission: 'role:update' }}>
 											<Button
 												variant="ghost"
 												size="icon-sm"
@@ -88,6 +88,8 @@ export const RolesPage = () => {
 												nativeButton={false}
 												render={<Link to={href(`settings/roles/${role.id}`)} />}
 											/>
+										</Can>
+										<Can access={{ permission: 'role:delete' }}>
 											<Button
 												variant="ghost"
 												size="icon-sm"
@@ -95,8 +97,8 @@ export const RolesPage = () => {
 												icon={<Trash2 />}
 												onClick={() => setPanel({ kind: 'delete', role })}
 											/>
-										</div>
-									</Can>
+										</Can>
+									</div>
 								)
 							}
 							classNames={{ content: 'flex flex-col gap-2' }}
@@ -107,7 +109,7 @@ export const RolesPage = () => {
 							<div className="flex flex-wrap gap-1">
 								{role.permissions.map((permission) => (
 									<Badge key={permission} variant="secondary">
-										{PERMISSION_META[permission]}
+										{labelOf(permission)}
 									</Badge>
 								))}
 							</div>

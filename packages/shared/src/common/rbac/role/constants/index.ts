@@ -1,5 +1,5 @@
 import type { Permission } from '../../permission';
-import { PERMISSIONS } from '../../permission';
+import { PERMISSION_KEYS } from '../../permission';
 import type { SystemRole } from '../types';
 
 export const SYSTEM_ROLES = ['OWNER', 'MEMBER'] as const;
@@ -13,6 +13,6 @@ export const SYSTEM_ROLE_META = {
 } satisfies Record<SystemRole, string>;
 
 export const SYSTEM_ROLE_PERMISSIONS = {
-	OWNER: PERMISSIONS,
+	OWNER: PERMISSION_KEYS,
 	MEMBER: ['member:read'],
 } satisfies Record<SystemRole, readonly Permission[]>;

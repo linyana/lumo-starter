@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Permission, RoleRef } from '@lumo/shared';
+import { effectivePermissions, type Permission, type RoleRef } from '@lumo/shared';
 import type { Prisma } from '../../../generated/prisma/client.js';
 import { decodePermissions } from '../../../common/db/codec/index.js';
 import { AppException } from '../../../common/errors/app.exception.js';
@@ -19,7 +19,7 @@ const uncovered = ({
 	actor: AuthActor;
 	permissions: readonly Permission[];
 }): Permission[] => {
-	const held = new Set(actor.permissions);
+	const held = new Set(effectivePermissions({ held: actor.permissions }));
 	return [...new Set(permissions)].filter((permission) => !held.has(permission));
 };
 

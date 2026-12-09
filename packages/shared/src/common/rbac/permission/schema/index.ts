@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { PERMISSIONS } from '../constants';
+import { PERMISSION_KEYS } from '../constants';
 
-export const permissionSchema = z.enum(PERMISSIONS);
+export const permissionSchema = z.enum(PERMISSION_KEYS);
 
 export const permissionListSchema = z
 	.array(permissionSchema)

@@ -92,13 +92,13 @@ export const routes: AppRoute[] = [
 		path: 'settings/roles/new',
 		layout: 'shell',
 		page: RoleFormPage,
-		access: { permission: 'role:write' },
+		access: { permission: 'role:create' },
 	},
 	{
 		path: 'settings/roles/:id',
 		layout: 'shell',
 		page: RoleFormPage,
-		access: { permission: 'role:write' },
+		access: { permission: 'role:update' },
 	},
 	{
 		path: 'settings/audit',

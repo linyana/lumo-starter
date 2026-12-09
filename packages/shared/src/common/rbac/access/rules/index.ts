@@ -1,4 +1,4 @@
-import type { Permission } from '../../permission';
+import { effectivePermissions, type Permission } from '../../permission';
 import type { RoleRef } from '../../role';
 import type { AccessCondition, AccessGrant, WithAccess } from '../types';
 
@@ -19,7 +19,11 @@ export const hasPermission = ({
 }: {
 	permissions: readonly Permission[];
 	required: Permission | readonly Permission[];
-}): boolean => listOf(required).every((permission) => permissions.includes(permission));
+}): boolean => {
+	const effective = new Set(effectivePermissions({ held: permissions }));
+
+	return listOf(required).every((permission) => effective.has(permission));
+};
 
 const holdsPermission = ({
 	grant,

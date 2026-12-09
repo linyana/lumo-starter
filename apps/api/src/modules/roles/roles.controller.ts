@@ -34,7 +34,7 @@ export class RolesController {
 	}
 
 	@Post()
-	@RequirePermissions('role:write')
+	@RequirePermissions('role:create')
 	@ApiZodBody(createRoleSchema)
 	async create(
 		@CurrentActor() actor: AuthActor,
@@ -44,7 +44,7 @@ export class RolesController {
 	}
 
 	@Patch(':id')
-	@RequirePermissions('role:write')
+	@RequirePermissions('role:update')
 	@ApiZodBody(updateRoleSchema)
 	async update(
 		@CurrentActor() actor: AuthActor,
@@ -55,7 +55,7 @@ export class RolesController {
 	}
 
 	@Delete(':id')
-	@RequirePermissions('role:write')
+	@RequirePermissions('role:delete')
 	@HttpCode(HttpStatus.NO_CONTENT)
 	@SkipEnvelope()
 	async remove(@CurrentActor() actor: AuthActor, @ZodParams(roleParamsSchema) { id }: RoleParams) {

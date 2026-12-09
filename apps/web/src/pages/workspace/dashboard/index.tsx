@@ -1,4 +1,4 @@
-import { PERMISSION_META } from '@lumo/shared';
+import { labelOf } from '@lumo/shared';
 import { Badge, Card } from '@/components';
 import { workspaceHref } from '@/lib';
 import { useAuth } from '@/providers/auth';
@@ -49,7 +49,7 @@ export const DashboardPage = () => {
 					{permissions.map((permission) => (
 						<div key={permission} className="flex items-center justify-between text-sm">
 							<span className="font-mono text-xs">{permission}</span>
-							<span className="text-muted-foreground">{PERMISSION_META[permission]}</span>
+							<span className="text-muted-foreground">{labelOf(permission)}</span>
 						</div>
 					))}
 				</Card>

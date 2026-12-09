@@ -90,7 +90,7 @@ export const MemberList = ({ list, roles, rolesLoading }: IPropsType) => {
 						{
 							label: 'Edit',
 							icon: <Pencil />,
-							access: { permission: 'member:write' },
+							access: { permission: 'member:update' },
 							disabled: rolesLoading,
 							onClick: () => setPanel({ kind: 'edit', member: item }),
 						},
