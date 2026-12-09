@@ -1,17 +1,18 @@
-import { createMemberSchema } from '@lumo/shared';
+import { createMemberSchema, type RoleRef } from '@lumo/shared';
 import { useMemo, useState } from 'react';
 import { membersApi } from '@/api';
 import { Button, Dialog, Field, Form, Input, Select, useForm } from '@/components';
-import { useAssignableRoles, useHttp } from '@/hooks';
+import { useHttp } from '@/hooks';
 
 type IPropsType = {
+	roles: readonly RoleRef[];
+	rolesLoading: boolean;
 	onCreated: () => void;
 };
 
-export const CreateMember = ({ onCreated }: IPropsType) => {
+export const CreateMember = ({ roles: assignable, rolesLoading, onCreated }: IPropsType) => {
 	const [open, setOpen] = useState(false);
 	const form = useForm();
-	const { roles: assignable, loading: rolesLoading } = useAssignableRoles();
 	const chooseRoles = assignable.length > 1;
 	const options = useMemo(
 		() => assignable.map((role) => ({ value: role.key, label: role.name })),

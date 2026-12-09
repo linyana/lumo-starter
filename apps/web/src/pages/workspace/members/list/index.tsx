@@ -8,12 +8,18 @@ import { DeleteMembers } from '../delete';
 import { EditMember } from '../edit';
 import type { MemberSortKey, OverlayArgs, Panel } from './types';
 
-type IPropsType = { list: UseQueryResult<Member, ListMembersQuery> };
+type IPropsType = {
+	list: UseQueryResult<Member, ListMembersQuery>;
+	roles: readonly RoleRef[];
+	rolesLoading: boolean;
+};
 
-const renderOverlay = ({ panel, closePanel, reload }: OverlayArgs): ReactElement => {
+const renderOverlay = ({ panel, roles, closePanel, reload }: OverlayArgs): ReactElement => {
 	switch (panel.kind) {
 		case 'edit':
-			return <EditMember member={panel.member} closePanel={closePanel} reload={reload} />;
+			return (
+				<EditMember member={panel.member} roles={roles} closePanel={closePanel} reload={reload} />
+			);
 		case 'delete':
 			return <DeleteMembers members={panel.members} closePanel={closePanel} reload={reload} />;
 	}
@@ -26,7 +32,7 @@ const ROLE_COLOR: Record<string, Color> = {
 
 const colorOf = (role: RoleRef): Color => ROLE_COLOR[role.key] ?? 'neutral';
 
-export const MemberList = ({ list }: IPropsType) => {
+export const MemberList = ({ list, roles, rolesLoading }: IPropsType) => {
 	const [panel, setPanel] = useState<Panel | null>(null);
 	const closePanel = () => setPanel(null);
 
@@ -85,6 +91,7 @@ export const MemberList = ({ list }: IPropsType) => {
 							label: 'Edit',
 							icon: <Pencil />,
 							access: { permission: 'member:write' },
+							disabled: rolesLoading,
 							onClick: () => setPanel({ kind: 'edit', member: item }),
 						},
 						{
@@ -99,7 +106,7 @@ export const MemberList = ({ list }: IPropsType) => {
 				/>
 			</Form>
 
-			{panel !== null && renderOverlay({ panel, closePanel, reload: list.reload })}
+			{panel !== null && renderOverlay({ panel, roles, closePanel, reload: list.reload })}
 		</>
 	);
 };

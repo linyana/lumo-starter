@@ -1,6 +1,6 @@
 import { membersApi } from '@/api';
 import { Spinner } from '@/components';
-import { useQuery } from '@/hooks';
+import { useAssignableRoles, useQuery } from '@/hooks';
 import { Can } from '@/providers/auth';
 import { useSetting } from '@/providers/setting';
 import { CreateMember } from './create';
@@ -8,6 +8,9 @@ import { MemberList } from './list';
 
 const MembersScreen = ({ pageSize }: { pageSize: number }) => {
 	const list = useQuery({ fetcher: membersApi.list, pageSize });
+	// One request for the whole screen: the edit dialog seeds its role selection from this list when
+	// it mounts, so the list has to exist before a dialog can open.
+	const { roles, loading: rolesLoading } = useAssignableRoles();
 
 	return (
 		<div className="space-y-3">
@@ -20,10 +23,10 @@ const MembersScreen = ({ pageSize }: { pageSize: number }) => {
 				</div>
 
 				<Can access={{ permission: 'member:write' }}>
-					<CreateMember onCreated={list.reload} />
+					<CreateMember roles={roles} rolesLoading={rolesLoading} onCreated={list.reload} />
 				</Can>
 			</div>
-			<MemberList list={list} />
+			<MemberList list={list} roles={roles} rolesLoading={rolesLoading} />
 		</div>
 	);
 };

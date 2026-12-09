@@ -18,11 +18,12 @@ import {
 	useForm,
 	type SelectOption,
 } from '@/components';
-import { useAssignableRoles, useHttp } from '@/hooks';
+import { useHttp } from '@/hooks';
 import { useAuth } from '@/providers/auth';
 
 type IPropsType = {
 	member: Member;
+	roles: readonly RoleRef[];
 	closePanel: () => void;
 	reload: () => void;
 };
@@ -32,7 +33,7 @@ const roleOptions = ({
 	assignable,
 }: {
 	member: Member;
-	assignable: RoleRef[];
+	assignable: readonly RoleRef[];
 }): SelectOption<string>[] => {
 	const offered = new Set(assignable.map((role) => role.key));
 	const held = member.roles.map((role) => ({
@@ -45,13 +46,12 @@ const roleOptions = ({
 	return [...held, ...rest.map((role) => ({ value: role.key, label: role.name }))];
 };
 
-export const EditMember = ({ member, closePanel, reload }: IPropsType) => {
+export const EditMember = ({ member, roles: assignable, closePanel, reload }: IPropsType) => {
 	const [open, setOpen] = useState(true);
 	const form = useForm();
 	const { user: currentUser, refresh } = useAuth();
 	const ownRow = member.id === currentUser?.id;
 	const changed = useChanged({ form });
-	const { roles: assignable, loading: rolesLoading } = useAssignableRoles();
 	const chooseRoles = assignable.length > 1;
 	const options = useMemo(() => roleOptions({ member, assignable }), [member, assignable]);
 
@@ -131,7 +131,7 @@ export const EditMember = ({ member, closePanel, reload }: IPropsType) => {
 						<Select<string>
 							multiple
 							options={options}
-							loading={loading || rolesLoading}
+							loading={loading}
 							ariaLabel="Roles"
 							placeholder="Select roles"
 							clearable
@@ -141,9 +141,7 @@ export const EditMember = ({ member, closePanel, reload }: IPropsType) => {
 					<div className="flex flex-col gap-1">
 						<p className="text-sm font-medium">Roles</p>
 						<p className="text-sm text-muted-foreground">
-							{rolesLoading
-								? 'Loading the roles you may assign…'
-								: `${member.roles.map((role) => role.name).join(', ')} — you cannot change roles you cannot read.`}
+							{`${member.roles.map((role) => role.name).join(', ')} — you cannot change roles you cannot read.`}
 						</p>
 					</div>
 				)}
