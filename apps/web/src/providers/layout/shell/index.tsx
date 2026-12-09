@@ -125,18 +125,14 @@ export const AppShell = ({ nav }: IPropsType) => {
 							<Button
 								variant="ghost"
 								aria-label="Account menu"
-								className="p-2 group-data-compact:p-0"
+								className="gap-3 p-2 group-data-compact:p-0"
 							>
-								<div className="flex items-center justify-between">
-									<div className="flex items-center gap-3">
-										<Avatar alt={user.username} shape="square" className="bg-gray-200" />
-										<div className="flex flex-col items-start">
-											<p className="text-sm font-medium">{user.username}</p>
-											<p className="text-xs text-muted-foreground">{user.email}</p>
-										</div>
-									</div>
-									<EllipsisVertical className="group-data-compact:hidden" />
+								<Avatar alt={user.username} shape="square" />
+								<div className="flex min-w-0 flex-1 flex-col text-left group-data-compact:hidden">
+									<p className="truncate text-sm font-medium">{user.username}</p>
+									<p className="truncate text-xs text-muted-foreground">{user.email}</p>
 								</div>
+								<EllipsisVertical className="group-data-compact:hidden" />
 							</Button>
 						}
 					/>
