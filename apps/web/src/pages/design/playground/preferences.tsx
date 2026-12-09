@@ -55,6 +55,7 @@ export function Preferences() {
 						<Field label="Frequency" className="mt-3 max-w-48">
 							<Select<Schedule>
 								ariaLabel="Digest frequency"
+								searchable={false}
 								options={options}
 								value={settings.schedule}
 								onChange={(schedule) => {

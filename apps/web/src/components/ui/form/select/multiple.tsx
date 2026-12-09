@@ -1,0 +1,187 @@
+import { useMemo, useState, type ReactNode } from 'react';
+import { Badge } from '@/components/ui/display/badge';
+import {
+	ComboboxChip,
+	ComboboxChipRemove,
+	ComboboxChips,
+	ComboboxClear,
+	ComboboxInputGroup,
+	ComboboxRoot,
+	ComboboxSearch,
+	ComboboxValue,
+} from '@/components/ui/form/combobox/parts';
+import { Tooltip } from '@/components/ui/overlay/tooltip';
+import { controlMinHeight, fieldShell, fieldText } from '@/lib/control';
+import { cn } from '@/lib/utils';
+import { SelectOptions } from './options';
+import { SelectTail } from './tail';
+import { tagOverflow } from './overflow';
+import type { MultipleSelectProps } from './types';
+
+type Size = 'sm' | 'md' | 'lg';
+
+const groupPadding = 'ps-1.5 pe-1 py-1';
+
+const chipsMinHeight: Record<Size, string> = { sm: 'min-h-6', md: 'min-h-7', lg: 'min-h-8' };
+
+export const MultipleSelect = <Value = string,>({
+	options,
+	value,
+	defaultValue,
+	onChange,
+	ariaLabel,
+	placeholder = 'Select…',
+	searchable,
+	empty,
+	maxCount,
+	maxTagCount,
+	maxTagPlaceholder,
+	size = 'md',
+	disabled = false,
+	loading = false,
+	invalid = false,
+	name,
+	id,
+	required = false,
+	clearable = false,
+	clearLabel = 'Clear',
+	className,
+	classNames,
+}: MultipleSelectProps<Value>) => {
+	const [held, setHeld] = useState<Value[]>(defaultValue ?? []);
+	const [open, setOpen] = useState(false);
+	const chosen = value === undefined ? held : value;
+	const byValue = useMemo(
+		() => new Map(options.map((option) => [option.value, option] as const)),
+		[options],
+	);
+	const items = useMemo(() => options.map((option) => option.value), [options]);
+	const search = searchable !== null && searchable !== false;
+	const atLimit = maxCount !== undefined && chosen.length >= maxCount;
+	const offered = clearable && !disabled && !required && !loading;
+
+	const choose = (next: Value[]): void => {
+		if (value === undefined) setHeld(next);
+		onChange?.(next);
+	};
+
+	const labelOf = (item: Value): ReactNode => byValue.get(item)?.label ?? String(item);
+
+	const textOf = (item: Value): string => {
+		const label = byValue.get(item)?.label;
+
+		return typeof label === 'string' || typeof label === 'number' ? String(label) : String(item);
+	};
+
+	return (
+		<ComboboxRoot<Value, true>
+			multiple
+			items={items}
+			itemToStringLabel={textOf}
+			filter={search ? undefined : null}
+			value={chosen}
+			onValueChange={choose}
+			onOpenChange={(next, eventDetails) => {
+				if (!next && eventDetails.reason === 'item-press') {
+					eventDetails.cancel();
+
+					return;
+				}
+
+				setOpen(next);
+			}}
+			disabled={disabled || loading}
+			name={name}
+			id={id}
+			required={required}
+		>
+			<ComboboxInputGroup
+				className={cn(
+					fieldShell(),
+					'group flex cursor-text items-start gap-1',
+					'has-[:focus-visible]:border-(--shell-focus)',
+					controlMinHeight[size],
+					groupPadding,
+					fieldText[size],
+					className,
+					classNames?.group,
+				)}
+				aria-invalid={invalid || undefined}
+				aria-busy={loading || undefined}
+				data-loading={loading ? '' : undefined}
+			>
+				<ComboboxValue>
+					{(selected: Value[]) => {
+						const { shown, omitted } = tagOverflow({ values: selected, max: maxTagCount });
+
+						return (
+							<ComboboxChips
+								className={cn(chipsMinHeight[size], classNames?.chips)}
+								aria-label={selected.length > 0 ? ariaLabel : undefined}
+							>
+								{shown.map((item) => (
+									<ComboboxChip
+										key={String(item)}
+										size={size}
+										aria-label={textOf(item)}
+										className={classNames?.chip}
+									>
+										<span className="min-w-0 truncate">{labelOf(item)}</span>
+										<ComboboxChipRemove
+											aria-label={`Remove ${textOf(item)}`}
+											className={classNames?.chipRemove}
+										/>
+									</ComboboxChip>
+								))}
+								{omitted.length > 0 && (
+									<Tooltip
+										content={
+											maxTagPlaceholder?.(omitted) ?? omitted.map((item) => textOf(item)).join(', ')
+										}
+									>
+										<Badge variant="soft" color="neutral">
+											+{omitted.length}
+										</Badge>
+									</Tooltip>
+								)}
+								{!search && selected.length === 0 && placeholder !== undefined && (
+									<span className="truncate text-muted-foreground">{placeholder}</span>
+								)}
+								<ComboboxSearch
+									size={size}
+									className={cn(
+										!search && 'sr-only h-px w-px min-w-0 flex-none',
+										classNames?.search,
+									)}
+									aria-label={ariaLabel}
+									placeholder={search && selected.length === 0 ? placeholder : undefined}
+								/>
+							</ComboboxChips>
+						);
+					}}
+				</ComboboxValue>
+				<SelectTail
+					size={size}
+					open={open}
+					searchable={search}
+					loading={loading}
+					clear={
+						offered && chosen.length > 0 ? (
+							<ComboboxClear className="static" aria-label={clearLabel} />
+						) : undefined
+					}
+					className={classNames?.clear}
+				/>
+			</ComboboxInputGroup>
+			<SelectOptions<Value>
+				byValue={byValue}
+				labelOf={labelOf}
+				disabledOf={(option, item) =>
+					option?.disabled === true || (atLimit && !chosen.includes(item))
+				}
+				empty={empty ?? 'No matching options.'}
+				classNames={classNames}
+			/>
+		</ComboboxRoot>
+	);
+};

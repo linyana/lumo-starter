@@ -34,6 +34,7 @@ export const ControlRow = ({
 					size="sm"
 					className="w-32"
 					ariaLabel={prop}
+					searchable={false}
 					options={options.map((option) => ({ value: option, label: option }))}
 					value={options.includes(String(value)) ? String(value) : (options[0] ?? '')}
 					onChange={(next) => {

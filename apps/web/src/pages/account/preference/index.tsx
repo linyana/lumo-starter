@@ -48,6 +48,7 @@ export const PreferenceSection = () => {
 						content: (
 							<Select
 								ariaLabel="Theme"
+								searchable={false}
 								options={themeOptions}
 								value={theme}
 								onChange={(next) => {
@@ -62,7 +63,12 @@ export const PreferenceSection = () => {
 						description: 'How many rows a list opens with.',
 						content: (
 							<Field name="pageSize">
-								<Select ariaLabel="Rows per page" options={sizeOptions} size="sm" />
+								<Select
+									ariaLabel="Rows per page"
+									searchable={false}
+									options={sizeOptions}
+									size="sm"
+								/>
 							</Field>
 						),
 					},

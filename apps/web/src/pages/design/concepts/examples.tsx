@@ -42,6 +42,7 @@ export function IntentExample() {
 						<p className="text-xs font-medium">Color</p>
 						<Select<Color>
 							ariaLabel="Color"
+							searchable={false}
 							size="sm"
 							options={colorOptions}
 							value={color}
@@ -52,6 +53,7 @@ export function IntentExample() {
 						<p className="text-xs font-medium">Emphasis</p>
 						<Select<Emphasis>
 							ariaLabel="Emphasis"
+							searchable={false}
 							size="sm"
 							options={emphasisOptions}
 							value={variant}
@@ -138,7 +140,13 @@ export function StateExample() {
 			</div>
 			<div className="space-y-3 bg-card p-4">
 				<h3 className="text-sm font-medium">Open and selected</h3>
-				<Select ariaLabel="Visibility" size="sm" options={visibilityOptions} defaultValue="team" />
+				<Select
+					ariaLabel="Visibility"
+					searchable={false}
+					size="sm"
+					options={visibilityOptions}
+					defaultValue="team"
+				/>
 				<p className="text-xs text-muted-foreground">Open the menu to see the current selection.</p>
 			</div>
 			<div className="space-y-3 bg-card p-4">

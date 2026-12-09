@@ -125,7 +125,9 @@ export const Stage = ({
 		...overrides[active],
 		...(textValue === '' ? {} : { text: textValue }),
 	};
-	const fields = Object.entries(withAutoChoices({ controls, props }));
+	const fields = Object.entries(withAutoChoices({ controls, props })).filter(
+		([, control]) => control.when?.(props) ?? true,
+	);
 	const hasControls = fields.length > 0 || text !== undefined;
 	const code = scenario.code(props);
 

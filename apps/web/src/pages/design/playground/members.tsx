@@ -176,6 +176,7 @@ export function Members() {
 					</div>
 					<Select<Role>
 						size="sm"
+						searchable={false}
 						options={roleOptions}
 						placeholder="All roles"
 						ariaLabel="Filter by role"
@@ -184,6 +185,7 @@ export function Members() {
 					/>
 					<Select<Status>
 						size="sm"
+						searchable={false}
 						options={statusOptions}
 						placeholder="All statuses"
 						ariaLabel="Filter by status"
@@ -245,6 +247,7 @@ export function Members() {
 							<p className="text-sm font-medium">Role</p>
 							<Select<Role>
 								options={roleOptions}
+								searchable={false}
 								ariaLabel="Member role"
 								value={access.role}
 								onChange={(role) => role !== null && setAccess({ ...access, role })}
@@ -254,6 +257,7 @@ export function Members() {
 							<p className="text-sm font-medium">Status</p>
 							<Select<Status>
 								options={statusOptions}
+								searchable={false}
 								ariaLabel="Member status"
 								value={access.status}
 								onChange={(status) => status !== null && setAccess({ ...access, status })}

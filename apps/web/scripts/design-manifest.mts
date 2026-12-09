@@ -128,7 +128,16 @@ const tokensOf = (files: string[]): string[] => {
 	return [...found].sort((a, b) => a.localeCompare(b));
 };
 
-const propsOf = (entry: { dir: string }): PropDoc[] => {
+const typeLabel = (types: readonly string[]): string => {
+	if (types.length === 1) return types[0] ?? '';
+
+	const shown = [...types].sort((a, b) => a.localeCompare(b));
+	if (shown.length === 2 && shown[0] === 'false' && shown[1] === 'true') return 'boolean';
+
+	return shown.join(' | ');
+};
+
+const propsOf = (entry: { dir: string; name: string }): PropDoc[] => {
 	const candidates = readdirSync(entry.dir)
 		.filter((name) => /\.tsx?$/.test(name))
 		.sort((a, b) => Number(b === 'index.tsx') - Number(a === 'index.tsx') || a.localeCompare(b));
@@ -140,34 +149,51 @@ const propsOf = (entry: { dir: string }): PropDoc[] => {
 		const moduleSymbol = checker.getSymbolAtLocation(source);
 		if (moduleSymbol === undefined) continue;
 
-		const exported = checker
-			.getExportsOfModule(moduleSymbol)
-			.find((symbol) => symbol.getName().endsWith('Props'));
+		const exportedProps = checker.getExportsOfModule(moduleSymbol);
+		const wanted = `${pascal(entry.name)}Props`;
+		const exported =
+			exportedProps.find((symbol) => symbol.getName() === wanted) ??
+			exportedProps.find((symbol) => symbol.getName().endsWith('Props'));
 
 		if (exported === undefined) continue;
 
 		const type = checker.getDeclaredTypeOfSymbol(exported);
-		const props: PropDoc[] = [];
+		const members = type.isUnion() ? type.types : [type];
+		const merged = new Map<
+			string,
+			{ types: readonly string[]; optional: boolean; description: string }
+		>();
 
-		for (const property of checker.getPropertiesOfType(type)) {
-			const declared = property.declarations ?? [];
-			const own = declared.find((node) => {
-				const file = node.getSourceFile().fileName;
-				return relative(entry.dir, file) === '' || !relative(entry.dir, file).startsWith('..');
-			});
-			if (own === undefined) continue;
-			if (property.getName().startsWith('__')) continue;
+		for (const member of members) {
+			for (const property of checker.getPropertiesOfType(member)) {
+				const declared = property.declarations ?? [];
+				const own = declared.find((node) => {
+					const file = node.getSourceFile().fileName;
+					return relative(entry.dir, file) === '' || !relative(entry.dir, file).startsWith('..');
+				});
+				if (own === undefined) continue;
 
-			const description = ts.displayPartsToString(property.getDocumentationComment(checker));
-			const text = checker.typeToString(checker.getTypeOfSymbol(property));
+				const name = property.getName();
+				if (name.startsWith('__')) continue;
 
-			props.push({
-				name: property.getName(),
-				type: text.replace(/\s*\|\s*undefined$/, ''),
-				optional: (property.flags & ts.SymbolFlags.Optional) !== 0,
-				...(description === '' ? {} : { description }),
-			});
+				const shown = merged.get(name) ?? { types: [], optional: false, description: '' };
+				const text = checker.typeToString(checker.getTypeOfSymbol(property));
+				const description = ts.displayPartsToString(property.getDocumentationComment(checker));
+
+				merged.set(name, {
+					types: [...new Set([...shown.types, text.replace(/\s*\|\s*undefined$/, '')])],
+					optional: shown.optional || (property.flags & ts.SymbolFlags.Optional) !== 0,
+					description: shown.description === '' ? description : shown.description,
+				});
+			}
 		}
+
+		const props: PropDoc[] = [...merged].map(([name, shown]) => ({
+			name,
+			type: typeLabel(shown.types),
+			optional: shown.optional,
+			...(shown.description === '' ? {} : { description: shown.description }),
+		}));
 
 		return props.sort(
 			(a, b) => Number(a.optional) - Number(b.optional) || a.name.localeCompare(b.name),

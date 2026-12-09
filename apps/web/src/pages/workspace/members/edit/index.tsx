@@ -1,5 +1,10 @@
-import { updateMemberSchema, type Member, type UpdateMemberInput } from '@lumo/shared';
-import { useState } from 'react';
+import {
+	updateMemberSchema,
+	type Member,
+	type RoleRef,
+	type UpdateMemberInput,
+} from '@lumo/shared';
+import { useMemo, useState } from 'react';
 import { membersApi } from '@/api';
 import {
 	Button,
@@ -7,10 +12,11 @@ import {
 	Field,
 	Form,
 	Input,
-	ToggleGroup,
+	Select,
 	Tooltip,
 	useChanged,
 	useForm,
+	type SelectOption,
 } from '@/components';
 import { useAssignableRoles, useHttp } from '@/hooks';
 import { useAuth } from '@/providers/auth';
@@ -21,6 +27,24 @@ type IPropsType = {
 	reload: () => void;
 };
 
+const roleOptions = ({
+	member,
+	assignable,
+}: {
+	member: Member;
+	assignable: RoleRef[];
+}): SelectOption<string>[] => {
+	const offered = new Set(assignable.map((role) => role.key));
+	const held = member.roles.map((role) => ({
+		value: role.key,
+		label: role.name,
+		disabled: !offered.has(role.key),
+	}));
+	const rest = assignable.filter((role) => !member.roles.some((own) => own.key === role.key));
+
+	return [...held, ...rest.map((role) => ({ value: role.key, label: role.name }))];
+};
+
 export const EditMember = ({ member, closePanel, reload }: IPropsType) => {
 	const [open, setOpen] = useState(true);
 	const form = useForm();
@@ -29,6 +53,7 @@ export const EditMember = ({ member, closePanel, reload }: IPropsType) => {
 	const changed = useChanged({ form });
 	const { roles: assignable, loading: rolesLoading } = useAssignableRoles();
 	const chooseRoles = assignable.length > 1;
+	const options = useMemo(() => roleOptions({ member, assignable }), [member, assignable]);
 
 	const { fetchData, loading } = useHttp({
 		form,
@@ -103,12 +128,13 @@ export const EditMember = ({ member, closePanel, reload }: IPropsType) => {
 								: 'Only the roles you hold are offered.'
 						}
 					>
-						<ToggleGroup<string>
+						<Select<string>
 							multiple
-							variant="outline"
-							size="sm"
+							options={options}
 							loading={loading || rolesLoading}
-							items={assignable.map((role) => ({ value: role.key, label: role.name }))}
+							ariaLabel="Roles"
+							placeholder="Select roles"
+							clearable
 						/>
 					</Field>
 				) : (

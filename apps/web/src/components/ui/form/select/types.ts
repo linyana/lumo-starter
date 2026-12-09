@@ -9,15 +9,27 @@ export type SelectOption<Value = string> = {
 	disabled?: boolean;
 };
 
-export type SelectSlots = 'group' | 'trigger' | 'clear' | 'value' | 'popup' | 'list' | 'item';
+export type SelectSlots =
+	| 'group'
+	| 'trigger'
+	| 'clear'
+	| 'value'
+	| 'popup'
+	| 'list'
+	| 'item'
+	| 'chips'
+	| 'chip'
+	| 'chipRemove'
+	| 'search'
+	| 'empty'
+	| 'indicator';
 
-export type SelectProps<Value = string> = {
+export type SelectSharedProps<Value> = {
 	options: SelectOption<Value>[];
-	value?: Value | null;
-	defaultValue?: Value | null;
-	onChange?: (value: Value | null) => void;
 	ariaLabel?: string;
-	placeholder?: ReactNode;
+	placeholder?: string;
+	/** Typing into the field filters the list. On by default. */
+	searchable?: boolean;
 	size?: SelectTriggerProps['size'];
 	disabled?: boolean;
 	loading?: boolean;
@@ -27,6 +39,26 @@ export type SelectProps<Value = string> = {
 	required?: boolean;
 	clearable?: boolean;
 	clearLabel?: string;
+	empty?: ReactNode;
 	className?: string;
 	classNames?: SlotClassNames<SelectSlots>;
 };
+
+export type SingleSelectProps<Value = string> = SelectSharedProps<Value> & {
+	multiple?: false;
+	value?: Value | null;
+	defaultValue?: Value | null;
+	onChange?: (value: Value | null) => void;
+};
+
+export type MultipleSelectProps<Value = string> = SelectSharedProps<Value> & {
+	multiple: true;
+	value?: Value[];
+	defaultValue?: Value[];
+	onChange?: (value: Value[]) => void;
+	maxCount?: number;
+	maxTagCount?: number;
+	maxTagPlaceholder?: (omitted: Value[]) => ReactNode;
+};
+
+export type SelectProps<Value = string> = SingleSelectProps<Value> | MultipleSelectProps<Value>;

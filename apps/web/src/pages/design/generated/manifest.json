@@ -211,7 +211,118 @@
 			"name": "Table",
 			"category": "data",
 			"path": "components/ui/data/table",
-			"props": [],
+			"props": [
+				{
+					"name": "columns",
+					"type": "TableColumn<Row, Key>[]",
+					"optional": false
+				},
+				{
+					"name": "className",
+					"type": "string",
+					"optional": true
+				},
+				{
+					"name": "classNames",
+					"type": "Partial<Record<TableSlots, string>>",
+					"optional": true
+				},
+				{
+					"name": "empty",
+					"type": "ReactNode",
+					"optional": true
+				},
+				{
+					"name": "error",
+					"type": "ReactNode",
+					"optional": true
+				},
+				{
+					"name": "hoverable",
+					"type": "boolean",
+					"optional": true
+				},
+				{
+					"name": "layout",
+					"type": "\"auto\" | \"fixed\"",
+					"optional": true
+				},
+				{
+					"name": "list",
+					"type": "TableList<Row, Key>",
+					"optional": true
+				},
+				{
+					"name": "onRetry",
+					"type": "(() => void)",
+					"optional": true
+				},
+				{
+					"name": "onSortChange",
+					"type": "((next: TableSort<Key> | undefined) => void)",
+					"optional": true
+				},
+				{
+					"name": "pagination",
+					"type": "Partial<PaginationProps>",
+					"optional": true
+				},
+				{
+					"name": "rowActions",
+					"type": "((row: Row) => MenuEntry[])",
+					"optional": true
+				},
+				{
+					"name": "rowActionsLabel",
+					"type": "((row: Row) => string)",
+					"optional": true
+				},
+				{
+					"name": "rowKey",
+					"type": "((row: Row) => string)",
+					"optional": true
+				},
+				{
+					"name": "rowLabel",
+					"type": "((row: Row) => string)",
+					"optional": true
+				},
+				{
+					"name": "rows",
+					"type": "Row[]",
+					"optional": true
+				},
+				{
+					"name": "selectionActions",
+					"type": "((chosen: readonly Row[]) => SelectionAction<Row>[])",
+					"optional": true
+				},
+				{
+					"name": "size",
+					"type": "\"sm\" | \"md\" | \"lg\"",
+					"optional": true
+				},
+				{
+					"name": "skeletonRows",
+					"type": "number",
+					"optional": true
+				},
+				{
+					"name": "sort",
+					"type": "TableSort<Key>",
+					"optional": true
+				},
+				{
+					"name": "variant",
+					"type": "\"borderless\" | \"outlined\" | \"filled\"",
+					"optional": true
+				},
+				{
+					"name": "wait",
+					"type": "ListWait",
+					"optional": true
+				}
+			],
 			"tokens": [
 				"--background",
 				"--border",
@@ -305,7 +416,14 @@
 					"optional": true
 				}
 			],
-			"tokens": ["--border", "--radius"],
+			"tokens": [
+				"--border",
+				"--duration-state",
+				"--foreground",
+				"--muted",
+				"--muted-foreground",
+				"--radius"
+			],
 			"sharedTokens": [
 				"--accent",
 				"--accent-foreground",
@@ -1107,114 +1225,6 @@
 			"sharedTokens": []
 		},
 		{
-			"name": "Combobox",
-			"category": "form",
-			"path": "components/ui/form/combobox",
-			"props": [
-				{
-					"name": "items",
-					"type": "string[]",
-					"optional": false
-				},
-				{
-					"name": "className",
-					"type": "string",
-					"optional": true
-				},
-				{
-					"name": "classNames",
-					"type": "Partial<Record<ComboboxSlots, string>>",
-					"optional": true
-				},
-				{
-					"name": "defaultValue",
-					"type": "string | null",
-					"optional": true
-				},
-				{
-					"name": "disabled",
-					"type": "boolean",
-					"optional": true
-				},
-				{
-					"name": "empty",
-					"type": "ReactNode",
-					"optional": true
-				},
-				{
-					"name": "loading",
-					"type": "boolean",
-					"optional": true
-				},
-				{
-					"name": "name",
-					"type": "string",
-					"optional": true
-				},
-				{
-					"name": "onChange",
-					"type": "((value: string | null) => void)",
-					"optional": true
-				},
-				{
-					"name": "placeholder",
-					"type": "string",
-					"optional": true
-				},
-				{
-					"name": "size",
-					"type": "\"sm\" | \"md\" | \"lg\"",
-					"optional": true
-				},
-				{
-					"name": "value",
-					"type": "string | null",
-					"optional": true
-				}
-			],
-			"tokens": [
-				"--duration-state",
-				"--foreground",
-				"--muted",
-				"--muted-foreground",
-				"--popover",
-				"--popover-foreground",
-				"--radius",
-				"--shadow-lg"
-			],
-			"sharedTokens": [
-				"--accent",
-				"--accent-foreground",
-				"--background",
-				"--border",
-				"--card",
-				"--destructive",
-				"--destructive-foreground",
-				"--destructive-soft",
-				"--duration-press",
-				"--duration-state",
-				"--duration-turn",
-				"--ease-overlay",
-				"--ease-spring",
-				"--foreground",
-				"--info",
-				"--info-foreground",
-				"--input",
-				"--input-strong",
-				"--muted",
-				"--muted-foreground",
-				"--primary",
-				"--primary-foreground",
-				"--radius",
-				"--secondary",
-				"--secondary-foreground",
-				"--success",
-				"--success-foreground",
-				"--warning",
-				"--warning-foreground"
-			]
-		},
-		{
 			"name": "DatePicker",
 			"category": "form",
 			"path": "components/ui/form/date-picker",
@@ -1781,12 +1791,17 @@
 				},
 				{
 					"name": "defaultValue",
-					"type": "Value | null",
+					"type": "Value | null | Value[]",
 					"optional": true
 				},
 				{
 					"name": "disabled",
 					"type": "boolean",
+					"optional": true
+				},
+				{
+					"name": "empty",
+					"type": "ReactNode",
 					"optional": true
 				},
 				{
@@ -1805,18 +1820,38 @@
 					"optional": true
 				},
 				{
+					"name": "maxCount",
+					"type": "number",
+					"optional": true
+				},
+				{
+					"name": "maxTagCount",
+					"type": "number",
+					"optional": true
+				},
+				{
+					"name": "maxTagPlaceholder",
+					"type": "((omitted: Value[]) => ReactNode)",
+					"optional": true
+				},
+				{
+					"name": "multiple",
+					"type": "boolean",
+					"optional": true
+				},
+				{
 					"name": "name",
 					"type": "string",
 					"optional": true
 				},
 				{
 					"name": "onChange",
-					"type": "((value: Value | null) => void)",
+					"type": "((value: Value | null) => void) | ((value: Value[]) => void)",
 					"optional": true
 				},
 				{
 					"name": "placeholder",
-					"type": "ReactNode",
+					"type": "string",
 					"optional": true
 				},
 				{
@@ -1825,18 +1860,25 @@
 					"optional": true
 				},
 				{
+					"name": "searchable",
+					"type": "boolean",
+					"optional": true,
+					"description": "Typing into the field filters the list. On by default."
+				},
+				{
 					"name": "size",
 					"type": "\"sm\" | \"md\" | \"lg\"",
 					"optional": true
 				},
 				{
 					"name": "value",
-					"type": "Value | null",
+					"type": "Value | null | Value[]",
 					"optional": true
 				}
 			],
 			"tokens": [
 				"--accent",
+				"--duration-state",
 				"--duration-turn",
 				"--ease-overlay",
 				"--muted",

@@ -34,6 +34,7 @@ const PageSizes = ({
 }) => (
 	<Select
 		ariaLabel="rows per page"
+		searchable={false}
 		size={size}
 		disabled={disabled}
 		className={cn('w-28', className)}

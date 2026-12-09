@@ -1,7 +1,7 @@
 import { createMemberSchema } from '@lumo/shared';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { membersApi } from '@/api';
-import { Button, Dialog, Field, Form, Input, ToggleGroup, useForm } from '@/components';
+import { Button, Dialog, Field, Form, Input, Select, useForm } from '@/components';
 import { useAssignableRoles, useHttp } from '@/hooks';
 
 type IPropsType = {
@@ -13,6 +13,10 @@ export const CreateMember = ({ onCreated }: IPropsType) => {
 	const form = useForm();
 	const { roles: assignable, loading: rolesLoading } = useAssignableRoles();
 	const chooseRoles = assignable.length > 1;
+	const options = useMemo(
+		() => assignable.map((role) => ({ value: role.key, label: role.name })),
+		[assignable],
+	);
 
 	const { loading, fetchData } = useHttp({
 		form,
@@ -73,12 +77,13 @@ export const CreateMember = ({ onCreated }: IPropsType) => {
 						label="Roles"
 						description="Leave empty to start them on the base role."
 					>
-						<ToggleGroup<string>
+						<Select<string>
 							multiple
-							variant="outline"
-							size="sm"
+							options={options}
 							loading={loading || rolesLoading}
-							items={assignable.map((role) => ({ value: role.key, label: role.name }))}
+							ariaLabel="Roles"
+							placeholder="Select roles"
+							clearable
 						/>
 					</Field>
 				) : (

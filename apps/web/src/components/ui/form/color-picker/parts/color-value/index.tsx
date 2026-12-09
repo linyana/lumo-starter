@@ -60,6 +60,7 @@ export function ColorValue({
 				{formatOptions.length > 0 && (
 					<Select
 						ariaLabel="Color format"
+						searchable={false}
 						options={[...new Set(formatOptions)].map((value) => ({
 							value,
 							label: value.toUpperCase(),
