@@ -82,6 +82,7 @@ export function Transition({ className, height, children }: TransitionProps) {
 	const held = useRef(height);
 	const painted = useRef(false);
 	const settleBy = useRef(0);
+	const lastLimit = useRef<number | null>(null);
 
 	useEffect(() => {
 		settleBy.current = performance.now() + SETTLING;
@@ -127,19 +128,27 @@ export function Transition({ className, height, children }: TransitionProps) {
 
 		let width: number | undefined;
 		if (mode.current !== 'page') {
-			content.style.width = 'max-content';
-			const natural = content.getBoundingClientRect().width / scale.x + edge.x;
-			content.style.removeProperty('width');
-
 			const limit = room({ box, style });
-			const fits = limit === null || natural <= limit + 0.5;
-			const own = mode.current === 'content' || Math.abs(natural - (live.width ?? 0)) < 0.5;
+			const settled = limit !== null && limit === lastLimit.current;
+			lastLimit.current = limit;
 
-			if (own && fits) {
-				mode.current = 'content';
-				width = natural;
-			} else {
-				mode.current = 'page';
+			// A container animating its own width sweeps this box through every width on the way,
+			// the content's natural width included. Pinning on one of those frames would freeze the
+			// box at that width for good, so only decide once the container has stopped moving.
+			if (settled && limit !== null) {
+				content.style.width = 'max-content';
+				const natural = content.getBoundingClientRect().width / scale.x + edge.x;
+				content.style.removeProperty('width');
+
+				const fits = natural <= limit + 0.5;
+				const own = mode.current === 'content' || Math.abs(natural - (live.width ?? 0)) < 0.5;
+
+				if (own && fits) {
+					mode.current = 'content';
+					width = natural;
+				} else {
+					mode.current = 'page';
+				}
 			}
 		}
 
