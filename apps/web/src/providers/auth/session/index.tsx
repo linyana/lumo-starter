@@ -18,6 +18,7 @@ import {
 	useEffect,
 	useMemo,
 	useState,
+	type Context,
 	type ReactNode,
 } from 'react';
 import { authApi } from '@/api';
@@ -54,7 +55,12 @@ const sessionOf = ({
 	workspaces,
 });
 
-const AuthContext = createContext<AuthContextValue | null>(null);
+// Fast Refresh re-evaluates this module, so a fresh context would orphan the provider already mounted.
+const AuthContext =
+	(import.meta.hot?.data.authContext as Context<AuthContextValue | null> | undefined) ??
+	createContext<AuthContextValue | null>(null);
+
+if (import.meta.hot) import.meta.hot.data.authContext = AuthContext;
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
 	const [session, setSession] = useState<Session | null>(null);

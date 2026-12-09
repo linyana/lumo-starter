@@ -11,6 +11,7 @@ import {
 	useEffect,
 	useMemo,
 	useState,
+	type Context,
 	type ReactNode,
 } from 'react';
 import { settingsApi } from '@/api';
@@ -23,7 +24,12 @@ type SettingContextValue = {
 	update: (input: UpdateUserSettingInput) => Promise<UserSettingContent>;
 };
 
-const SettingContext = createContext<SettingContextValue | null>(null);
+// Fast Refresh re-evaluates this module, so a fresh context would orphan the provider already mounted.
+const SettingContext =
+	(import.meta.hot?.data.settingContext as Context<SettingContextValue | null> | undefined) ??
+	createContext<SettingContextValue | null>(null);
+
+if (import.meta.hot) import.meta.hot.data.settingContext = SettingContext;
 
 const EMPTY: UserSetting = { type: 'user', content: userSettingContentDefaults, updatedAt: null };
 

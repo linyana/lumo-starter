@@ -1,7 +1,12 @@
 import { grantOf, type AccessGrant } from '@lumo/shared';
-import { createContext, useContext, type ReactNode } from 'react';
+import { createContext, useContext, type Context, type ReactNode } from 'react';
 
-const AccessContext = createContext<AccessGrant>(grantOf());
+// Fast Refresh re-evaluates this module, so a fresh context would orphan the provider already mounted.
+const AccessContext =
+	(import.meta.hot?.data.accessContext as Context<AccessGrant> | undefined) ??
+	createContext<AccessGrant>(grantOf());
+
+if (import.meta.hot) import.meta.hot.data.accessContext = AccessContext;
 
 type IPropsType = {
 	grant: AccessGrant;
