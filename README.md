@@ -428,7 +428,7 @@ believable.
 - **Roles live on `role_assignments`, not on `users`** — the same person can be OWNER in one workspace
   and MEMBER in another, so nothing may read a role from the user row.
 - **Roles are offered, not listed** — the member editor asks `GET /members/assignable-roles` (gated by
-  `member:write`), which answers with the roles this actor actually covers. So editing members no
+  `member:read`), which answers with the roles this actor actually covers. So editing members no
   longer needs `role:read`, and a role that may edit members does not have to read the role catalog.
 - **A role-blind actor can still invite** — an empty `roles` on `POST /api/members` falls back to the
   base role (`BASE_ROLE_KEY`, i.e. `MEMBER`), and an actor without `role:read` may name nothing else.
@@ -440,7 +440,7 @@ believable.
 - **Privileges only move down** — `AssignmentGuard` holds both sides of a change: you cannot **grant**
   a permission you do not hold, and you cannot **touch a subject** (a member, a role) carrying one you
   do not hold. Only the first check is the obvious one; without the second, a manager with
-  `member:write` could strip an owner's roles or delete a role richer than their own.
+  `member:update` could strip an owner's roles or delete a role richer than their own.
 - **A role is assigned inside the workspace that owns it** — `replaceAssignments` is the single choke
   point and re-reads the membership's `workspaceId` before writing, since `role_assignments` itself
   carries only two ids and a foreign key cannot say "system, or this workspace".
