@@ -97,7 +97,10 @@ export function PaginationRoot({
 				data-size={size}
 				aria-label={label}
 				aria-busy={busy || undefined}
-				className={cn('flex items-center gap-2 aria-busy:cursor-progress', className)}
+				className={cn(
+					'@container flex flex-wrap items-center gap-x-2 gap-y-1 aria-busy:cursor-progress',
+					className,
+				)}
 				{...props}
 			>
 				{children}

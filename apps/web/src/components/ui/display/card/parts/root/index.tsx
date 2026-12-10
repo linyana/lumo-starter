@@ -7,6 +7,7 @@ export const cardVariants = tv({
 		'group/card flex flex-col',
 		'rounded-xl bg-card text-card-foreground',
 		'[--card-pad:--spacing(6)]',
+		'transition-[border-color,background-color,box-shadow] duration-(--duration-state)',
 	],
 	variants: {
 		surface: {
@@ -22,13 +23,19 @@ export const cardVariants = tv({
 			md: 'gap-6 py-6',
 		},
 		hoverable: {
-			true: 'transition-[border-color] duration-(--duration-state) hover:border-foreground/15',
+			true: 'hover:border-foreground/15',
+		},
+		/** A ring rather than a border: the surface already spends its border on the theme edge. */
+		selected: {
+			true: 'bg-row-selected ring-2 ring-primary/40',
+			false: '',
 		},
 	},
 	defaultVariants: {
 		surface: 'gray',
 		size: 'md',
 		hoverable: false,
+		selected: false,
 	},
 });
 
@@ -39,6 +46,7 @@ export function CardRoot({
 	surface = 'gray',
 	size = 'md',
 	hoverable = false,
+	selected = false,
 	...props
 }: CardRootProps) {
 	return (
@@ -47,7 +55,8 @@ export function CardRoot({
 			data-surface={surface}
 			data-size={size}
 			data-hoverable={hoverable ? '' : undefined}
-			className={cn(cardVariants({ surface, size, hoverable }), className)}
+			data-selected={selected ? '' : undefined}
+			className={cn(cardVariants({ surface, size, hoverable, selected }), className)}
 			{...props}
 		/>
 	);

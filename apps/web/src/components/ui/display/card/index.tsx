@@ -19,6 +19,7 @@ export const Card = ({
 	size = 'md',
 	surface = 'gray',
 	hoverable = false,
+	selected = false,
 	className,
 	classNames,
 }: CardProps) => {
@@ -29,6 +30,7 @@ export const Card = ({
 			size={size}
 			surface={surface}
 			hoverable={hoverable}
+			selected={selected}
 			className={cn(className, classNames?.root)}
 		>
 			{header && (

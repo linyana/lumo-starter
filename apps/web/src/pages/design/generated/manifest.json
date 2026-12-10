@@ -1,6 +1,171 @@
 {
 	"components": [
 		{
+			"name": "List",
+			"category": "data",
+			"path": "components/ui/data/list",
+			"props": [
+				{
+					"name": "itemRender",
+					"type": "(args: ListItemArgs<Row>) => ReactNode",
+					"optional": false
+				},
+				{
+					"name": "className",
+					"type": "string",
+					"optional": true
+				},
+				{
+					"name": "classNames",
+					"type": "Partial<Record<ListSlots, string>>",
+					"optional": true
+				},
+				{
+					"name": "empty",
+					"type": "ReactNode",
+					"optional": true
+				},
+				{
+					"name": "error",
+					"type": "ReactNode",
+					"optional": true
+				},
+				{
+					"name": "gap",
+					"type": "number",
+					"optional": true,
+					"description": "Space between items in pixels; the row style puts it to work as a divider."
+				},
+				{
+					"name": "height",
+					"type": "string | number",
+					"optional": true
+				},
+				{
+					"name": "hoverable",
+					"type": "boolean",
+					"optional": true
+				},
+				{
+					"name": "infinite",
+					"type": "ListInfinite",
+					"optional": true
+				},
+				{
+					"name": "items",
+					"type": "readonly Row[]",
+					"optional": true
+				},
+				{
+					"name": "itemStyle",
+					"type": "ListItemStyle",
+					"optional": true
+				},
+				{
+					"name": "list",
+					"type": "ListState<Row>",
+					"optional": true
+				},
+				{
+					"name": "narrowed",
+					"type": "boolean",
+					"optional": true
+				},
+				{
+					"name": "onClearFilters",
+					"type": "(() => void)",
+					"optional": true
+				},
+				{
+					"name": "onRetry",
+					"type": "(() => void)",
+					"optional": true
+				},
+				{
+					"name": "onScroll",
+					"type": "UIEventHandler<HTMLDivElement>",
+					"optional": true
+				},
+				{
+					"name": "onSelect",
+					"type": "((row: Row) => void)",
+					"optional": true
+				},
+				{
+					"name": "overscan",
+					"type": "number",
+					"optional": true
+				},
+				{
+					"name": "pagination",
+					"type": "Partial<PaginationProps>",
+					"optional": true
+				},
+				{
+					"name": "ref",
+					"type": "Ref<ListRef>",
+					"optional": true
+				},
+				{
+					"name": "rowHeight",
+					"type": "number",
+					"optional": true,
+					"description": "Row height estimate in pixels; mounted rows are measured as they render."
+				},
+				{
+					"name": "rowKey",
+					"type": "((row: Row) => string)",
+					"optional": true
+				},
+				{
+					"name": "rowLabel",
+					"type": "((row: Row) => string)",
+					"optional": true
+				},
+				{
+					"name": "selectedKey",
+					"type": "string",
+					"optional": true
+				},
+				{
+					"name": "size",
+					"type": "ListSize",
+					"optional": true
+				},
+				{
+					"name": "skeletonRows",
+					"type": "number",
+					"optional": true
+				},
+				{
+					"name": "variant",
+					"type": "ListVariant",
+					"optional": true
+				},
+				{
+					"name": "virtual",
+					"type": "boolean",
+					"optional": true
+				},
+				{
+					"name": "wait",
+					"type": "ListWait",
+					"optional": true
+				}
+			],
+			"tokens": [
+				"--border",
+				"--card",
+				"--card-foreground",
+				"--destructive",
+				"--duration-state",
+				"--muted",
+				"--muted-foreground",
+				"--radius"
+			],
+			"sharedTokens": []
+		},
+		{
 			"name": "Pagination",
 			"category": "data",
 			"path": "components/ui/data/pagination",
@@ -314,7 +479,7 @@
 				},
 				{
 					"name": "variant",
-					"type": "\"borderless\" | \"outlined\" | \"filled\"",
+					"type": "\"outlined\" | \"borderless\" | \"filled\"",
 					"optional": true
 				},
 				{
@@ -620,6 +785,11 @@
 					"optional": true
 				},
 				{
+					"name": "selected",
+					"type": "boolean",
+					"optional": true
+				},
+				{
 					"name": "size",
 					"type": "CardSize",
 					"optional": true
@@ -644,6 +814,7 @@
 				"--foreground",
 				"--muted",
 				"--muted-foreground",
+				"--primary",
 				"--radius"
 			],
 			"sharedTokens": []
@@ -965,7 +1136,7 @@
 				},
 				{
 					"name": "size",
-					"type": "\"xs\" | \"sm\" | \"md\" | \"lg\" | \"icon\" | \"default\" | \"icon-xs\" | \"icon-sm\" | \"icon-md\" | \"icon-lg\"",
+					"type": "\"sm\" | \"md\" | \"xs\" | \"lg\" | \"icon\" | \"default\" | \"icon-xs\" | \"icon-sm\" | \"icon-md\" | \"icon-lg\"",
 					"optional": true
 				},
 				{

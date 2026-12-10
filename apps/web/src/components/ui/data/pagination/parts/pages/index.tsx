@@ -35,6 +35,10 @@ export type PaginationPagesProps = {
 export function PaginationPages({ siblings = 1, className }: PaginationPagesProps) {
 	const state = usePagination('PaginationPages');
 
+	// A short run already fits a phone; a long one keeps only the pages around the current page.
+	const narrow = state.pageCount > 7;
+	const distant = (value: number): boolean => narrow && Math.abs(value - state.page) > 1;
+
 	return (
 		<span data-slot="pagination-pages" className={cn('flex items-center gap-1', className)}>
 			{pageList({ page: state.page, count: state.pageCount, siblings }).map(
@@ -43,10 +47,15 @@ export function PaginationPages({ siblings = 1, className }: PaginationPagesProp
 						<PaginationEllipsis
 							key={key}
 							direction={direction}
+							className={cn(narrow && '@max-sm:hidden')}
 							onJump={() => state.go(state.page + (direction === 'prev' ? -JUMP_STEP : JUMP_STEP))}
 						/>
 					) : (
-						<PaginationPage key={key} value={value} />
+						<PaginationPage
+							key={key}
+							value={value}
+							className={cn(distant(value) && '@max-sm:hidden')}
+						/>
 					),
 			)}
 		</span>

@@ -28,7 +28,10 @@ export function PaginationRange({ className, ...props }: PaginationRangeProps) {
 		<span
 			data-slot="pagination-range"
 			data-size={state.size}
-			className={cn('text-sm text-muted-foreground tabular-nums', className)}
+			className={cn(
+				'hidden whitespace-nowrap text-sm text-muted-foreground tabular-nums @min-md:inline',
+				className,
+			)}
 			{...props}
 		>
 			{text}

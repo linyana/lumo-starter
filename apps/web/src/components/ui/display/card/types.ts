@@ -20,6 +20,7 @@ export type CardProps = {
 	size?: CardSize;
 	surface?: CardSurface;
 	hoverable?: boolean;
+	selected?: boolean;
 	className?: string;
 	classNames?: SlotClassNames<CardSlots>;
 };

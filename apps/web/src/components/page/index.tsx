@@ -43,7 +43,7 @@ export const Page = ({
 	classNames,
 }: PageProps) => {
 	const slots = pageVariants({ width });
-	const heading = breadcrumb !== undefined || title !== undefined || description !== undefined;
+	const heading = title !== undefined || description !== undefined;
 
 	return (
 		<div
@@ -53,11 +53,16 @@ export const Page = ({
 		>
 			{(heading || actions !== undefined) && (
 				<header data-slot="page-header" className={cn(slots.header(), classNames?.header)}>
+					{breadcrumb !== undefined && (
+						<div
+							data-slot="page-breadcrumb"
+							className={cn('w-full', slots.breadcrumb(), classNames?.breadcrumb)}
+						>
+							{breadcrumb}
+						</div>
+					)}
 					{heading && (
 						<div data-slot="page-heading" className={cn(slots.heading(), classNames?.heading)}>
-							{breadcrumb !== undefined && (
-								<div className={cn(slots.breadcrumb(), classNames?.breadcrumb)}>{breadcrumb}</div>
-							)}
 							{title !== undefined && (
 								<h1 className={cn(slots.title(), classNames?.title)}>{title}</h1>
 							)}
