@@ -394,17 +394,14 @@ believable.
 
 ## Gotchas
 
-The reasoning behind each is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — this list is only
-the action to take.
-
 - **Prisma ORM 8** — the models are `apps/api/src/prisma/contract.prisma` and the connection is
   `apps/api/prisma.config.ts`; there is no `schema.prisma` and no generated client. `pnpm db:contract`
-  after every contract edit, and commit `contract.json` and `contract.d.ts` with it
-  (ARCHITECTURE §3, Version notes).
-- **The API is ESM** — every relative import ends in `.js`. A CommonJS build only _appears_ to work
-  (ARCHITECTURE §9).
-- **TypeScript is pinned to 6** — Nest's CLI and `tsup`'s declaration step both need the compiler
-  API, which TypeScript 7 does not ship (Version notes).
+  after every contract edit, and commit `contract.json` and `contract.d.ts` with it — CI re-emits the
+  contract and fails on a diff.
+- **The API is ESM** — every relative import ends in `.js`, because Node resolves the build's imports
+  itself. A CommonJS build only _appears_ to work.
+- **TypeScript is pinned to 6** — Nest's CLI and `tsup`'s declaration step both read the compiler
+  API, which TypeScript 7 does not ship.
 - **The UI kit belongs to this repository** — `apps/web/src/components` is maintained here, not
   installed from a registry: no `bunx shadcn add`, no upstream to diff against, no `components.json`.
   It is grouped by what a component is for — `form/ overlay/ display/ feedback/ navigation/ data/` —
@@ -418,8 +415,8 @@ the action to take.
   every response back so spinners and empty states are visible, `@SkipDelay()` opts a route out, and
   production ignores it. `SYNC_PERMISSION_CATALOG=off` is the escape hatch for a deployment that
   would rather run `pnpm db:catalog` itself than let the app write the catalog on boot.
-- **Cookies are host-only**, `Secure` outside development. Subdomain deployments edit
-  `refresh-cookie/index.ts` deliberately (§5).
+- **Cookies are host-only**, `Secure` outside development. A subdomain deployment widens the cookie
+  domain in `refresh-cookie/index.ts` and nowhere else — a security decision, not a config change.
 - **Permissions are code, roles are rows** — `PERMISSIONS` is the only place an action is defined and
   `syncAuthorizationCatalog` copies it into the `permissions` table on boot (or on `pnpm db:catalog`);
   roles exist in the database because a workspace may invent them at runtime. Never write a
@@ -481,6 +478,5 @@ the action to take.
 │       ├── src/hooks/{use-http,use-query,use-roles,use-global} # one request, a list, the assignable roles, the store
 │       ├── src/lib/{http,form,toast,…}  # transport and the small shared modules
 │       └── src/components/{form,overlay,display,feedback,navigation,data} # the kit
-├── packages/shared                      # the single source of truth
-└── docs/ARCHITECTURE.md                 # why each choice, and what it costs
+└── packages/shared                      # the single source of truth
 ```
