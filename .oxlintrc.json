@@ -9,6 +9,8 @@
 		"**/.turbo/",
 		"**/*.tsbuildinfo",
 		"pnpm-lock.yaml",
+		"apps/api/migrations/",
+		"apps/api/src/prisma/contract.d.ts",
 		".agents/"
 	],
 	"rules": {

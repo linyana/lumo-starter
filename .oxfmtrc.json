@@ -17,6 +17,9 @@
 		"**/coverage/",
 		"**/.turbo/",
 		"**/*.tsbuildinfo",
-		"pnpm-lock.yaml"
+		"pnpm-lock.yaml",
+		"apps/api/migrations/",
+		"apps/api/src/prisma/contract.json",
+		"apps/api/src/prisma/contract.d.ts"
 	]
 }
