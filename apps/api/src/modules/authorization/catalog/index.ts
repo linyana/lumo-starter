@@ -7,7 +7,7 @@ import {
 	type Permission,
 	type SystemRole,
 } from '@lumo/shared';
-import type { DbClient, Queryable } from '../../../common/db/prisma.service.js';
+import type { DbClient, Queryable } from '../../../common/db/db.service.js';
 
 /**
  * Composite verbs the catalog no longer carries. A workspace's own roles still hold them, and the

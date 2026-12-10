@@ -1,6 +1,6 @@
 import type { FieldError } from '@lumo/shared';
 import { AppException } from '../../errors/app.exception.js';
-import type { PrismaService } from '../prisma.service.js';
+import type { DbService } from '../db.service.js';
 
 type UniqueUserField = 'email' | 'username';
 
@@ -10,15 +10,15 @@ const MESSAGE: Record<UniqueUserField, string> = {
 };
 
 export const assertUserFieldFree = async ({
-	prisma,
+	db,
 	field,
 	value,
 }: {
-	prisma: PrismaService;
+	db: DbService;
 	field: UniqueUserField;
 	value: string;
 }): Promise<void> => {
-	const users = prisma.orm.public.User.select('id');
+	const users = db.orm.public.User.select('id');
 
 	const taken =
 		field === 'email'

@@ -6,7 +6,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { validateEnv } from './common/config/env/index.js';
 import { LOG_LEVEL, THROTTLE, isProduction } from './common/config/runtime/index.js';
-import { PrismaModule } from './common/db/prisma.module.js';
+import { DbModule } from './common/db/db.module.js';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { PermissionsGuard } from './common/guards/permissions.guard.js';
@@ -48,7 +48,7 @@ import { MembersModule } from './modules/members/members.module.js';
 		JwtModule.register({ global: true }),
 
 		DiscoveryModule,
-		PrismaModule,
+		DbModule,
 		AuthorizationModule,
 		AuditModule,
 		AuthModule,

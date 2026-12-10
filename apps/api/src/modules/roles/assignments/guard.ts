@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { effectivePermissions, type Permission, type RoleRef } from '@lumo/shared';
 import { decodePermissions } from '../../../common/db/codec/index.js';
-import type { OrmSource, Queryable } from '../../../common/db/prisma.service.js';
+import type { OrmSource, Queryable } from '../../../common/db/db.service.js';
 import { required } from '../../../common/db/required/index.js';
 import { AppException } from '../../../common/errors/app.exception.js';
 import type { AuthActor } from '../../../common/types/index.js';

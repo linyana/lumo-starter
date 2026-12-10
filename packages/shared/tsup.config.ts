@@ -5,7 +5,7 @@ export default defineConfig({
 	format: ['esm', 'cjs'],
 	dts: true,
 	sourcemap: true,
-	target: 'es2022',
+	target: 'es2024',
 	silent: true,
 	treeshake: true,
 });

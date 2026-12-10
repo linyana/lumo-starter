@@ -6,7 +6,7 @@ import {
 	HealthIndicatorService,
 	type HealthIndicatorResult,
 } from '@nestjs/terminus';
-import { PrismaService } from '../../common/db/prisma.service.js';
+import { DbService } from '../../common/db/db.service.js';
 import { Public } from '../../common/decorators/public.decorator.js';
 import { SkipEnvelope } from '../../common/decorators/skip-envelope.decorator.js';
 
@@ -16,7 +16,7 @@ export class HealthController {
 	constructor(
 		private readonly health: HealthCheckService,
 		private readonly indicator: HealthIndicatorService,
-		private readonly prisma: PrismaService,
+		private readonly db: DbService,
 	) {}
 
 	@Public()
@@ -30,7 +30,7 @@ export class HealthController {
 	private async checkDatabase(): Promise<HealthIndicatorResult> {
 		const indicator = this.indicator.check('database');
 		try {
-			await this.prisma.ping();
+			await this.db.ping();
 			return indicator.up();
 		} catch (error) {
 			return indicator.down({

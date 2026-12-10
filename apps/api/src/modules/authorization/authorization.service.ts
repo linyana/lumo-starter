@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { AccessGrant, RoleRef } from '@lumo/shared';
 import { decodePermissions } from '../../common/db/codec/index.js';
-import type { OrmSource } from '../../common/db/prisma.service.js';
-import { PrismaService } from '../../common/db/prisma.service.js';
+import type { OrmSource } from '../../common/db/db.service.js';
+import { DbService } from '../../common/db/db.service.js';
 import { required } from '../../common/db/required/index.js';
 import type { AuthActor } from '../../common/types/index.js';
 import { toRoleRef } from '../roles/mapper/index.js';
@@ -34,7 +34,7 @@ const rolesOf = async ({ client, membershipId }: { client: OrmSource; membership
 
 @Injectable()
 export class AuthorizationService {
-	constructor(private readonly prisma: PrismaService) {}
+	constructor(private readonly db: DbService) {}
 
 	async resolveActor({
 		userId,
@@ -43,7 +43,7 @@ export class AuthorizationService {
 		userId: string;
 		workspaceId: string;
 	}): Promise<AuthActor | null> {
-		const membership = await this.prisma.orm.public.Membership.whereUnique({ userId, workspaceId })
+		const membership = await this.db.orm.public.Membership.whereUnique({ userId, workspaceId })
 			.include('user', (user) => user.select('id', 'email', 'username', 'createdAt'))
 			.include('assignments', (assignments) =>
 				assignments.include('role', (role) =>
@@ -68,7 +68,7 @@ export class AuthorizationService {
 	}
 
 	async grantOf({ membershipId }: { membershipId: string }): Promise<AccessGrant> {
-		return grantFrom(await rolesOf({ client: this.prisma, membershipId }));
+		return grantFrom(await rolesOf({ client: this.db, membershipId }));
 	}
 
 	async roleRefsOf({ membershipId }: { membershipId: string }): Promise<RoleRef[]> {

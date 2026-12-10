@@ -1,17 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { userSettingContentDefaults, userSettingContentSchema } from '@lumo/shared';
 import type { UpdateUserSettingInput, UserSetting, UserSettingContent } from '@lumo/shared';
-import { PrismaService } from '../../common/db/prisma.service.js';
+import { DbService } from '../../common/db/db.service.js';
 import { storedContent, toWireUserSetting } from './mapper/index.js';
 
 const scopeOf = (userId: string) => ({ type: 'user', ownerId: userId });
 
 @Injectable()
 export class SettingsService {
-	constructor(private readonly prisma: PrismaService) {}
+	constructor(private readonly db: DbService) {}
 
 	async mine(userId: string): Promise<UserSetting> {
-		const row = await this.prisma.orm.public.Setting.whereUnique(scopeOf(userId)).first();
+		const row = await this.db.orm.public.Setting.whereUnique(scopeOf(userId)).first();
 		return toWireUserSetting(row);
 	}
 
@@ -24,14 +24,14 @@ export class SettingsService {
 	}): Promise<UserSetting> {
 		const scope = scopeOf(userId);
 
-		const current = await this.prisma.orm.public.Setting.whereUnique(scope).first();
+		const current = await this.db.orm.public.Setting.whereUnique(scope).first();
 		const content: UserSettingContent = userSettingContentSchema.parse({
 			...userSettingContentDefaults,
 			...storedContent(current?.content),
 			...input,
 		});
 
-		const row = await this.prisma.orm.public.Setting.upsert({
+		const row = await this.db.orm.public.Setting.upsert({
 			create: { ...scope, content },
 			update: { content },
 			conflictOn: scope,

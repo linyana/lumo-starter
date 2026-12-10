@@ -11,8 +11,8 @@ import {
 } from '@lumo/shared';
 import { all, and, or } from '@prisma/orm-postgres/orm-client';
 import argon2 from 'argon2';
-import { PrismaService } from '../../common/db/prisma.service.js';
-import type { Db, OrmSource } from '../../common/db/prisma.service.js';
+import { DbService } from '../../common/db/db.service.js';
+import type { Db, OrmSource } from '../../common/db/db.service.js';
 import { required } from '../../common/db/required/index.js';
 import { decodePermissions } from '../../common/db/codec/index.js';
 import { assertUserFieldFree } from '../../common/db/unique/index.js';
@@ -52,7 +52,7 @@ const memberView = (client: OrmSource) =>
 @Injectable()
 export class MembersService {
 	constructor(
-		private readonly prisma: PrismaService,
+		private readonly db: DbService,
 		private readonly audit: AuditService,
 		private readonly guard: AssignmentGuard,
 	) {}
@@ -84,7 +84,7 @@ export class MembersService {
 				);
 
 		const page = await paginate<MembershipRow>({
-			prisma: this.prisma,
+			db: this.db,
 			query,
 			find: ({ client, window }) => {
 				const collection = membersIn(client).limit(window.limit).offset(window.offset);
@@ -115,15 +115,13 @@ export class MembersService {
 	}
 
 	async getById({ id, workspaceId }: { id: string; workspaceId: string }): Promise<WireMember> {
-		const membership = await memberView(this.prisma)
-			.whereUnique({ userId: id, workspaceId })
-			.first();
+		const membership = await memberView(this.db).whereUnique({ userId: id, workspaceId }).first();
 		if (!membership) throw new AppException('NOT_FOUND');
 		return toWireMemberRow(membership);
 	}
 
 	async assignableRoles({ actor }: { actor: AuthActor }): Promise<RoleRef[]> {
-		const rows = await this.prisma.orm.public.Role.where((role) =>
+		const rows = await this.db.orm.public.Role.where((role) =>
 			or(role.system.eq(true), role.workspaceId.eq(actor.workspaceId)),
 		)
 			.orderBy((role) => role.key.asc())
@@ -155,11 +153,11 @@ export class MembersService {
 		actor: AuthActor;
 		input: CreateMemberInput;
 	}): Promise<WireMember> {
-		await assertUserFieldFree({ prisma: this.prisma, field: 'email', value: input.email });
-		await assertUserFieldFree({ prisma: this.prisma, field: 'username', value: input.username });
+		await assertUserFieldFree({ db: this.db, field: 'email', value: input.email });
+		await assertUserFieldFree({ db: this.db, field: 'username', value: input.username });
 
 		const roles = await rolesByKey({
-			client: this.prisma,
+			client: this.db,
 			workspaceId: actor.workspaceId,
 			keys: this.assignableKeys({ actor, roles: input.roles }),
 		});
@@ -173,7 +171,7 @@ export class MembersService {
 
 		const passwordHash = await argon2.hash(input.password);
 
-		const membership = await this.prisma.transaction(async (tx) => {
+		const membership = await this.db.transaction(async (tx) => {
 			const user = await tx.orm.public.User.create({
 				email: input.email,
 				username: input.username,
@@ -215,7 +213,7 @@ export class MembersService {
 		id: string;
 		input: UpdateMemberInput;
 	}): Promise<WireMember> {
-		const membership = await memberView(this.prisma)
+		const membership = await memberView(this.db)
 			.whereUnique({ userId: id, workspaceId: actor.workspaceId })
 			.first();
 
@@ -224,11 +222,11 @@ export class MembersService {
 		const current = toWireMemberRow(membership);
 
 		if (input.email !== current.email)
-			await assertUserFieldFree({ prisma: this.prisma, field: 'email', value: input.email });
+			await assertUserFieldFree({ db: this.db, field: 'email', value: input.email });
 		if (input.username !== current.username)
-			await assertUserFieldFree({ prisma: this.prisma, field: 'username', value: input.username });
+			await assertUserFieldFree({ db: this.db, field: 'username', value: input.username });
 
-		const updated = await this.prisma.transaction(async (tx) => {
+		const updated = await this.db.transaction(async (tx) => {
 			await lockWorkspace({ client: tx, workspaceId: actor.workspaceId });
 
 			const fresh = await memberView(tx).whereUnique({ id: membership.id }).firstOrThrow();
@@ -300,7 +298,7 @@ export class MembersService {
 	async removeMany({ actor, ids }: { actor: AuthActor; ids: readonly string[] }): Promise<void> {
 		const userIds = [...new Set(ids)];
 
-		await this.prisma.transaction(async (client) => {
+		await this.db.transaction(async (client) => {
 			await lockWorkspace({ client, workspaceId: actor.workspaceId });
 
 			const memberships = await client.orm.public.Membership.where({

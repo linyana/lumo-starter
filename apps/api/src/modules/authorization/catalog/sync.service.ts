@@ -1,6 +1,6 @@
 import { Injectable, Logger, type OnApplicationBootstrap } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { PrismaService } from '../../../common/db/prisma.service.js';
+import { DbService } from '../../../common/db/db.service.js';
 import { syncAuthorizationCatalog } from './index.js';
 
 @Injectable()
@@ -9,7 +9,7 @@ export class CatalogSyncService implements OnApplicationBootstrap {
 
 	constructor(
 		private readonly config: ConfigService,
-		private readonly prisma: PrismaService,
+		private readonly db: DbService,
 	) {}
 
 	async onApplicationBootstrap(): Promise<void> {
@@ -18,7 +18,7 @@ export class CatalogSyncService implements OnApplicationBootstrap {
 			return;
 		}
 
-		await syncAuthorizationCatalog({ client: this.prisma.client });
+		await syncAuthorizationCatalog({ client: this.db.client });
 		this.logger.log('Permission catalog and system roles are in step with the code');
 	}
 }

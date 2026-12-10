@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomBytes } from 'node:crypto';
-import { PrismaService } from '../../common/db/prisma.service.js';
-import type { OrmSource } from '../../common/db/prisma.service.js';
+import { DbService } from '../../common/db/db.service.js';
+import type { OrmSource } from '../../common/db/db.service.js';
 import { ACCESS_TOKEN_TTL, REFRESH_TOKEN_TTL_DAYS } from '../../common/config/runtime/index.js';
 import { AppException } from '../../common/errors/app.exception.js';
 
@@ -35,7 +35,7 @@ export class TokenService {
 	constructor(
 		private readonly jwt: JwtService,
 		private readonly config: ConfigService,
-		private readonly prisma: PrismaService,
+		private readonly db: DbService,
 	) {}
 
 	refreshTtlMs(): number {
@@ -51,12 +51,12 @@ export class TokenService {
 	}): Promise<IssuedTokens> {
 		const claims: AccessClaims = { sub: userId, wid: workspaceId };
 		const accessToken = await this.signAccess(claims);
-		const refresh = await this.createRefresh({ userId, workspaceId, writer: this.prisma });
+		const refresh = await this.createRefresh({ userId, workspaceId, writer: this.db });
 		return { accessToken, refreshToken: refresh.refreshToken, refreshExpiresAt: refresh.expiresAt };
 	}
 
 	async rotate(rawToken: string): Promise<RotatedSession> {
-		const existing = await this.prisma.orm.public.RefreshToken.whereUnique({
+		const existing = await this.db.orm.public.RefreshToken.whereUnique({
 			tokenHash: hashToken(rawToken),
 		}).first();
 
@@ -68,7 +68,7 @@ export class TokenService {
 
 		if (existing.revokedAt) {
 			const successor = existing.replacedBy
-				? await this.prisma.orm.public.RefreshToken.whereUnique({ id: existing.replacedBy })
+				? await this.db.orm.public.RefreshToken.whereUnique({ id: existing.replacedBy })
 						.select('revokedAt')
 						.first()
 				: null;
@@ -78,7 +78,7 @@ export class TokenService {
 				Date.now() - existing.revokedAt.getTime() <= REUSE_GRACE_MS;
 
 			if (!lostResponse) {
-				await this.prisma.orm.public.RefreshToken.where({ userId: existing.userId })
+				await this.db.orm.public.RefreshToken.where({ userId: existing.userId })
 					.where((token) => token.revokedAt.isNull())
 					.updateAll({ revokedAt: new Date() });
 
@@ -95,7 +95,7 @@ export class TokenService {
 				message: 'Your session expired, please sign in again',
 			});
 
-		const membership = await this.prisma.orm.public.Membership.whereUnique({
+		const membership = await this.db.orm.public.Membership.whereUnique({
 			userId: existing.userId,
 			workspaceId: existing.workspaceId,
 		})
@@ -110,7 +110,7 @@ export class TokenService {
 
 		const claims: AccessClaims = { sub: existing.userId, wid: existing.workspaceId };
 
-		const tokens = await this.prisma.transaction(async (tx) => {
+		const tokens = await this.db.transaction(async (tx) => {
 			const created = await this.createRefresh({
 				userId: existing.userId,
 				workspaceId: existing.workspaceId,
@@ -134,7 +134,7 @@ export class TokenService {
 	}
 
 	async revoke(rawToken: string): Promise<void> {
-		await this.prisma.orm.public.RefreshToken.where({ tokenHash: hashToken(rawToken) })
+		await this.db.orm.public.RefreshToken.where({ tokenHash: hashToken(rawToken) })
 			.where((token) => token.revokedAt.isNull())
 			.updateAll({ revokedAt: new Date() });
 	}

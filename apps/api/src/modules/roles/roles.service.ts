@@ -2,8 +2,8 @@ import { Injectable } from '@nestjs/common';
 import type { CreateRoleInput, Role as WireRole, UpdateRoleInput } from '@lumo/shared';
 import { and, or } from '@prisma/orm-postgres/orm-client';
 import { decodePermissions } from '../../common/db/codec/index.js';
-import { PrismaService } from '../../common/db/prisma.service.js';
-import type { OrmSource } from '../../common/db/prisma.service.js';
+import { DbService } from '../../common/db/db.service.js';
+import type { OrmSource } from '../../common/db/db.service.js';
 import { AppException } from '../../common/errors/app.exception.js';
 import type { AuthActor } from '../../common/types/index.js';
 import { AuditService } from '../audit/audit.service.js';
@@ -45,13 +45,13 @@ const slugOf = (name: string): string => {
 @Injectable()
 export class RolesService {
 	constructor(
-		private readonly prisma: PrismaService,
+		private readonly db: DbService,
 		private readonly audit: AuditService,
 		private readonly guard: AssignmentGuard,
 	) {}
 
 	async list({ workspaceId }: { workspaceId: string }): Promise<WireRole[]> {
-		const rows = await roleView(this.prisma)
+		const rows = await roleView(this.db)
 			.where((role) => or(role.system.eq(true), role.workspaceId.eq(workspaceId)))
 			.orderBy((role) => role.key.asc())
 			.all();
@@ -65,7 +65,7 @@ export class RolesService {
 	}
 
 	async findById({ workspaceId, id }: { workspaceId: string; id: string }): Promise<WireRole> {
-		const row = await roleView(this.prisma)
+		const row = await roleView(this.db)
 			.where((role) =>
 				and(role.id.eq(id), or(role.system.eq(true), role.workspaceId.eq(workspaceId))),
 			)
@@ -81,7 +81,7 @@ export class RolesService {
 
 		const key = await this.freeKey({ workspaceId: actor.workspaceId, name: input.name });
 
-		const row = await this.prisma.transaction(async (tx) => {
+		const row = await this.db.transaction(async (tx) => {
 			const created = await tx.orm.public.Role.create({
 				key,
 				name: input.name,
@@ -129,7 +129,7 @@ export class RolesService {
 		});
 		this.guard.assertCanGrantPermissions({ actor, permissions: input.permissions });
 
-		const row = await this.prisma.transaction(async (tx) => {
+		const row = await this.db.transaction(async (tx) => {
 			await tx.orm.public.RolePermission.where({ roleId: existing.id }).deleteAndCount();
 
 			await tx.orm.public.Role.whereUnique({ id: existing.id }).update({
@@ -171,7 +171,7 @@ export class RolesService {
 			target: 'that role',
 		});
 
-		await this.prisma.transaction(async (tx) => {
+		await this.db.transaction(async (tx) => {
 			await tx.orm.public.Role.whereUnique({ id: existing.id }).delete();
 
 			await this.audit.record({
@@ -186,7 +186,7 @@ export class RolesService {
 	}
 
 	private async editable({ workspaceId, id }: { workspaceId: string; id: string }) {
-		const role = await this.prisma.orm.public.Role.where((row) =>
+		const role = await this.db.orm.public.Role.where((row) =>
 			and(row.id.eq(id), or(row.system.eq(true), row.workspaceId.eq(workspaceId))),
 		)
 			.select('id', 'key', 'name', 'description', 'system')
@@ -210,7 +210,7 @@ export class RolesService {
 		workspaceId: string;
 		name: string;
 	}): Promise<string> {
-		const taken = await this.prisma.orm.public.Role.where((role) =>
+		const taken = await this.db.orm.public.Role.where((role) =>
 			or(role.system.eq(true), role.workspaceId.eq(workspaceId)),
 		)
 			.select('key')

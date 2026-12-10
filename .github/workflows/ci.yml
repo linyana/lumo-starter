@@ -31,7 +31,9 @@ jobs:
 
       - run: pnpm --filter @lumo/shared build
 
+      # contract.emit is committed, so a contract edit that was not re-emitted fails here.
       - run: pnpm --filter @lumo/api db:contract
+      - run: git diff --exit-code -- apps/api/src/prisma
 
       - run: pnpm check
       - run: pnpm build

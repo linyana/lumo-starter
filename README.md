@@ -1,8 +1,10 @@
 # lumo-starter
 
 Full-stack starter: **React 19 + React Router 8 (data mode) + Vite 8 + Tailwind 4 + lumo-ui** on the
-front, **NestJS 12 + Prisma ORM 8 + PostgreSQL** on the back, wired together by a shared package that is
-the single source of truth for types, validation and permissions.
+front, **NestJS 12 + Prisma ORM 8 + PostgreSQL 18** on the back, wired together by a shared package
+that is the single source of truth for types, validation and permissions.
+
+Node 24.11 or newer — Prisma ORM 8's floor — and pnpm 12.
 
 ```
 apps/web        React SPA, static build, Vite proxies /api in dev
@@ -18,10 +20,10 @@ packages/shared zod schemas, permission tables, error codes — imported by both
 pnpm install
 cp .env.example .env          # two keys, both already correct for local dev
 
-pnpm db:up                    # Postgres 17 in Docker (waits for healthy)
+pnpm db:up                    # Postgres 18 in Docker (waits for healthy)
 pnpm db:contract              # contract.prisma → contract.json + contract.d.ts
 pnpm db:migrate               # apply migrations/app to the database
-pnpm db:seed                  # one workspace, three members
+pnpm db:seed                  # one workspace, two members
 
 pnpm dev                      # web :5173 (proxying /api) + api :3000
 ```

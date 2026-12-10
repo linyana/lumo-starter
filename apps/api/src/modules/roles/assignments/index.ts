@@ -1,5 +1,5 @@
 import { and, or } from '@prisma/orm-postgres/orm-client';
-import type { OrmSource, RawSource } from '../../../common/db/prisma.service.js';
+import type { OrmSource, RawSource } from '../../../common/db/db.service.js';
 import { AppException } from '../../../common/errors/app.exception.js';
 
 type AssignmentClient = OrmSource & RawSource;

@@ -11,22 +11,21 @@ import type { Contract } from '../../prisma/contract.js';
 import { DB_POOL, DB_TRANSACTION } from '../config/runtime/index.js';
 import { contract } from './contract.js';
 
-const logger = new Logger('PrismaService');
-
-export type Tx = PostgresTransactionContext<Contract>;
+const logger = new Logger('DbService');
 
 /**
  * The client, a transaction, and the slices of each a helper relies on. A helper takes the slice it
  * needs rather than `DbClient` so the same one accepts either.
  */
 export type DbClient = PostgresClient<Contract>;
+export type Tx = PostgresTransactionContext<Contract>;
 export type Db = PostgresQueryMembers<Contract>;
 export type OrmSource = Pick<Db, 'orm'>;
 export type RawSource = Pick<Db, 'raw' | 'sql' | 'query'>;
 export type Queryable = OrmSource & RawSource;
 
 @Injectable()
-export class PrismaService implements OnModuleInit, OnModuleDestroy {
+export class DbService implements OnModuleInit, OnModuleDestroy {
 	readonly client: DbClient;
 	readonly orm: Db['orm'];
 

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { AuditAction, AuditEvent, ListAuditQuery } from '@lumo/shared';
-import type { OrmSource } from '../../common/db/prisma.service.js';
-import { PrismaService } from '../../common/db/prisma.service.js';
+import type { OrmSource } from '../../common/db/db.service.js';
+import { DbService } from '../../common/db/db.service.js';
 import type { AuthActor } from '../../common/types/index.js';
 import { auditWireFields, toWireAuditEvent } from './mapper/index.js';
 
@@ -11,7 +11,7 @@ const DEFAULT_LIMIT = 50;
 
 @Injectable()
 export class AuditService {
-	constructor(private readonly prisma: PrismaService) {}
+	constructor(private readonly db: DbService) {}
 
 	async record({
 		actor,
@@ -30,7 +30,7 @@ export class AuditService {
 		after?: unknown;
 		client?: AuditWriter;
 	}): Promise<void> {
-		const writer: AuditWriter = client ?? this.prisma;
+		const writer: AuditWriter = client ?? this.db;
 
 		await writer.orm.public.AuditEvent.create({
 			workspaceId: actor.workspaceId,
@@ -55,7 +55,7 @@ export class AuditService {
 		if (query.action !== undefined) where.action = query.action;
 		if (query.targetId !== undefined) where.targetId = query.targetId;
 
-		const rows = await this.prisma.orm.public.AuditEvent.where(where)
+		const rows = await this.db.orm.public.AuditEvent.where(where)
 			.orderBy((event) => event.createdAt.desc())
 			.limit(query.limit ?? DEFAULT_LIMIT)
 			.select(...auditWireFields)
