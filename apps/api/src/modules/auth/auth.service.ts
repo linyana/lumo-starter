@@ -9,12 +9,13 @@ import type {
 } from '@lumo/shared';
 import argon2 from 'argon2';
 import { PrismaService } from '../../common/db/prisma.service.js';
+import { required } from '../../common/db/required/index.js';
 import { assertUserFieldFree } from '../../common/db/unique/index.js';
 import { AppException } from '../../common/errors/app.exception.js';
 import { AuthorizationService } from '../authorization/authorization.service.js';
 import { replaceAssignments, roleByKey } from '../roles/assignments/index.js';
 import { toWireMember } from '../members/mapper/index.js';
-import { workspaceWireSelect, toWireWorkspace } from '../workspaces/mapper/index.js';
+import { toWireWorkspace, workspaceWireFields } from '../workspaces/mapper/index.js';
 import { TokenService, type IssuedTokens } from './token.service.js';
 
 type AuthenticatedResult = AuthResult & { tokens: IssuedTokens };
@@ -34,21 +35,21 @@ export class AuthService {
 
 		const passwordHash = await argon2.hash(input.password);
 
-		const created = await this.prisma.$transaction(async (tx) => {
-			const user = await tx.user.create({
-				data: {
-					email: input.email,
-					username: input.username,
-					passwordHash,
-				},
+		const created = await this.prisma.transaction(async (tx) => {
+			const user = await tx.orm.public.User.create({
+				email: input.email,
+				username: input.username,
+				passwordHash,
 			});
 
-			const workspace = await tx.workspace.create({
-				data: { slug: input.workspaceSlug, name: input.workspaceSlug },
+			const workspace = await tx.orm.public.Workspace.create({
+				slug: input.workspaceSlug,
+				name: input.workspaceSlug,
 			});
 
-			const membership = await tx.membership.create({
-				data: { userId: user.id, workspaceId: workspace.id },
+			const membership = await tx.orm.public.Membership.create({
+				userId: user.id,
+				workspaceId: workspace.id,
 			});
 
 			const owner = await roleByKey({ client: tx, workspaceId: workspace.id, key: 'OWNER' });
@@ -66,7 +67,7 @@ export class AuthService {
 	}
 
 	async login(input: LoginInput): Promise<AuthenticatedResult> {
-		const row = await this.prisma.user.findUnique({ where: { email: input.email } });
+		const row = await this.prisma.orm.public.User.whereUnique({ email: input.email }).first();
 
 		if (!row)
 			throw new AppException({ code: 'UNAUTHORIZED', message: 'Incorrect email or password' });
@@ -75,11 +76,10 @@ export class AuthService {
 		if (!valid)
 			throw new AppException({ code: 'UNAUTHORIZED', message: 'Incorrect email or password' });
 
-		const membership = await this.prisma.membership.findFirst({
-			where: { userId: row.id },
-			orderBy: { createdAt: 'asc' },
-			select: { workspaceId: true },
-		});
+		const membership = await this.prisma.orm.public.Membership.where({ userId: row.id })
+			.orderBy((member) => member.createdAt.asc())
+			.select('workspaceId')
+			.first();
 
 		if (!membership)
 			throw new AppException({
@@ -104,10 +104,12 @@ export class AuthService {
 		userId: string;
 		workspaceId: string;
 	}): Promise<AuthenticatedResult> {
-		const membership = await this.prisma.membership.findUnique({
-			where: { userId_workspaceId: { userId, workspaceId } },
-			select: { id: true },
-		});
+		const membership = await this.prisma.orm.public.Membership.whereUnique({
+			userId,
+			workspaceId,
+		})
+			.select('id')
+			.first();
 
 		if (!membership) throw new AppException('NOT_FOUND');
 
@@ -133,15 +135,13 @@ export class AuthService {
 				message: 'You are not a member of that workspace',
 			});
 
-		const memberships = await this.prisma.membership.findMany({
-			where: { userId },
-			select: { workspace: { select: workspaceWireSelect } },
-			orderBy: { createdAt: 'asc' },
-		});
+		const memberships = await this.prisma.orm.public.Membership.where({ userId })
+			.include('workspace', (workspace) => workspace.select(...workspaceWireFields))
+			.orderBy((member) => member.createdAt.asc())
+			.all();
 
-		const workspace = memberships
-			.map((membership) => membership.workspace)
-			.find((candidate) => candidate.id === workspaceId);
+		const workspaces = memberships.map((member) => required(member.workspace));
+		const workspace = workspaces.find((candidate) => candidate.id === workspaceId);
 
 		if (!workspace) throw new AppException('NOT_FOUND');
 
@@ -149,7 +149,7 @@ export class AuthService {
 			user: toWireMember({ row: actor, roles: actor.roles }),
 			permissions: actor.permissions,
 			workspace: toWireWorkspace(workspace),
-			workspaces: memberships.map((membership) => toWireWorkspace(membership.workspace)),
+			workspaces: workspaces.map(toWireWorkspace),
 		};
 	}
 
@@ -162,29 +162,37 @@ export class AuthService {
 		workspaceId: string;
 		input: PatchProfileInput;
 	}): Promise<Session['user']> {
-		const row = await this.prisma.user.findUnique({ where: { id: userId } });
+		const row = await this.prisma.orm.public.User.whereUnique({ id: userId }).first();
 		if (!row) throw new AppException('NOT_FOUND');
 
-		if (input.email !== undefined && input.email !== row.email)
-			await assertUserFieldFree({ prisma: this.prisma, field: 'email', value: input.email });
+		const patch: { email?: string; username?: string } = {};
 
-		if (input.username !== undefined && input.username !== row.username)
-			await assertUserFieldFree({ prisma: this.prisma, field: 'username', value: input.username });
+		if (input.email !== undefined) {
+			if (input.email !== row.email)
+				await assertUserFieldFree({ prisma: this.prisma, field: 'email', value: input.email });
+			patch.email = input.email;
+		}
 
-		await this.prisma.user.update({
-			where: { id: userId },
-			data: { username: input.username, email: input.email },
-		});
+		if (input.username !== undefined) {
+			if (input.username !== row.username)
+				await assertUserFieldFree({
+					prisma: this.prisma,
+					field: 'username',
+					value: input.username,
+				});
+			patch.username = input.username;
+		}
+
+		if (Object.keys(patch).length > 0)
+			await this.prisma.orm.public.User.whereUnique({ id: userId }).update(patch);
 
 		const session = await this.session({ userId, workspaceId });
 		return session.user;
 	}
 
 	private async assertWorkspaceSlugFree(slug: string): Promise<void> {
-		const taken = await this.prisma.workspace.findUnique({
-			where: { slug },
-			select: { id: true },
-		});
+		const taken = await this.prisma.orm.public.Workspace.whereUnique({ slug }).select('id').first();
+
 		if (!taken) return;
 
 		const message = 'That workspace URL is taken';

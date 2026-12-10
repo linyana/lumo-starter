@@ -1,7 +1,8 @@
-import type { Prisma } from '../../../generated/prisma/client.js';
+import { and, or } from '@prisma/orm-postgres/orm-client';
+import type { OrmSource, RawSource } from '../../../common/db/prisma.service.js';
 import { AppException } from '../../../common/errors/app.exception.js';
 
-type AssignmentClient = Pick<Prisma.TransactionClient, 'role' | 'roleAssignment' | 'membership'>;
+type AssignmentClient = OrmSource & RawSource;
 
 export type ResolvedRole = {
 	id: string;
@@ -10,21 +11,26 @@ export type ResolvedRole = {
 	permissions: { permissionKey: string }[];
 };
 
+const visibleInWorkspace = ({ client, workspaceId }: { client: OrmSource; workspaceId: string }) =>
+	client.orm.public.Role.where((role) =>
+		or(role.system.eq(true), role.workspaceId.eq(workspaceId)),
+	);
+
 export const rolesByKey = async ({
 	client,
 	workspaceId,
 	keys,
 }: {
-	client: Pick<Prisma.TransactionClient, 'role'>;
+	client: OrmSource;
 	workspaceId: string;
 	keys: readonly string[];
 }): Promise<ResolvedRole[]> => {
 	const wanted = [...new Set(keys)];
 
-	const rows = await client.role.findMany({
-		where: { key: { in: wanted }, OR: [{ system: true }, { workspaceId }] },
-		select: { id: true, key: true, name: true, permissions: { select: { permissionKey: true } } },
-	});
+	const rows = await visibleInWorkspace({ client, workspaceId })
+		.where((role) => role.key.in(wanted))
+		.include('permissions', (permissions) => permissions.select('permissionKey'))
+		.all();
 
 	if (rows.length !== wanted.length)
 		throw new AppException({
@@ -40,7 +46,7 @@ export const roleByKey = async ({
 	workspaceId,
 	key,
 }: {
-	client: Pick<Prisma.TransactionClient, 'role'>;
+	client: OrmSource;
 	workspaceId: string;
 	key: string;
 }): Promise<ResolvedRole> => {
@@ -64,21 +70,17 @@ const assertAssignable = async ({
 	membershipId: string;
 	roleIds: readonly string[];
 }): Promise<void> => {
-	const membership = await client.membership.findUnique({
-		where: { id: membershipId },
-		select: { workspaceId: true },
-	});
+	const membership = await client.orm.public.Membership.whereUnique({ id: membershipId })
+		.select('workspaceId')
+		.first();
 
 	if (!membership) throw new AppException('NOT_FOUND');
 
-	const assignable = await client.role.count({
-		where: {
-			id: { in: [...roleIds] },
-			OR: [{ system: true }, { workspaceId: membership.workspaceId }],
-		},
-	});
+	const { total } = await visibleInWorkspace({ client, workspaceId: membership.workspaceId })
+		.where((role) => role.id.in([...roleIds]))
+		.aggregate((aggregate) => ({ total: aggregate.count() }));
 
-	if (assignable !== roleIds.length)
+	if (total !== roleIds.length)
 		throw new AppException({
 			code: 'VALIDATION_FAILED',
 			message: 'A role cannot be assigned outside the workspace that owns it',
@@ -98,23 +100,29 @@ export const replaceAssignments = async ({
 
 	if (wanted.length > 0) await assertAssignable({ client, membershipId, roleIds: wanted });
 
-	await client.roleAssignment.deleteMany({ where: { membershipId } });
+	await client.orm.public.RoleAssignment.where({ membershipId }).deleteAll();
 
 	if (wanted.length === 0) return;
 
-	await client.roleAssignment.createMany({
-		data: wanted.map((roleId) => ({ membershipId, roleId })),
-	});
+	await client.orm.public.RoleAssignment.createAndCount(
+		wanted.map((roleId) => ({ membershipId, roleId })),
+	);
 };
 
 export const lockWorkspace = async ({
 	client,
 	workspaceId,
 }: {
-	client: Pick<Prisma.TransactionClient, '$queryRaw'>;
+	client: RawSource;
 	workspaceId: string;
 }): Promise<void> => {
-	await client.$queryRaw`SELECT "id" FROM "workspaces" WHERE "id" = ${workspaceId}::uuid FOR UPDATE`;
+	const workspaces = client.sql.public.workspaces;
+	const lock = client.raw
+		.sql`SELECT "id" FROM "workspaces" WHERE "id" = ${workspaceId}::uuid FOR UPDATE`
+		.returnsRow({ id: workspaces.columns.id })
+		.build();
+
+	await client.query(lock);
 };
 
 export const ownersLeft = async ({
@@ -122,14 +130,21 @@ export const ownersLeft = async ({
 	workspaceId,
 	excludingMembershipId,
 }: {
-	client: Pick<Prisma.TransactionClient, 'membership'>;
+	client: OrmSource;
 	workspaceId: string;
 	excludingMembershipId?: string;
-}): Promise<number> =>
-	client.membership.count({
-		where: {
-			workspaceId,
-			id: excludingMembershipId ? { not: excludingMembershipId } : undefined,
-			assignments: { some: { role: { key: 'OWNER', system: true } } },
-		},
-	});
+}): Promise<number> => {
+	const held = client.orm.public.Membership.where({ workspaceId }).where((membership) =>
+		membership.assignments.some((assignment) =>
+			assignment.role.some((role) => and(role.key.eq('OWNER'), role.system.eq(true))),
+		),
+	);
+
+	const { total } = await (
+		excludingMembershipId === undefined
+			? held
+			: held.where((membership) => membership.id.neq(excludingMembershipId))
+	).aggregate((aggregate) => ({ total: aggregate.count() }));
+
+	return total;
+};

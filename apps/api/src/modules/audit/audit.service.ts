@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { AuditAction, AuditEvent, ListAuditQuery } from '@lumo/shared';
-import type { Prisma } from '../../generated/prisma/client.js';
+import type { OrmSource } from '../../common/db/prisma.service.js';
 import { PrismaService } from '../../common/db/prisma.service.js';
 import type { AuthActor } from '../../common/types/index.js';
-import { auditWireSelect, toWireAuditEvent } from './mapper/index.js';
+import { auditWireFields, toWireAuditEvent } from './mapper/index.js';
 
-type AuditWriter = Pick<Prisma.TransactionClient, 'auditEvent'>;
+type AuditWriter = OrmSource;
 
 const DEFAULT_LIMIT = 50;
 
@@ -32,17 +32,15 @@ export class AuditService {
 	}): Promise<void> {
 		const writer: AuditWriter = client ?? this.prisma;
 
-		await writer.auditEvent.create({
-			data: {
-				workspaceId: actor.workspaceId,
-				actorUserId: actor.id,
-				actorEmail: actor.email,
-				action,
-				targetType,
-				targetId,
-				before: before === undefined ? undefined : (before as Prisma.InputJsonValue),
-				after: after === undefined ? undefined : (after as Prisma.InputJsonValue),
-			},
+		await writer.orm.public.AuditEvent.create({
+			workspaceId: actor.workspaceId,
+			actorUserId: actor.id,
+			actorEmail: actor.email,
+			action,
+			targetType,
+			targetId,
+			before: before === undefined ? undefined : (before as never),
+			after: after === undefined ? undefined : (after as never),
 		});
 	}
 
@@ -53,12 +51,15 @@ export class AuditService {
 		workspaceId: string;
 		query: ListAuditQuery;
 	}): Promise<AuditEvent[]> {
-		const rows = await this.prisma.auditEvent.findMany({
-			where: { workspaceId, action: query.action, targetId: query.targetId },
-			orderBy: { createdAt: 'desc' },
-			take: query.limit ?? DEFAULT_LIMIT,
-			select: auditWireSelect,
-		});
+		const where: { workspaceId: string; action?: string; targetId?: string } = { workspaceId };
+		if (query.action !== undefined) where.action = query.action;
+		if (query.targetId !== undefined) where.targetId = query.targetId;
+
+		const rows = await this.prisma.orm.public.AuditEvent.where(where)
+			.orderBy((event) => event.createdAt.desc())
+			.limit(query.limit ?? DEFAULT_LIMIT)
+			.select(...auditWireFields)
+			.all();
 
 		return rows.map(toWireAuditEvent);
 	}

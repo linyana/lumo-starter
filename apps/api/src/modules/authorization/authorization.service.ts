@@ -1,30 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import type { AccessGrant, RoleRef } from '@lumo/shared';
-import type { Prisma } from '../../generated/prisma/client.js';
 import { decodePermissions } from '../../common/db/codec/index.js';
+import type { OrmSource } from '../../common/db/prisma.service.js';
 import { PrismaService } from '../../common/db/prisma.service.js';
+import { required } from '../../common/db/required/index.js';
 import type { AuthActor } from '../../common/types/index.js';
 import { toRoleRef } from '../roles/mapper/index.js';
 
-const roleWithPermissions = {
-	id: true,
-	key: true,
-	name: true,
-	permissions: { select: { permissionKey: true } },
-} as const satisfies Prisma.RoleSelect;
-
-const actorSelect = {
-	id: true,
-	user: { select: { id: true, email: true, username: true, createdAt: true } },
-	assignments: { select: { role: { select: roleWithPermissions } } },
-} as const satisfies Prisma.MembershipSelect;
-
-type AssignedRole = Pick<
-	Prisma.RoleGetPayload<{ select: typeof roleWithPermissions }>,
-	'permissions'
-> & {
+type AssignedRole = {
 	key: string;
 	name: string;
+	permissions: { permissionKey: string }[];
 };
 
 const grantFrom = (roles: readonly AssignedRole[]): AccessGrant => ({
@@ -33,6 +19,18 @@ const grantFrom = (roles: readonly AssignedRole[]): AccessGrant => ({
 		roles.flatMap((role) => role.permissions.map((row) => row.permissionKey)),
 	),
 });
+
+const rolesOf = async ({ client, membershipId }: { client: OrmSource; membershipId: string }) => {
+	const assignments = await client.orm.public.RoleAssignment.where({ membershipId })
+		.include('role', (role) =>
+			role
+				.select('key', 'name')
+				.include('permissions', (permissions) => permissions.select('permissionKey')),
+		)
+		.all();
+
+	return assignments.map((assignment) => required(assignment.role));
+};
 
 @Injectable()
 export class AuthorizationService {
@@ -45,16 +43,23 @@ export class AuthorizationService {
 		userId: string;
 		workspaceId: string;
 	}): Promise<AuthActor | null> {
-		const membership = await this.prisma.membership.findUnique({
-			where: { userId_workspaceId: { userId, workspaceId } },
-			select: actorSelect,
-		});
+		const membership = await this.prisma.orm.public.Membership.whereUnique({ userId, workspaceId })
+			.include('user', (user) => user.select('id', 'email', 'username', 'createdAt'))
+			.include('assignments', (assignments) =>
+				assignments.include('role', (role) =>
+					role
+						.select('key', 'name')
+						.include('permissions', (permissions) => permissions.select('permissionKey')),
+				),
+			)
+			.first();
+
 		if (!membership) return null;
 
-		const grant = grantFrom(membership.assignments.map((assignment) => assignment.role));
+		const grant = grantFrom(membership.assignments.map((assignment) => required(assignment.role)));
 
 		return {
-			...membership.user,
+			...required(membership.user),
 			workspaceId,
 			membershipId: membership.id,
 			roles: [...grant.roles],
@@ -63,12 +68,7 @@ export class AuthorizationService {
 	}
 
 	async grantOf({ membershipId }: { membershipId: string }): Promise<AccessGrant> {
-		const assignments = await this.prisma.roleAssignment.findMany({
-			where: { membershipId },
-			select: { role: { select: roleWithPermissions } },
-		});
-
-		return grantFrom(assignments.map((assignment) => assignment.role));
+		return grantFrom(await rolesOf({ client: this.prisma, membershipId }));
 	}
 
 	async roleRefsOf({ membershipId }: { membershipId: string }): Promise<RoleRef[]> {

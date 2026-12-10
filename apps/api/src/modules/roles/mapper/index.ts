@@ -1,32 +1,28 @@
 import type { Permission, Role as WireRole, RoleRef } from '@lumo/shared';
-import type { Prisma, Role as RoleRow } from '../../../generated/prisma/client.js';
 import { decodePermissions } from '../../../common/db/codec/index.js';
 
-export const roleRefSelect = {
-	key: true,
-	name: true,
-} as const satisfies Prisma.RoleSelect;
+export const roleRefFields = ['key', 'name'] as const;
 
-export type RoleRefRow = Pick<RoleRow, 'key' | 'name'>;
+export type RoleRefRow = { key: string; name: string };
 
 export const toRoleRef = (row: RoleRefRow): RoleRef => ({ key: row.key, name: row.name });
 
-export const roleWireSelect = {
-	id: true,
-	key: true,
-	name: true,
-	description: true,
-	system: true,
-	permissions: { select: { permissionKey: true } },
-} as const satisfies Prisma.RoleSelect;
+export const roleWireFields = ['id', 'key', 'name', 'description', 'system'] as const;
 
-export type RoleWireRow = Pick<RoleRow, 'id' | 'key' | 'name' | 'description' | 'system'> & {
+export const permissionFields = ['permissionKey'] as const;
+
+export type RoleWireRow = {
+	id: string;
+	key: string;
+	name: string;
+	description: string | null;
+	system: boolean;
 	permissions: { permissionKey: string }[];
 };
 
 export const toWireRole = (row: RoleWireRow): WireRole => {
 	const permissions: Permission[] = decodePermissions(
-		row.permissions.map((row) => row.permissionKey),
+		row.permissions.map((entry) => entry.permissionKey),
 	);
 
 	return {

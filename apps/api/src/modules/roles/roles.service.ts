@@ -1,35 +1,28 @@
 import { Injectable } from '@nestjs/common';
 import type { CreateRoleInput, Role as WireRole, UpdateRoleInput } from '@lumo/shared';
-import type { Prisma } from '../../generated/prisma/client.js';
+import { and, or } from '@prisma/orm-postgres/orm-client';
 import { decodePermissions } from '../../common/db/codec/index.js';
 import { PrismaService } from '../../common/db/prisma.service.js';
+import type { OrmSource } from '../../common/db/prisma.service.js';
 import { AppException } from '../../common/errors/app.exception.js';
 import type { AuthActor } from '../../common/types/index.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AssignmentGuard } from './assignments/guard.js';
-import { roleWireSelect, toWireRole } from './mapper/index.js';
+import { permissionFields, roleWireFields, toWireRole } from './mapper/index.js';
 
-const visibleIn = (workspaceId: string): Prisma.RoleWhereInput => ({
-	OR: [{ system: true }, { workspaceId }],
-});
-
-const ownedHere = ({
-	id,
-	workspaceId,
-}: {
-	id: string;
-	workspaceId: string;
-}): Prisma.RoleWhereInput => ({
-	id,
-	OR: [{ system: true }, { workspaceId }],
-});
-
-const snapshot = (role: {
+type RoleSnapshotRow = {
 	key: string;
 	name: string;
 	description: string | null;
 	permissions: { permissionKey: string }[];
-}): Record<string, unknown> => ({
+};
+
+const roleView = (client: OrmSource) =>
+	client.orm.public.Role.select(...roleWireFields).include('permissions', (permissions) =>
+		permissions.select(...permissionFields),
+	);
+
+const snapshot = (role: RoleSnapshotRow): Record<string, unknown> => ({
 	key: role.key,
 	name: role.name,
 	description: role.description ?? '',
@@ -58,20 +51,25 @@ export class RolesService {
 	) {}
 
 	async list({ workspaceId }: { workspaceId: string }): Promise<WireRole[]> {
-		const rows = await this.prisma.role.findMany({
-			where: visibleIn(workspaceId),
-			orderBy: [{ system: 'desc' }, { key: 'asc' }],
-			select: roleWireSelect,
-		});
+		const rows = await roleView(this.prisma)
+			.where((role) => or(role.system.eq(true), role.workspaceId.eq(workspaceId)))
+			.orderBy((role) => role.key.asc())
+			.all();
 
-		return rows.map(toWireRole);
+		return rows
+			.sort(
+				(left, right) =>
+					Number(right.system) - Number(left.system) || left.key.localeCompare(right.key),
+			)
+			.map(toWireRole);
 	}
 
 	async findById({ workspaceId, id }: { workspaceId: string; id: string }): Promise<WireRole> {
-		const row = await this.prisma.role.findFirst({
-			where: ownedHere({ id, workspaceId }),
-			select: roleWireSelect,
-		});
+		const row = await roleView(this.prisma)
+			.where((role) =>
+				and(role.id.eq(id), or(role.system.eq(true), role.workspaceId.eq(workspaceId))),
+			)
+			.first();
 
 		if (!row) throw new AppException('NOT_FOUND');
 
@@ -83,31 +81,32 @@ export class RolesService {
 
 		const key = await this.freeKey({ workspaceId: actor.workspaceId, name: input.name });
 
-		const row = await this.prisma.$transaction(async (tx) => {
-			const created = await tx.role.create({
-				data: {
-					key,
-					name: input.name,
-					description: nullable(input.description),
-					system: false,
-					workspaceId: actor.workspaceId,
-					permissions: {
-						createMany: { data: input.permissions.map((permissionKey) => ({ permissionKey })) },
-					},
-				},
-				select: roleWireSelect,
+		const row = await this.prisma.transaction(async (tx) => {
+			const created = await tx.orm.public.Role.create({
+				key,
+				name: input.name,
+				description: nullable(input.description),
+				system: false,
+				workspaceId: actor.workspaceId,
 			});
+
+			if (input.permissions.length > 0)
+				await tx.orm.public.RolePermission.createAndCount(
+					input.permissions.map((permissionKey) => ({ roleId: created.id, permissionKey })),
+				);
+
+			const written = await roleView(tx).whereUnique({ id: created.id }).firstOrThrow();
 
 			await this.audit.record({
 				client: tx,
 				actor,
 				action: 'role.created',
 				targetType: 'role',
-				targetId: created.id,
-				after: snapshot(created),
+				targetId: written.id,
+				after: snapshot(written),
 			});
 
-			return created;
+			return written;
 		});
 
 		return toWireRole(row);
@@ -130,32 +129,35 @@ export class RolesService {
 		});
 		this.guard.assertCanGrantPermissions({ actor, permissions: input.permissions });
 
-		const row = await this.prisma.$transaction(async (tx) => {
-			await tx.rolePermission.deleteMany({ where: { roleId: existing.id } });
+		const row = await this.prisma.transaction(async (tx) => {
+			await tx.orm.public.RolePermission.where({ roleId: existing.id }).deleteAndCount();
 
-			const updated = await tx.role.update({
-				where: { id: existing.id },
-				data: {
-					name: input.name,
-					description: nullable(input.description),
-					permissions: {
-						createMany: { data: input.permissions.map((permissionKey) => ({ permissionKey })) },
-					},
-				},
-				select: roleWireSelect,
+			await tx.orm.public.Role.whereUnique({ id: existing.id }).update({
+				name: input.name,
+				description: nullable(input.description),
 			});
+
+			if (input.permissions.length > 0)
+				await tx.orm.public.RolePermission.createAndCount(
+					input.permissions.map((permissionKey) => ({
+						roleId: existing.id,
+						permissionKey,
+					})),
+				);
+
+			const written = await roleView(tx).whereUnique({ id: existing.id }).firstOrThrow();
 
 			await this.audit.record({
 				client: tx,
 				actor,
 				action: 'role.updated',
 				targetType: 'role',
-				targetId: updated.id,
+				targetId: written.id,
 				before: snapshot(existing),
-				after: snapshot(updated),
+				after: snapshot(written),
 			});
 
-			return updated;
+			return written;
 		});
 
 		return toWireRole(row);
@@ -169,8 +171,8 @@ export class RolesService {
 			target: 'that role',
 		});
 
-		await this.prisma.$transaction(async (tx) => {
-			await tx.role.delete({ where: { id: existing.id } });
+		await this.prisma.transaction(async (tx) => {
+			await tx.orm.public.Role.whereUnique({ id: existing.id }).delete();
 
 			await this.audit.record({
 				client: tx,
@@ -184,17 +186,12 @@ export class RolesService {
 	}
 
 	private async editable({ workspaceId, id }: { workspaceId: string; id: string }) {
-		const role = await this.prisma.role.findFirst({
-			where: ownedHere({ id, workspaceId }),
-			select: {
-				id: true,
-				key: true,
-				name: true,
-				description: true,
-				system: true,
-				permissions: { select: { permissionKey: true } },
-			},
-		});
+		const role = await this.prisma.orm.public.Role.where((row) =>
+			and(row.id.eq(id), or(row.system.eq(true), row.workspaceId.eq(workspaceId))),
+		)
+			.select('id', 'key', 'name', 'description', 'system')
+			.include('permissions', (permissions) => permissions.select(...permissionFields))
+			.first();
 
 		if (!role) throw new AppException('NOT_FOUND');
 		if (role.system)
@@ -213,12 +210,13 @@ export class RolesService {
 		workspaceId: string;
 		name: string;
 	}): Promise<string> {
-		const taken = await this.prisma.role.findMany({
-			where: visibleIn(workspaceId),
-			select: { key: true },
-		});
+		const taken = await this.prisma.orm.public.Role.where((role) =>
+			or(role.system.eq(true), role.workspaceId.eq(workspaceId)),
+		)
+			.select('key')
+			.all();
 
-		const keys = new Set(taken.map((role) => role.key));
+		const keys = new Set<string>(taken.map((role) => role.key));
 		const base = slugOf(name);
 
 		for (let suffix = 1; suffix < 100; suffix += 1) {

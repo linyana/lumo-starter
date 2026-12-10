@@ -12,9 +12,6 @@ out/
 .env.*
 !.env.example
 
-apps/api/src/generated/
-apps/api/prisma/migrations/dev.db*
-
 coverage/
 playwright-report/
 test-results/
@@ -30,4 +27,6 @@ Thumbs.db
 
 .claude/
 .agents/skills/
+.cursor/skills/
+.devin/skills/
 skills-lock.json

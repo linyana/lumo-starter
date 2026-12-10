@@ -1,0 +1,2073 @@
+{
+	"formatVersion": 1,
+	"targetFamily": "sql",
+	"target": "postgres",
+	"profileHash": "acce1918cc027c4643d54a338c3244818bcb05a68c5bf3bee655dc1ed12e8310",
+	"roots": {
+		"audit_events": {
+			"model": "AuditEvent",
+			"namespace": "public"
+		},
+		"memberships": {
+			"model": "Membership",
+			"namespace": "public"
+		},
+		"permissions": {
+			"model": "Permission",
+			"namespace": "public"
+		},
+		"refresh_tokens": {
+			"model": "RefreshToken",
+			"namespace": "public"
+		},
+		"role_assignments": {
+			"model": "RoleAssignment",
+			"namespace": "public"
+		},
+		"role_permissions": {
+			"model": "RolePermission",
+			"namespace": "public"
+		},
+		"roles": {
+			"model": "Role",
+			"namespace": "public"
+		},
+		"settings": {
+			"model": "Setting",
+			"namespace": "public"
+		},
+		"users": {
+			"model": "User",
+			"namespace": "public"
+		},
+		"workspaces": {
+			"model": "Workspace",
+			"namespace": "public"
+		}
+	},
+	"domain": {
+		"namespaces": {
+			"public": {
+				"models": {
+					"AuditEvent": {
+						"fields": {
+							"action": {
+								"nullable": false,
+								"type": {
+									"codecId": "sql/varchar@1",
+									"kind": "scalar",
+									"typeParams": {
+										"length": 48
+									}
+								}
+							},
+							"actorEmail": {
+								"nullable": true,
+								"type": {
+									"codecId": "sql/varchar@1",
+									"kind": "scalar",
+									"typeParams": {
+										"length": 254
+									}
+								}
+							},
+							"actorUserId": {
+								"nullable": true,
+								"type": {
+									"codecId": "pg/uuid@1",
+									"kind": "scalar"
+								}
+							},
+							"after": {
+								"nullable": true,
+								"type": {
+									"codecId": "pg/jsonb@1",
+									"kind": "scalar"
+								}
+							},
+							"before": {
+								"nullable": true,
+								"type": {
+									"codecId": "pg/jsonb@1",
+									"kind": "scalar"
+								}
+							},
+							"createdAt": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/timestamptz-date@1",
+									"kind": "scalar",
+									"typeParams": {
+										"precision": 3
+									}
+								}
+							},
+							"id": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/uuid@1",
+									"kind": "scalar"
+								}
+							},
+							"targetId": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/uuid@1",
+									"kind": "scalar"
+								}
+							},
+							"targetType": {
+								"nullable": false,
+								"type": {
+									"codecId": "sql/varchar@1",
+									"kind": "scalar",
+									"typeParams": {
+										"length": 32
+									}
+								}
+							},
+							"workspaceId": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/uuid@1",
+									"kind": "scalar"
+								}
+							}
+						},
+						"relations": {},
+						"storage": {
+							"fields": {
+								"action": {
+									"column": "action"
+								},
+								"actorEmail": {
+									"column": "actorEmail"
+								},
+								"actorUserId": {
+									"column": "actorUserId"
+								},
+								"after": {
+									"column": "after"
+								},
+								"before": {
+									"column": "before"
+								},
+								"createdAt": {
+									"column": "createdAt"
+								},
+								"id": {
+									"column": "id"
+								},
+								"targetId": {
+									"column": "targetId"
+								},
+								"targetType": {
+									"column": "targetType"
+								},
+								"workspaceId": {
+									"column": "workspaceId"
+								}
+							},
+							"namespaceId": "public",
+							"table": "audit_events"
+						}
+					},
+					"Membership": {
+						"fields": {
+							"createdAt": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/timestamptz-date@1",
+									"kind": "scalar",
+									"typeParams": {
+										"precision": 3
+									}
+								}
+							},
+							"id": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/uuid@1",
+									"kind": "scalar"
+								}
+							},
+							"updatedAt": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/timestamptz-date@1",
+									"kind": "scalar",
+									"typeParams": {
+										"precision": 3
+									}
+								}
+							},
+							"userId": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/uuid@1",
+									"kind": "scalar"
+								}
+							},
+							"workspaceId": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/uuid@1",
+									"kind": "scalar"
+								}
+							}
+						},
+						"relations": {
+							"assignments": {
+								"cardinality": "1:N",
+								"on": {
+									"localFields": ["id"],
+									"targetFields": ["membershipId"]
+								},
+								"to": {
+									"model": "RoleAssignment",
+									"namespace": "public"
+								}
+							},
+							"user": {
+								"cardinality": "N:1",
+								"nullable": false,
+								"on": {
+									"localFields": ["userId"],
+									"targetFields": ["id"]
+								},
+								"to": {
+									"model": "User",
+									"namespace": "public"
+								}
+							},
+							"workspace": {
+								"cardinality": "N:1",
+								"nullable": false,
+								"on": {
+									"localFields": ["workspaceId"],
+									"targetFields": ["id"]
+								},
+								"to": {
+									"model": "Workspace",
+									"namespace": "public"
+								}
+							}
+						},
+						"storage": {
+							"fields": {
+								"createdAt": {
+									"column": "createdAt"
+								},
+								"id": {
+									"column": "id"
+								},
+								"updatedAt": {
+									"column": "updatedAt"
+								},
+								"userId": {
+									"column": "userId"
+								},
+								"workspaceId": {
+									"column": "workspaceId"
+								}
+							},
+							"namespaceId": "public",
+							"table": "memberships"
+						}
+					},
+					"Permission": {
+						"fields": {
+							"description": {
+								"nullable": false,
+								"type": {
+									"codecId": "sql/varchar@1",
+									"kind": "scalar",
+									"typeParams": {
+										"length": 160
+									}
+								}
+							},
+							"key": {
+								"nullable": false,
+								"type": {
+									"codecId": "sql/varchar@1",
+									"kind": "scalar",
+									"typeParams": {
+										"length": 64
+									}
+								}
+							}
+						},
+						"relations": {
+							"roles": {
+								"cardinality": "1:N",
+								"on": {
+									"localFields": ["key"],
+									"targetFields": ["permissionKey"]
+								},
+								"to": {
+									"model": "RolePermission",
+									"namespace": "public"
+								}
+							}
+						},
+						"storage": {
+							"fields": {
+								"description": {
+									"column": "description"
+								},
+								"key": {
+									"column": "key"
+								}
+							},
+							"namespaceId": "public",
+							"table": "permissions"
+						}
+					},
+					"RefreshToken": {
+						"fields": {
+							"createdAt": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/timestamptz-date@1",
+									"kind": "scalar",
+									"typeParams": {
+										"precision": 3
+									}
+								}
+							},
+							"expiresAt": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/timestamptz-date@1",
+									"kind": "scalar",
+									"typeParams": {
+										"precision": 3
+									}
+								}
+							},
+							"id": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/uuid@1",
+									"kind": "scalar"
+								}
+							},
+							"replacedBy": {
+								"nullable": true,
+								"type": {
+									"codecId": "pg/uuid@1",
+									"kind": "scalar"
+								}
+							},
+							"revokedAt": {
+								"nullable": true,
+								"type": {
+									"codecId": "pg/timestamptz-date@1",
+									"kind": "scalar",
+									"typeParams": {
+										"precision": 3
+									}
+								}
+							},
+							"tokenHash": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"userId": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/uuid@1",
+									"kind": "scalar"
+								}
+							},
+							"workspaceId": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/uuid@1",
+									"kind": "scalar"
+								}
+							}
+						},
+						"relations": {
+							"user": {
+								"cardinality": "N:1",
+								"nullable": false,
+								"on": {
+									"localFields": ["userId"],
+									"targetFields": ["id"]
+								},
+								"to": {
+									"model": "User",
+									"namespace": "public"
+								}
+							},
+							"workspace": {
+								"cardinality": "N:1",
+								"nullable": false,
+								"on": {
+									"localFields": ["workspaceId"],
+									"targetFields": ["id"]
+								},
+								"to": {
+									"model": "Workspace",
+									"namespace": "public"
+								}
+							}
+						},
+						"storage": {
+							"fields": {
+								"createdAt": {
+									"column": "createdAt"
+								},
+								"expiresAt": {
+									"column": "expiresAt"
+								},
+								"id": {
+									"column": "id"
+								},
+								"replacedBy": {
+									"column": "replacedBy"
+								},
+								"revokedAt": {
+									"column": "revokedAt"
+								},
+								"tokenHash": {
+									"column": "tokenHash"
+								},
+								"userId": {
+									"column": "userId"
+								},
+								"workspaceId": {
+									"column": "workspaceId"
+								}
+							},
+							"namespaceId": "public",
+							"table": "refresh_tokens"
+						}
+					},
+					"Role": {
+						"fields": {
+							"createdAt": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/timestamptz-date@1",
+									"kind": "scalar",
+									"typeParams": {
+										"precision": 3
+									}
+								}
+							},
+							"description": {
+								"nullable": true,
+								"type": {
+									"codecId": "sql/varchar@1",
+									"kind": "scalar",
+									"typeParams": {
+										"length": 255
+									}
+								}
+							},
+							"id": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/uuid@1",
+									"kind": "scalar"
+								}
+							},
+							"key": {
+								"nullable": false,
+								"type": {
+									"codecId": "sql/varchar@1",
+									"kind": "scalar",
+									"typeParams": {
+										"length": 32
+									}
+								}
+							},
+							"name": {
+								"nullable": false,
+								"type": {
+									"codecId": "sql/varchar@1",
+									"kind": "scalar",
+									"typeParams": {
+										"length": 80
+									}
+								}
+							},
+							"system": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/bool@1",
+									"kind": "scalar"
+								}
+							},
+							"updatedAt": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/timestamptz-date@1",
+									"kind": "scalar",
+									"typeParams": {
+										"precision": 3
+									}
+								}
+							},
+							"workspaceId": {
+								"nullable": true,
+								"type": {
+									"codecId": "pg/uuid@1",
+									"kind": "scalar"
+								}
+							}
+						},
+						"relations": {
+							"assignments": {
+								"cardinality": "1:N",
+								"on": {
+									"localFields": ["id"],
+									"targetFields": ["roleId"]
+								},
+								"to": {
+									"model": "RoleAssignment",
+									"namespace": "public"
+								}
+							},
+							"permissions": {
+								"cardinality": "1:N",
+								"on": {
+									"localFields": ["id"],
+									"targetFields": ["roleId"]
+								},
+								"to": {
+									"model": "RolePermission",
+									"namespace": "public"
+								}
+							},
+							"workspace": {
+								"cardinality": "N:1",
+								"nullable": true,
+								"on": {
+									"localFields": ["workspaceId"],
+									"targetFields": ["id"]
+								},
+								"to": {
+									"model": "Workspace",
+									"namespace": "public"
+								}
+							}
+						},
+						"storage": {
+							"fields": {
+								"createdAt": {
+									"column": "createdAt"
+								},
+								"description": {
+									"column": "description"
+								},
+								"id": {
+									"column": "id"
+								},
+								"key": {
+									"column": "key"
+								},
+								"name": {
+									"column": "name"
+								},
+								"system": {
+									"column": "system"
+								},
+								"updatedAt": {
+									"column": "updatedAt"
+								},
+								"workspaceId": {
+									"column": "workspaceId"
+								}
+							},
+							"namespaceId": "public",
+							"table": "roles"
+						}
+					},
+					"RoleAssignment": {
+						"fields": {
+							"createdAt": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/timestamptz-date@1",
+									"kind": "scalar",
+									"typeParams": {
+										"precision": 3
+									}
+								}
+							},
+							"membershipId": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/uuid@1",
+									"kind": "scalar"
+								}
+							},
+							"roleId": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/uuid@1",
+									"kind": "scalar"
+								}
+							}
+						},
+						"relations": {
+							"membership": {
+								"cardinality": "N:1",
+								"nullable": false,
+								"on": {
+									"localFields": ["membershipId"],
+									"targetFields": ["id"]
+								},
+								"to": {
+									"model": "Membership",
+									"namespace": "public"
+								}
+							},
+							"role": {
+								"cardinality": "N:1",
+								"nullable": false,
+								"on": {
+									"localFields": ["roleId"],
+									"targetFields": ["id"]
+								},
+								"to": {
+									"model": "Role",
+									"namespace": "public"
+								}
+							}
+						},
+						"storage": {
+							"fields": {
+								"createdAt": {
+									"column": "createdAt"
+								},
+								"membershipId": {
+									"column": "membershipId"
+								},
+								"roleId": {
+									"column": "roleId"
+								}
+							},
+							"namespaceId": "public",
+							"table": "role_assignments"
+						}
+					},
+					"RolePermission": {
+						"fields": {
+							"permissionKey": {
+								"nullable": false,
+								"type": {
+									"codecId": "sql/varchar@1",
+									"kind": "scalar",
+									"typeParams": {
+										"length": 64
+									}
+								}
+							},
+							"roleId": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/uuid@1",
+									"kind": "scalar"
+								}
+							}
+						},
+						"relations": {
+							"permission": {
+								"cardinality": "N:1",
+								"nullable": false,
+								"on": {
+									"localFields": ["permissionKey"],
+									"targetFields": ["key"]
+								},
+								"to": {
+									"model": "Permission",
+									"namespace": "public"
+								}
+							},
+							"role": {
+								"cardinality": "N:1",
+								"nullable": false,
+								"on": {
+									"localFields": ["roleId"],
+									"targetFields": ["id"]
+								},
+								"to": {
+									"model": "Role",
+									"namespace": "public"
+								}
+							}
+						},
+						"storage": {
+							"fields": {
+								"permissionKey": {
+									"column": "permissionKey"
+								},
+								"roleId": {
+									"column": "roleId"
+								}
+							},
+							"namespaceId": "public",
+							"table": "role_permissions"
+						}
+					},
+					"Setting": {
+						"fields": {
+							"content": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/jsonb@1",
+									"kind": "scalar"
+								}
+							},
+							"createdAt": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/timestamptz-date@1",
+									"kind": "scalar",
+									"typeParams": {
+										"precision": 3
+									}
+								}
+							},
+							"id": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/uuid@1",
+									"kind": "scalar"
+								}
+							},
+							"ownerId": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/uuid@1",
+									"kind": "scalar"
+								}
+							},
+							"type": {
+								"nullable": false,
+								"type": {
+									"codecId": "sql/varchar@1",
+									"kind": "scalar",
+									"typeParams": {
+										"length": 32
+									}
+								}
+							},
+							"updatedAt": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/timestamptz-date@1",
+									"kind": "scalar",
+									"typeParams": {
+										"precision": 3
+									}
+								}
+							}
+						},
+						"relations": {
+							"owner": {
+								"cardinality": "N:1",
+								"nullable": false,
+								"on": {
+									"localFields": ["ownerId"],
+									"targetFields": ["id"]
+								},
+								"to": {
+									"model": "User",
+									"namespace": "public"
+								}
+							}
+						},
+						"storage": {
+							"fields": {
+								"content": {
+									"column": "content"
+								},
+								"createdAt": {
+									"column": "createdAt"
+								},
+								"id": {
+									"column": "id"
+								},
+								"ownerId": {
+									"column": "ownerId"
+								},
+								"type": {
+									"column": "type"
+								},
+								"updatedAt": {
+									"column": "updatedAt"
+								}
+							},
+							"namespaceId": "public",
+							"table": "settings"
+						}
+					},
+					"User": {
+						"fields": {
+							"createdAt": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/timestamptz-date@1",
+									"kind": "scalar",
+									"typeParams": {
+										"precision": 3
+									}
+								}
+							},
+							"email": {
+								"nullable": false,
+								"type": {
+									"codecId": "sql/varchar@1",
+									"kind": "scalar",
+									"typeParams": {
+										"length": 254
+									}
+								}
+							},
+							"id": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/uuid@1",
+									"kind": "scalar"
+								}
+							},
+							"passwordHash": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/text@1",
+									"kind": "scalar"
+								}
+							},
+							"updatedAt": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/timestamptz-date@1",
+									"kind": "scalar",
+									"typeParams": {
+										"precision": 3
+									}
+								}
+							},
+							"username": {
+								"nullable": false,
+								"type": {
+									"codecId": "sql/varchar@1",
+									"kind": "scalar",
+									"typeParams": {
+										"length": 32
+									}
+								}
+							}
+						},
+						"relations": {
+							"memberships": {
+								"cardinality": "1:N",
+								"on": {
+									"localFields": ["id"],
+									"targetFields": ["userId"]
+								},
+								"to": {
+									"model": "Membership",
+									"namespace": "public"
+								}
+							},
+							"refreshTokens": {
+								"cardinality": "1:N",
+								"on": {
+									"localFields": ["id"],
+									"targetFields": ["userId"]
+								},
+								"to": {
+									"model": "RefreshToken",
+									"namespace": "public"
+								}
+							},
+							"settings": {
+								"cardinality": "1:N",
+								"on": {
+									"localFields": ["id"],
+									"targetFields": ["ownerId"]
+								},
+								"to": {
+									"model": "Setting",
+									"namespace": "public"
+								}
+							}
+						},
+						"storage": {
+							"fields": {
+								"createdAt": {
+									"column": "createdAt"
+								},
+								"email": {
+									"column": "email"
+								},
+								"id": {
+									"column": "id"
+								},
+								"passwordHash": {
+									"column": "passwordHash"
+								},
+								"updatedAt": {
+									"column": "updatedAt"
+								},
+								"username": {
+									"column": "username"
+								}
+							},
+							"namespaceId": "public",
+							"table": "users"
+						}
+					},
+					"Workspace": {
+						"fields": {
+							"createdAt": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/timestamptz-date@1",
+									"kind": "scalar",
+									"typeParams": {
+										"precision": 3
+									}
+								}
+							},
+							"id": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/uuid@1",
+									"kind": "scalar"
+								}
+							},
+							"name": {
+								"nullable": false,
+								"type": {
+									"codecId": "sql/varchar@1",
+									"kind": "scalar",
+									"typeParams": {
+										"length": 80
+									}
+								}
+							},
+							"slug": {
+								"nullable": false,
+								"type": {
+									"codecId": "sql/varchar@1",
+									"kind": "scalar",
+									"typeParams": {
+										"length": 32
+									}
+								}
+							},
+							"updatedAt": {
+								"nullable": false,
+								"type": {
+									"codecId": "pg/timestamptz-date@1",
+									"kind": "scalar",
+									"typeParams": {
+										"precision": 3
+									}
+								}
+							}
+						},
+						"relations": {
+							"memberships": {
+								"cardinality": "1:N",
+								"on": {
+									"localFields": ["id"],
+									"targetFields": ["workspaceId"]
+								},
+								"to": {
+									"model": "Membership",
+									"namespace": "public"
+								}
+							},
+							"refreshTokens": {
+								"cardinality": "1:N",
+								"on": {
+									"localFields": ["id"],
+									"targetFields": ["workspaceId"]
+								},
+								"to": {
+									"model": "RefreshToken",
+									"namespace": "public"
+								}
+							},
+							"roles": {
+								"cardinality": "1:N",
+								"on": {
+									"localFields": ["id"],
+									"targetFields": ["workspaceId"]
+								},
+								"to": {
+									"model": "Role",
+									"namespace": "public"
+								}
+							}
+						},
+						"storage": {
+							"fields": {
+								"createdAt": {
+									"column": "createdAt"
+								},
+								"id": {
+									"column": "id"
+								},
+								"name": {
+									"column": "name"
+								},
+								"slug": {
+									"column": "slug"
+								},
+								"updatedAt": {
+									"column": "updatedAt"
+								}
+							},
+							"namespaceId": "public",
+							"table": "workspaces"
+						}
+					}
+				}
+			}
+		}
+	},
+	"storage": {
+		"namespaces": {
+			"public": {
+				"entries": {
+					"extension": {
+						"pg_trgm": {
+							"kind": "extension",
+							"name": "pg_trgm"
+						}
+					},
+					"table": {
+						"audit_events": {
+							"columns": {
+								"action": {
+									"codecId": "sql/varchar@1",
+									"dataType": "pg/varchar",
+									"nullable": false,
+									"typeParams": {
+										"length": 48
+									}
+								},
+								"actorEmail": {
+									"codecId": "sql/varchar@1",
+									"dataType": "pg/varchar",
+									"nullable": true,
+									"typeParams": {
+										"length": 254
+									}
+								},
+								"actorUserId": {
+									"codecId": "pg/uuid@1",
+									"dataType": "pg/uuid",
+									"nullable": true
+								},
+								"after": {
+									"codecId": "pg/jsonb@1",
+									"dataType": "pg/jsonb",
+									"nullable": true
+								},
+								"before": {
+									"codecId": "pg/jsonb@1",
+									"dataType": "pg/jsonb",
+									"nullable": true
+								},
+								"createdAt": {
+									"codecId": "pg/timestamptz-date@1",
+									"dataType": "pg/timestamptz",
+									"default": {
+										"expression": "now()",
+										"kind": "function"
+									},
+									"nullable": false,
+									"typeParams": {
+										"precision": 3
+									}
+								},
+								"id": {
+									"codecId": "pg/uuid@1",
+									"dataType": "pg/uuid",
+									"nullable": false
+								},
+								"targetId": {
+									"codecId": "pg/uuid@1",
+									"dataType": "pg/uuid",
+									"nullable": false
+								},
+								"targetType": {
+									"codecId": "sql/varchar@1",
+									"dataType": "pg/varchar",
+									"nullable": false,
+									"typeParams": {
+										"length": 32
+									}
+								},
+								"workspaceId": {
+									"codecId": "pg/uuid@1",
+									"dataType": "pg/uuid",
+									"nullable": false
+								}
+							},
+							"foreignKeys": [],
+							"indexes": [
+								{
+									"columns": ["actorUserId"],
+									"name": "audit_events_actorUserId_idx_96dac96c",
+									"prefix": "audit_events_actorUserId_idx",
+									"unique": false
+								},
+								{
+									"columns": ["targetType", "targetId"],
+									"name": "audit_events_targetType_targetId_idx_7a5ee9cb",
+									"prefix": "audit_events_targetType_targetId_idx",
+									"unique": false
+								},
+								{
+									"columns": ["workspaceId", "createdAt"],
+									"name": "audit_events_workspaceId_createdAt_idx_5ff7e893",
+									"prefix": "audit_events_workspaceId_createdAt_idx",
+									"unique": false
+								}
+							],
+							"primaryKey": {
+								"columns": ["id"]
+							},
+							"uniques": []
+						},
+						"memberships": {
+							"columns": {
+								"createdAt": {
+									"codecId": "pg/timestamptz-date@1",
+									"dataType": "pg/timestamptz",
+									"default": {
+										"expression": "now()",
+										"kind": "function"
+									},
+									"nullable": false,
+									"typeParams": {
+										"precision": 3
+									}
+								},
+								"id": {
+									"codecId": "pg/uuid@1",
+									"dataType": "pg/uuid",
+									"nullable": false
+								},
+								"updatedAt": {
+									"codecId": "pg/timestamptz-date@1",
+									"dataType": "pg/timestamptz",
+									"nullable": false,
+									"typeParams": {
+										"precision": 3
+									}
+								},
+								"userId": {
+									"codecId": "pg/uuid@1",
+									"dataType": "pg/uuid",
+									"nullable": false
+								},
+								"workspaceId": {
+									"codecId": "pg/uuid@1",
+									"dataType": "pg/uuid",
+									"nullable": false
+								}
+							},
+							"foreignKeys": [
+								{
+									"index": {
+										"name": "memberships_userId_idx_a489d58a"
+									},
+									"onDelete": "cascade",
+									"source": {
+										"columns": ["userId"],
+										"namespaceId": "public",
+										"tableName": "memberships"
+									},
+									"target": {
+										"columns": ["id"],
+										"namespaceId": "public",
+										"tableName": "users"
+									}
+								},
+								{
+									"index": {
+										"name": "memberships_workspaceId_idx_ba65f874"
+									},
+									"onDelete": "cascade",
+									"source": {
+										"columns": ["workspaceId"],
+										"namespaceId": "public",
+										"tableName": "memberships"
+									},
+									"target": {
+										"columns": ["id"],
+										"namespaceId": "public",
+										"tableName": "workspaces"
+									}
+								}
+							],
+							"indexes": [
+								{
+									"columns": ["userId"],
+									"name": "memberships_userId_idx_a489d58a",
+									"prefix": "memberships_userId_idx",
+									"unique": false
+								},
+								{
+									"columns": ["workspaceId"],
+									"name": "memberships_workspaceId_idx_ba65f874",
+									"prefix": "memberships_workspaceId_idx",
+									"unique": false
+								}
+							],
+							"primaryKey": {
+								"columns": ["id"]
+							},
+							"uniques": [
+								{
+									"columns": ["userId", "workspaceId"]
+								}
+							]
+						},
+						"permissions": {
+							"columns": {
+								"description": {
+									"codecId": "sql/varchar@1",
+									"dataType": "pg/varchar",
+									"nullable": false,
+									"typeParams": {
+										"length": 160
+									}
+								},
+								"key": {
+									"codecId": "sql/varchar@1",
+									"dataType": "pg/varchar",
+									"nullable": false,
+									"typeParams": {
+										"length": 64
+									}
+								}
+							},
+							"foreignKeys": [],
+							"indexes": [],
+							"primaryKey": {
+								"columns": ["key"]
+							},
+							"uniques": []
+						},
+						"refresh_tokens": {
+							"columns": {
+								"createdAt": {
+									"codecId": "pg/timestamptz-date@1",
+									"dataType": "pg/timestamptz",
+									"default": {
+										"expression": "now()",
+										"kind": "function"
+									},
+									"nullable": false,
+									"typeParams": {
+										"precision": 3
+									}
+								},
+								"expiresAt": {
+									"codecId": "pg/timestamptz-date@1",
+									"dataType": "pg/timestamptz",
+									"nullable": false,
+									"typeParams": {
+										"precision": 3
+									}
+								},
+								"id": {
+									"codecId": "pg/uuid@1",
+									"dataType": "pg/uuid",
+									"nullable": false
+								},
+								"replacedBy": {
+									"codecId": "pg/uuid@1",
+									"dataType": "pg/uuid",
+									"nullable": true
+								},
+								"revokedAt": {
+									"codecId": "pg/timestamptz-date@1",
+									"dataType": "pg/timestamptz",
+									"nullable": true,
+									"typeParams": {
+										"precision": 3
+									}
+								},
+								"tokenHash": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"userId": {
+									"codecId": "pg/uuid@1",
+									"dataType": "pg/uuid",
+									"nullable": false
+								},
+								"workspaceId": {
+									"codecId": "pg/uuid@1",
+									"dataType": "pg/uuid",
+									"nullable": false
+								}
+							},
+							"foreignKeys": [
+								{
+									"index": {
+										"name": "refresh_tokens_userId_idx_a489d58a"
+									},
+									"onDelete": "cascade",
+									"source": {
+										"columns": ["userId"],
+										"namespaceId": "public",
+										"tableName": "refresh_tokens"
+									},
+									"target": {
+										"columns": ["id"],
+										"namespaceId": "public",
+										"tableName": "users"
+									}
+								},
+								{
+									"index": {
+										"name": "refresh_tokens_workspaceId_idx_ba65f874"
+									},
+									"onDelete": "cascade",
+									"source": {
+										"columns": ["workspaceId"],
+										"namespaceId": "public",
+										"tableName": "refresh_tokens"
+									},
+									"target": {
+										"columns": ["id"],
+										"namespaceId": "public",
+										"tableName": "workspaces"
+									}
+								}
+							],
+							"indexes": [
+								{
+									"columns": ["expiresAt"],
+									"name": "refresh_tokens_expiresAt_idx_6b6b8c10",
+									"prefix": "refresh_tokens_expiresAt_idx",
+									"unique": false
+								},
+								{
+									"columns": ["userId"],
+									"name": "refresh_tokens_userId_idx_a489d58a",
+									"prefix": "refresh_tokens_userId_idx",
+									"unique": false
+								},
+								{
+									"columns": ["workspaceId"],
+									"name": "refresh_tokens_workspaceId_idx_ba65f874",
+									"prefix": "refresh_tokens_workspaceId_idx",
+									"unique": false
+								}
+							],
+							"primaryKey": {
+								"columns": ["id"]
+							},
+							"uniques": [
+								{
+									"columns": ["tokenHash"]
+								}
+							]
+						},
+						"role_assignments": {
+							"columns": {
+								"createdAt": {
+									"codecId": "pg/timestamptz-date@1",
+									"dataType": "pg/timestamptz",
+									"default": {
+										"expression": "now()",
+										"kind": "function"
+									},
+									"nullable": false,
+									"typeParams": {
+										"precision": 3
+									}
+								},
+								"membershipId": {
+									"codecId": "pg/uuid@1",
+									"dataType": "pg/uuid",
+									"nullable": false
+								},
+								"roleId": {
+									"codecId": "pg/uuid@1",
+									"dataType": "pg/uuid",
+									"nullable": false
+								}
+							},
+							"foreignKeys": [
+								{
+									"index": {
+										"name": "role_assignments_membershipId_idx_fdcfb7b5"
+									},
+									"onDelete": "cascade",
+									"source": {
+										"columns": ["membershipId"],
+										"namespaceId": "public",
+										"tableName": "role_assignments"
+									},
+									"target": {
+										"columns": ["id"],
+										"namespaceId": "public",
+										"tableName": "memberships"
+									}
+								},
+								{
+									"index": {
+										"name": "role_assignments_roleId_idx_ffccc9a4"
+									},
+									"onDelete": "cascade",
+									"source": {
+										"columns": ["roleId"],
+										"namespaceId": "public",
+										"tableName": "role_assignments"
+									},
+									"target": {
+										"columns": ["id"],
+										"namespaceId": "public",
+										"tableName": "roles"
+									}
+								}
+							],
+							"indexes": [
+								{
+									"columns": ["membershipId"],
+									"name": "role_assignments_membershipId_idx_fdcfb7b5",
+									"prefix": "role_assignments_membershipId_idx",
+									"unique": false
+								},
+								{
+									"columns": ["roleId"],
+									"name": "role_assignments_roleId_idx_ffccc9a4",
+									"prefix": "role_assignments_roleId_idx",
+									"unique": false
+								}
+							],
+							"primaryKey": {
+								"columns": ["membershipId", "roleId"]
+							},
+							"uniques": []
+						},
+						"role_permissions": {
+							"columns": {
+								"permissionKey": {
+									"codecId": "sql/varchar@1",
+									"dataType": "pg/varchar",
+									"nullable": false,
+									"typeParams": {
+										"length": 64
+									}
+								},
+								"roleId": {
+									"codecId": "pg/uuid@1",
+									"dataType": "pg/uuid",
+									"nullable": false
+								}
+							},
+							"foreignKeys": [
+								{
+									"index": {
+										"name": "role_permissions_permissionKey_idx_23fec224"
+									},
+									"onDelete": "cascade",
+									"source": {
+										"columns": ["permissionKey"],
+										"namespaceId": "public",
+										"tableName": "role_permissions"
+									},
+									"target": {
+										"columns": ["key"],
+										"namespaceId": "public",
+										"tableName": "permissions"
+									}
+								},
+								{
+									"index": {
+										"name": "role_permissions_roleId_idx_ffccc9a4"
+									},
+									"onDelete": "cascade",
+									"source": {
+										"columns": ["roleId"],
+										"namespaceId": "public",
+										"tableName": "role_permissions"
+									},
+									"target": {
+										"columns": ["id"],
+										"namespaceId": "public",
+										"tableName": "roles"
+									}
+								}
+							],
+							"indexes": [
+								{
+									"columns": ["permissionKey"],
+									"name": "role_permissions_permissionKey_idx_23fec224",
+									"prefix": "role_permissions_permissionKey_idx",
+									"unique": false
+								},
+								{
+									"columns": ["roleId"],
+									"name": "role_permissions_roleId_idx_ffccc9a4",
+									"prefix": "role_permissions_roleId_idx",
+									"unique": false
+								}
+							],
+							"primaryKey": {
+								"columns": ["roleId", "permissionKey"]
+							},
+							"uniques": []
+						},
+						"roles": {
+							"columns": {
+								"createdAt": {
+									"codecId": "pg/timestamptz-date@1",
+									"dataType": "pg/timestamptz",
+									"default": {
+										"expression": "now()",
+										"kind": "function"
+									},
+									"nullable": false,
+									"typeParams": {
+										"precision": 3
+									}
+								},
+								"description": {
+									"codecId": "sql/varchar@1",
+									"dataType": "pg/varchar",
+									"nullable": true,
+									"typeParams": {
+										"length": 255
+									}
+								},
+								"id": {
+									"codecId": "pg/uuid@1",
+									"dataType": "pg/uuid",
+									"nullable": false
+								},
+								"key": {
+									"codecId": "sql/varchar@1",
+									"dataType": "pg/varchar",
+									"nullable": false,
+									"typeParams": {
+										"length": 32
+									}
+								},
+								"name": {
+									"codecId": "sql/varchar@1",
+									"dataType": "pg/varchar",
+									"nullable": false,
+									"typeParams": {
+										"length": 80
+									}
+								},
+								"system": {
+									"codecId": "pg/bool@1",
+									"dataType": "pg/bool",
+									"default": {
+										"kind": "literal",
+										"value": false
+									},
+									"nullable": false
+								},
+								"updatedAt": {
+									"codecId": "pg/timestamptz-date@1",
+									"dataType": "pg/timestamptz",
+									"nullable": false,
+									"typeParams": {
+										"precision": 3
+									}
+								},
+								"workspaceId": {
+									"codecId": "pg/uuid@1",
+									"dataType": "pg/uuid",
+									"nullable": true
+								}
+							},
+							"foreignKeys": [
+								{
+									"index": {
+										"name": "roles_workspaceId_idx_ba65f874"
+									},
+									"onDelete": "cascade",
+									"source": {
+										"columns": ["workspaceId"],
+										"namespaceId": "public",
+										"tableName": "roles"
+									},
+									"target": {
+										"columns": ["id"],
+										"namespaceId": "public",
+										"tableName": "workspaces"
+									}
+								}
+							],
+							"indexes": [
+								{
+									"columns": ["workspaceId"],
+									"name": "roles_workspaceId_idx_ba65f874",
+									"prefix": "roles_workspaceId_idx",
+									"unique": false
+								}
+							],
+							"primaryKey": {
+								"columns": ["id"]
+							},
+							"uniques": [
+								{
+									"columns": ["workspaceId", "key"]
+								}
+							]
+						},
+						"settings": {
+							"columns": {
+								"content": {
+									"codecId": "pg/jsonb@1",
+									"dataType": "pg/jsonb",
+									"default": {
+										"kind": "literal",
+										"value": {}
+									},
+									"nullable": false
+								},
+								"createdAt": {
+									"codecId": "pg/timestamptz-date@1",
+									"dataType": "pg/timestamptz",
+									"default": {
+										"expression": "now()",
+										"kind": "function"
+									},
+									"nullable": false,
+									"typeParams": {
+										"precision": 3
+									}
+								},
+								"id": {
+									"codecId": "pg/uuid@1",
+									"dataType": "pg/uuid",
+									"nullable": false
+								},
+								"ownerId": {
+									"codecId": "pg/uuid@1",
+									"dataType": "pg/uuid",
+									"nullable": false
+								},
+								"type": {
+									"codecId": "sql/varchar@1",
+									"dataType": "pg/varchar",
+									"nullable": false,
+									"typeParams": {
+										"length": 32
+									}
+								},
+								"updatedAt": {
+									"codecId": "pg/timestamptz-date@1",
+									"dataType": "pg/timestamptz",
+									"nullable": false,
+									"typeParams": {
+										"precision": 3
+									}
+								}
+							},
+							"foreignKeys": [
+								{
+									"index": {
+										"name": "settings_ownerId_idx_e2d0c1ef"
+									},
+									"onDelete": "cascade",
+									"source": {
+										"columns": ["ownerId"],
+										"namespaceId": "public",
+										"tableName": "settings"
+									},
+									"target": {
+										"columns": ["id"],
+										"namespaceId": "public",
+										"tableName": "users"
+									}
+								}
+							],
+							"indexes": [
+								{
+									"columns": ["ownerId"],
+									"name": "settings_ownerId_idx_e2d0c1ef",
+									"prefix": "settings_ownerId_idx",
+									"unique": false
+								}
+							],
+							"primaryKey": {
+								"columns": ["id"]
+							},
+							"uniques": [
+								{
+									"columns": ["type", "ownerId"]
+								}
+							]
+						},
+						"users": {
+							"columns": {
+								"createdAt": {
+									"codecId": "pg/timestamptz-date@1",
+									"dataType": "pg/timestamptz",
+									"default": {
+										"expression": "now()",
+										"kind": "function"
+									},
+									"nullable": false,
+									"typeParams": {
+										"precision": 3
+									}
+								},
+								"email": {
+									"codecId": "sql/varchar@1",
+									"dataType": "pg/varchar",
+									"nullable": false,
+									"typeParams": {
+										"length": 254
+									}
+								},
+								"id": {
+									"codecId": "pg/uuid@1",
+									"dataType": "pg/uuid",
+									"nullable": false
+								},
+								"passwordHash": {
+									"codecId": "pg/text@1",
+									"dataType": "pg/text",
+									"nullable": false
+								},
+								"updatedAt": {
+									"codecId": "pg/timestamptz-date@1",
+									"dataType": "pg/timestamptz",
+									"nullable": false,
+									"typeParams": {
+										"precision": 3
+									}
+								},
+								"username": {
+									"codecId": "sql/varchar@1",
+									"dataType": "pg/varchar",
+									"nullable": false,
+									"typeParams": {
+										"length": 32
+									}
+								}
+							},
+							"foreignKeys": [],
+							"indexes": [
+								{
+									"expression": "\"email\" gin_trgm_ops, \"username\" gin_trgm_ops",
+									"name": "users_search_trgm_0fe327bf",
+									"prefix": "users_search_trgm",
+									"type": "gin",
+									"unique": false
+								}
+							],
+							"primaryKey": {
+								"columns": ["id"]
+							},
+							"uniques": [
+								{
+									"columns": ["email"]
+								},
+								{
+									"columns": ["username"]
+								}
+							]
+						},
+						"workspaces": {
+							"columns": {
+								"createdAt": {
+									"codecId": "pg/timestamptz-date@1",
+									"dataType": "pg/timestamptz",
+									"default": {
+										"expression": "now()",
+										"kind": "function"
+									},
+									"nullable": false,
+									"typeParams": {
+										"precision": 3
+									}
+								},
+								"id": {
+									"codecId": "pg/uuid@1",
+									"dataType": "pg/uuid",
+									"nullable": false
+								},
+								"name": {
+									"codecId": "sql/varchar@1",
+									"dataType": "pg/varchar",
+									"nullable": false,
+									"typeParams": {
+										"length": 80
+									}
+								},
+								"slug": {
+									"codecId": "sql/varchar@1",
+									"dataType": "pg/varchar",
+									"nullable": false,
+									"typeParams": {
+										"length": 32
+									}
+								},
+								"updatedAt": {
+									"codecId": "pg/timestamptz-date@1",
+									"dataType": "pg/timestamptz",
+									"nullable": false,
+									"typeParams": {
+										"precision": 3
+									}
+								}
+							},
+							"foreignKeys": [],
+							"indexes": [],
+							"primaryKey": {
+								"columns": ["id"]
+							},
+							"uniques": [
+								{
+									"columns": ["slug"]
+								}
+							]
+						}
+					}
+				},
+				"id": "public",
+				"kind": "postgres-schema"
+			}
+		},
+		"storageHash": "a911bc00b88e133913b3f327e27375f040a7e99fd006a738cf5249c27ff39414"
+	},
+	"execution": {
+		"executionHash": "0cfa5b95f2fee9f490db12cd2203def58fbdc0172ac06d657dbb5dcf0dde0def",
+		"mutations": {
+			"defaults": [
+				{
+					"onCreate": {
+						"id": "uuidv4",
+						"kind": "generator"
+					},
+					"ref": {
+						"entry": "audit_events",
+						"field": "id",
+						"namespace": "public"
+					}
+				},
+				{
+					"onCreate": {
+						"id": "uuidv4",
+						"kind": "generator"
+					},
+					"ref": {
+						"entry": "memberships",
+						"field": "id",
+						"namespace": "public"
+					}
+				},
+				{
+					"onCreate": {
+						"id": "timestampNow",
+						"kind": "generator",
+						"params": {
+							"precision": 3
+						}
+					},
+					"onUpdate": {
+						"id": "timestampNow",
+						"kind": "generator",
+						"params": {
+							"precision": 3
+						}
+					},
+					"ref": {
+						"entry": "memberships",
+						"field": "updatedAt",
+						"namespace": "public"
+					}
+				},
+				{
+					"onCreate": {
+						"id": "uuidv4",
+						"kind": "generator"
+					},
+					"ref": {
+						"entry": "refresh_tokens",
+						"field": "id",
+						"namespace": "public"
+					}
+				},
+				{
+					"onCreate": {
+						"id": "uuidv4",
+						"kind": "generator"
+					},
+					"ref": {
+						"entry": "roles",
+						"field": "id",
+						"namespace": "public"
+					}
+				},
+				{
+					"onCreate": {
+						"id": "timestampNow",
+						"kind": "generator",
+						"params": {
+							"precision": 3
+						}
+					},
+					"onUpdate": {
+						"id": "timestampNow",
+						"kind": "generator",
+						"params": {
+							"precision": 3
+						}
+					},
+					"ref": {
+						"entry": "roles",
+						"field": "updatedAt",
+						"namespace": "public"
+					}
+				},
+				{
+					"onCreate": {
+						"id": "uuidv4",
+						"kind": "generator"
+					},
+					"ref": {
+						"entry": "settings",
+						"field": "id",
+						"namespace": "public"
+					}
+				},
+				{
+					"onCreate": {
+						"id": "timestampNow",
+						"kind": "generator",
+						"params": {
+							"precision": 3
+						}
+					},
+					"onUpdate": {
+						"id": "timestampNow",
+						"kind": "generator",
+						"params": {
+							"precision": 3
+						}
+					},
+					"ref": {
+						"entry": "settings",
+						"field": "updatedAt",
+						"namespace": "public"
+					}
+				},
+				{
+					"onCreate": {
+						"id": "uuidv4",
+						"kind": "generator"
+					},
+					"ref": {
+						"entry": "users",
+						"field": "id",
+						"namespace": "public"
+					}
+				},
+				{
+					"onCreate": {
+						"id": "timestampNow",
+						"kind": "generator",
+						"params": {
+							"precision": 3
+						}
+					},
+					"onUpdate": {
+						"id": "timestampNow",
+						"kind": "generator",
+						"params": {
+							"precision": 3
+						}
+					},
+					"ref": {
+						"entry": "users",
+						"field": "updatedAt",
+						"namespace": "public"
+					}
+				},
+				{
+					"onCreate": {
+						"id": "uuidv4",
+						"kind": "generator"
+					},
+					"ref": {
+						"entry": "workspaces",
+						"field": "id",
+						"namespace": "public"
+					}
+				},
+				{
+					"onCreate": {
+						"id": "timestampNow",
+						"kind": "generator",
+						"params": {
+							"precision": 3
+						}
+					},
+					"onUpdate": {
+						"id": "timestampNow",
+						"kind": "generator",
+						"params": {
+							"precision": 3
+						}
+					},
+					"ref": {
+						"entry": "workspaces",
+						"field": "updatedAt",
+						"namespace": "public"
+					}
+				}
+			]
+		}
+	},
+	"requiredCapabilities": [
+		"conn.interactiveTransactions",
+		"db.checkConstraint",
+		"db.defaultInInsert",
+		"db.distinctOn",
+		"db.forKeyShare",
+		"db.forNoKeyUpdate",
+		"db.forShare",
+		"db.forUpdate",
+		"db.insertOnConflictSkip",
+		"db.insertOnConflictTarget",
+		"db.insertOnConflictWithoutTarget",
+		"db.jsonAgg",
+		"db.jsonAggWithoutTruncation",
+		"db.lateral",
+		"db.lockNowait",
+		"db.lockOf",
+		"db.lockSkipLocked",
+		"db.outerReferencesInDerivedTables",
+		"db.returning",
+		"db.scalarList"
+	],
+	"extensions": {},
+	"meta": {},
+	"_generated": {
+		"warning": "⚠️  GENERATED FILE - DO NOT EDIT",
+		"message": "This file is automatically generated by \"prisma contract emit\".",
+		"regenerate": "To regenerate, run: prisma contract emit"
+	}
+}

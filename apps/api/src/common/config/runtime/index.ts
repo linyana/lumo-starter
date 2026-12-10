@@ -21,4 +21,4 @@ export const DB_POOL = {
 	query_timeout: 12_000,
 } as const;
 
-export const DB_TRANSACTION = { maxWait: 5_000, timeout: 10_000 } as const;
+export const DB_TRANSACTION = { timeout: 10_000 } as const;

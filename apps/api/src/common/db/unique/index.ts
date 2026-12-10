@@ -1,5 +1,4 @@
 import type { FieldError } from '@lumo/shared';
-import type { Prisma } from '../../../generated/prisma/client.js';
 import { AppException } from '../../errors/app.exception.js';
 import type { PrismaService } from '../prisma.service.js';
 
@@ -10,14 +9,6 @@ const MESSAGE: Record<UniqueUserField, string> = {
 	username: 'That username is taken',
 };
 
-const whereFor = ({
-	field,
-	value,
-}: {
-	field: UniqueUserField;
-	value: string;
-}): Prisma.UserWhereUniqueInput => (field === 'email' ? { email: value } : { username: value });
-
 export const assertUserFieldFree = async ({
 	prisma,
 	field,
@@ -27,10 +18,13 @@ export const assertUserFieldFree = async ({
 	field: UniqueUserField;
 	value: string;
 }): Promise<void> => {
-	const taken = await prisma.user.findUnique({
-		where: whereFor({ field, value }),
-		select: { id: true },
-	});
+	const users = prisma.orm.public.User.select('id');
+
+	const taken =
+		field === 'email'
+			? await users.where({ email: value }).first()
+			: await users.where({ username: value }).first();
+
 	if (!taken) return;
 
 	const details: FieldError[] = [{ path: field, message: MESSAGE[field] }];

@@ -5,6 +5,7 @@
 	"compilerOptions": {
 		"deleteOutDir": true,
 		"tsConfigPath": "tsconfig.build.json",
-		"builder": "swc"
+		"builder": "swc",
+		"assets": [{ "include": "prisma/contract.json", "outDir": "dist" }]
 	}
 }

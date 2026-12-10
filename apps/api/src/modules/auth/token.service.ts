@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { createHash, randomBytes } from 'node:crypto';
 import { PrismaService } from '../../common/db/prisma.service.js';
+import type { OrmSource } from '../../common/db/prisma.service.js';
 import { ACCESS_TOKEN_TTL, REFRESH_TOKEN_TTL_DAYS } from '../../common/config/runtime/index.js';
 import { AppException } from '../../common/errors/app.exception.js';
 
@@ -23,13 +24,7 @@ export type IssuedTokens = {
 	refreshExpiresAt: Date;
 };
 
-type RefreshWriter = {
-	refreshToken: {
-		create(args: {
-			data: { tokenHash: string; userId: string; workspaceId: string; expiresAt: Date };
-		}): Promise<{ id: string }>;
-	};
-};
+type RefreshWriter = OrmSource;
 
 const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 
@@ -61,9 +56,9 @@ export class TokenService {
 	}
 
 	async rotate(rawToken: string): Promise<RotatedSession> {
-		const existing = await this.prisma.refreshToken.findUnique({
-			where: { tokenHash: hashToken(rawToken) },
-		});
+		const existing = await this.prisma.orm.public.RefreshToken.whereUnique({
+			tokenHash: hashToken(rawToken),
+		}).first();
 
 		if (!existing)
 			throw new AppException({
@@ -73,10 +68,9 @@ export class TokenService {
 
 		if (existing.revokedAt) {
 			const successor = existing.replacedBy
-				? await this.prisma.refreshToken.findUnique({
-						where: { id: existing.replacedBy },
-						select: { revokedAt: true },
-					})
+				? await this.prisma.orm.public.RefreshToken.whereUnique({ id: existing.replacedBy })
+						.select('revokedAt')
+						.first()
 				: null;
 
 			const lostResponse =
@@ -84,10 +78,10 @@ export class TokenService {
 				Date.now() - existing.revokedAt.getTime() <= REUSE_GRACE_MS;
 
 			if (!lostResponse) {
-				await this.prisma.refreshToken.updateMany({
-					where: { userId: existing.userId, revokedAt: null },
-					data: { revokedAt: new Date() },
-				});
+				await this.prisma.orm.public.RefreshToken.where({ userId: existing.userId })
+					.where((token) => token.revokedAt.isNull())
+					.updateAll({ revokedAt: new Date() });
+
 				throw new AppException({
 					code: 'UNAUTHORIZED',
 					message: 'That session was already used, so every session was ended',
@@ -101,12 +95,12 @@ export class TokenService {
 				message: 'Your session expired, please sign in again',
 			});
 
-		const membership = await this.prisma.membership.findUnique({
-			where: {
-				userId_workspaceId: { userId: existing.userId, workspaceId: existing.workspaceId },
-			},
-			select: { id: true },
-		});
+		const membership = await this.prisma.orm.public.Membership.whereUnique({
+			userId: existing.userId,
+			workspaceId: existing.workspaceId,
+		})
+			.select('id')
+			.first();
 
 		if (!membership)
 			throw new AppException({
@@ -116,16 +110,18 @@ export class TokenService {
 
 		const claims: AccessClaims = { sub: existing.userId, wid: existing.workspaceId };
 
-		const tokens = await this.prisma.$transaction(async (tx) => {
+		const tokens = await this.prisma.transaction(async (tx) => {
 			const created = await this.createRefresh({
 				userId: existing.userId,
 				workspaceId: existing.workspaceId,
 				writer: tx,
 			});
-			await tx.refreshToken.update({
-				where: { id: existing.id },
-				data: { revokedAt: existing.revokedAt ?? new Date(), replacedBy: created.id },
+
+			await tx.orm.public.RefreshToken.whereUnique({ id: existing.id }).update({
+				revokedAt: existing.revokedAt ?? new Date(),
+				replacedBy: created.id,
 			});
+
 			const accessToken = await this.signAccess(claims);
 			return {
 				accessToken,
@@ -138,10 +134,9 @@ export class TokenService {
 	}
 
 	async revoke(rawToken: string): Promise<void> {
-		await this.prisma.refreshToken.updateMany({
-			where: { tokenHash: hashToken(rawToken), revokedAt: null },
-			data: { revokedAt: new Date() },
-		});
+		await this.prisma.orm.public.RefreshToken.where({ tokenHash: hashToken(rawToken) })
+			.where((token) => token.revokedAt.isNull())
+			.updateAll({ revokedAt: new Date() });
 	}
 
 	private async signAccess(claims: AccessClaims): Promise<string> {
@@ -162,8 +157,11 @@ export class TokenService {
 	}): Promise<{ id: string; refreshToken: string; expiresAt: Date }> {
 		const refreshToken = randomBytes(48).toString('base64url');
 		const expiresAt = new Date(Date.now() + this.refreshTtlMs());
-		const created = await writer.refreshToken.create({
-			data: { tokenHash: hashToken(refreshToken), userId, workspaceId, expiresAt },
+		const created = await writer.orm.public.RefreshToken.create({
+			tokenHash: hashToken(refreshToken),
+			userId,
+			workspaceId,
+			expiresAt,
 		});
 		return { id: created.id, refreshToken, expiresAt };
 	}

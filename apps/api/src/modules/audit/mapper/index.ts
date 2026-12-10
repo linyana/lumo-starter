@@ -1,22 +1,28 @@
 import { auditActionSchema, type AuditAction, type AuditEvent } from '@lumo/shared';
-import type { AuditEvent as AuditRow, Prisma } from '../../../generated/prisma/client.js';
 
-export const auditWireSelect = {
-	id: true,
-	action: true,
-	targetType: true,
-	targetId: true,
-	actorUserId: true,
-	actorEmail: true,
-	before: true,
-	after: true,
-	createdAt: true,
-} as const satisfies Prisma.AuditEventSelect;
+export const auditWireFields = [
+	'id',
+	'action',
+	'targetType',
+	'targetId',
+	'actorUserId',
+	'actorEmail',
+	'before',
+	'after',
+	'createdAt',
+] as const;
 
-export type AuditWireRow = Pick<
-	AuditRow,
-	'id' | 'targetType' | 'targetId' | 'actorUserId' | 'actorEmail' | 'before' | 'after' | 'createdAt'
-> & { action: string };
+export type AuditWireRow = {
+	id: string;
+	action: string;
+	targetType: string;
+	targetId: string;
+	actorUserId: string | null;
+	actorEmail: string | null;
+	before: unknown;
+	after: unknown;
+	createdAt: Date;
+};
 
 export const toWireAuditEvent = (row: AuditWireRow): AuditEvent => ({
 	id: row.id,

@@ -24,24 +24,51 @@ const defaultBody = ({ code, details }: { code: ErrorCode; details?: unknown }):
 	error: { code, message: ERRORS[code].message, details },
 });
 
-const PRISMA_TO_CODE: Record<string, ErrorCode> = {
-	P2002: 'CONFLICT',
-	P2003: 'CONFLICT',
-	P2025: 'NOT_FOUND',
-	P1001: 'SERVICE_UNAVAILABLE',
-	P1017: 'SERVICE_UNAVAILABLE',
-	P2024: 'SERVICE_UNAVAILABLE',
-	P2028: 'SERVICE_UNAVAILABLE',
+const SQL_STATE_TO_CODE: Record<string, ErrorCode> = {
+	'23505': 'CONFLICT',
+	'23503': 'CONFLICT',
+	'53300': 'SERVICE_UNAVAILABLE',
 };
 
-type PrismaLikeError = { code: string; meta?: unknown };
+const RUNTIME_TO_CODE: Record<string, ErrorCode> = {
+	'RUNTIME.NO_ROWS': 'NOT_FOUND',
+};
 
-const asPrismaError = (error: unknown): PrismaLikeError | undefined => {
+const isUnreachable = (sqlState: string): boolean =>
+	sqlState.startsWith('08') || sqlState.startsWith('57P');
+
+type DatabaseError = { code?: string; sqlState?: string; details?: unknown };
+
+/** A constraint the database rejected carries `sqlState`; an ORM failure carries a dotted `code`. */
+const asDatabaseError = (error: unknown): DatabaseError | undefined => {
 	if (typeof error !== 'object' || error === null) return undefined;
-	const candidate = error as { code?: unknown };
-	return typeof candidate.code === 'string' && /^P\d{4}$/.test(candidate.code)
-		? (error as PrismaLikeError)
-		: undefined;
+
+	const candidate = error as { code?: unknown; sqlState?: unknown; payload?: unknown };
+	const sqlState = typeof candidate.sqlState === 'string' ? candidate.sqlState : undefined;
+	const code =
+		typeof candidate.code === 'string' && /^[A-Z]+\.[A-Z_]+$/.test(candidate.code)
+			? candidate.code
+			: undefined;
+
+	if (sqlState === undefined && code === undefined) return undefined;
+
+	return { code, sqlState, details: candidate.payload };
+};
+
+const codeOfDatabaseError = ({ code, sqlState }: DatabaseError): ErrorCode => {
+	if (sqlState !== undefined) {
+		const byState = SQL_STATE_TO_CODE[sqlState];
+		if (byState) return byState;
+		if (isUnreachable(sqlState)) return 'SERVICE_UNAVAILABLE';
+	}
+
+	if (code !== undefined) {
+		const byRuntime = RUNTIME_TO_CODE[code];
+		if (byRuntime) return byRuntime;
+		if (code.startsWith('DRIVER.')) return 'SERVICE_UNAVAILABLE';
+	}
+
+	return 'INTERNAL';
 };
 
 @Catch()
@@ -70,12 +97,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
 			return this.fromHttpException(exception);
 		}
 
-		const prismaError = asPrismaError(exception);
-		if (prismaError) {
-			const code = PRISMA_TO_CODE[prismaError.code] ?? 'INTERNAL';
+		const databaseError = asDatabaseError(exception);
+		if (databaseError) {
+			const code = codeOfDatabaseError(databaseError);
 			return {
 				status: ERRORS[code].status,
-				body: defaultBody({ code, details: prismaError.meta }),
+				body: defaultBody({ code, details: databaseError.details }),
 			};
 		}
 

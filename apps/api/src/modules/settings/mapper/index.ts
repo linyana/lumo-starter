@@ -4,7 +4,6 @@ import {
 	type UserSetting,
 	type UserSettingContent,
 } from '@lumo/shared';
-import type { Setting as SettingRow } from '../../../generated/prisma/client.js';
 
 export const storedContent = (content: unknown): Partial<UserSettingContent> => {
 	const parsed = userSettingContentSchema.partial().safeParse(content);
@@ -12,7 +11,7 @@ export const storedContent = (content: unknown): Partial<UserSettingContent> => 
 };
 
 export const toWireUserSetting = (
-	row: Pick<SettingRow, 'content' | 'updatedAt'> | null,
+	row: { content: unknown; updatedAt: Date } | null,
 ): UserSetting => ({
 	type: 'user',
 	content: { ...userSettingContentDefaults, ...storedContent(row?.content) },

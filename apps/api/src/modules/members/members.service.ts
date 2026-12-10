@@ -9,9 +9,11 @@ import {
 	type RoleRef,
 	type UpdateMemberInput,
 } from '@lumo/shared';
+import { all, and, or } from '@prisma/orm-postgres/orm-client';
 import argon2 from 'argon2';
-import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../common/db/prisma.service.js';
+import type { Db, OrmSource } from '../../common/db/prisma.service.js';
+import { required } from '../../common/db/required/index.js';
 import { decodePermissions } from '../../common/db/codec/index.js';
 import { assertUserFieldFree } from '../../common/db/unique/index.js';
 import { AppException } from '../../common/errors/app.exception.js';
@@ -25,22 +27,27 @@ import {
 	replaceAssignments,
 	rolesByKey,
 } from '../roles/assignments/index.js';
-import { roleRefSelect, toRoleRef } from '../roles/mapper/index.js';
-import { memberWireSelect, toWireMember } from './mapper/index.js';
+import { roleRefFields, toRoleRef } from '../roles/mapper/index.js';
+import { memberWireFields, toWireMember } from './mapper/index.js';
 
-const membershipSelect = {
-	id: true,
-	user: { select: memberWireSelect },
-	assignments: { select: { role: { select: roleRefSelect } } },
-} as const satisfies Prisma.MembershipSelect;
+type MembershipRow = {
+	id: string;
+	userId: string;
+	user: { id: string; email: string; username: string; createdAt: Date } | null;
+	assignments: { role: { key: string; name: string } | null }[];
+};
 
-type MembershipWireRow = Prisma.MembershipGetPayload<{ select: typeof membershipSelect }>;
-
-const toWireMemberRow = (row: MembershipWireRow): WireMember =>
+const toWireMemberRow = (row: MembershipRow): WireMember =>
 	toWireMember({
-		row: row.user,
-		roles: row.assignments.map((assignment) => toRoleRef(assignment.role)),
+		row: required(row.user),
+		roles: row.assignments.map((assignment) => toRoleRef(required(assignment.role))),
 	});
+
+const memberView = (client: OrmSource) =>
+	client.orm.public.Membership.include('user', (user) => user.select(...memberWireFields)).include(
+		'assignments',
+		(assignments) => assignments.include('role', (role) => role.select(...roleRefFields)),
+	);
 
 @Injectable()
 export class MembersService {
@@ -57,53 +64,80 @@ export class MembersService {
 		query: ListMembersQuery;
 		workspaceId: string;
 	}): Promise<Paginated<WireMember>> {
-		const where: Prisma.MembershipWhereInput = {
-			workspaceId,
-			user: {
-				email: query.email ? { contains: query.email, mode: 'insensitive' } : undefined,
-				OR: query.search
-					? [
-							{ email: { contains: query.search, mode: 'insensitive' } },
-							{ username: { contains: query.search, mode: 'insensitive' } },
-						]
-					: undefined,
-			},
-		};
+		const search = query.search;
+		const email = query.email;
+		const sortField = query.sort ?? 'createdAt';
+		const descending = (query.order ?? 'desc') === 'desc';
 
-		const orderBy = {
-			user: { [query.sort ?? 'createdAt']: query.order ?? 'desc' },
-		} as Prisma.MembershipOrderByWithRelationInput;
+		const membersIn = (client: Db) =>
+			memberView(client)
+				.where({ workspaceId })
+				.where((membership) =>
+					membership.user.some((user) =>
+						and(
+							email === undefined ? all() : user.email.ilike(`%${email}%`),
+							search === undefined
+								? all()
+								: or(user.email.ilike(`%${search}%`), user.username.ilike(`%${search}%`)),
+						),
+					),
+				);
 
-		const page = await paginate({
+		const page = await paginate<MembershipRow>({
 			prisma: this.prisma,
 			query,
-			find: ({ client, window }) =>
-				client.membership.findMany({ where, orderBy, select: membershipSelect, ...window }),
-			count: ({ client }) => client.membership.count({ where }),
+			find: ({ client, window }) => {
+				const collection = membersIn(client).limit(window.limit).offset(window.offset);
+
+				if (sortField === 'createdAt') {
+					return descending
+						? collection.orderBy((row) => row.createdAt.desc()).all()
+						: collection.orderBy((row) => row.createdAt.asc()).all();
+				}
+
+				if (sortField === 'email') {
+					return descending
+						? collection.orderBy((row) => row.user.email.desc()).all()
+						: collection.orderBy((row) => row.user.email.asc()).all();
+				}
+
+				return descending
+					? collection.orderBy((row) => row.user.username.desc()).all()
+					: collection.orderBy((row) => row.user.username.asc()).all();
+			},
+			count: ({ client }) =>
+				membersIn(client)
+					.aggregate((aggregate) => ({ total: aggregate.count() }))
+					.then(({ total }) => total),
 		});
 
 		return { ...page, items: page.items.map(toWireMemberRow) };
 	}
 
 	async getById({ id, workspaceId }: { id: string; workspaceId: string }): Promise<WireMember> {
-		const membership = await this.prisma.membership.findUnique({
-			where: { userId_workspaceId: { userId: id, workspaceId } },
-			select: membershipSelect,
-		});
+		const membership = await memberView(this.prisma)
+			.whereUnique({ userId: id, workspaceId })
+			.first();
 		if (!membership) throw new AppException('NOT_FOUND');
 		return toWireMemberRow(membership);
 	}
 
 	async assignableRoles({ actor }: { actor: AuthActor }): Promise<RoleRef[]> {
-		const rows = await this.prisma.role.findMany({
-			where: { OR: [{ system: true }, { workspaceId: actor.workspaceId }] },
-			orderBy: [{ system: 'desc' }, { key: 'asc' }],
-			select: { key: true, name: true, permissions: { select: { permissionKey: true } } },
-		});
+		const rows = await this.prisma.orm.public.Role.where((role) =>
+			or(role.system.eq(true), role.workspaceId.eq(actor.workspaceId)),
+		)
+			.orderBy((role) => role.key.asc())
+			.select('key', 'name', 'system')
+			.include('permissions', (permissions) => permissions.select('permissionKey'))
+			.all();
 
 		const canRead = canReadRoles(actor);
 
 		return rows
+			.sort(
+				(left, right) =>
+					Number(right.system) - Number(left.system) || left.key.localeCompare(right.key),
+			)
 			.filter((role) => canRead || role.key === BASE_ROLE_KEY)
 			.filter((role) =>
 				this.guard.covers({
@@ -139,18 +173,16 @@ export class MembersService {
 
 		const passwordHash = await argon2.hash(input.password);
 
-		const membership = await this.prisma.$transaction(async (tx) => {
-			const user = await tx.user.create({
-				data: {
-					email: input.email,
-					username: input.username,
-					passwordHash,
-				},
+		const membership = await this.prisma.transaction(async (tx) => {
+			const user = await tx.orm.public.User.create({
+				email: input.email,
+				username: input.username,
+				passwordHash,
 			});
 
-			const created = await tx.membership.create({
-				data: { userId: user.id, workspaceId: actor.workspaceId },
-				select: { id: true },
+			const created = await tx.orm.public.Membership.create({
+				userId: user.id,
+				workspaceId: actor.workspaceId,
 			});
 
 			await replaceAssignments({
@@ -168,10 +200,7 @@ export class MembersService {
 				after: { user: user.email, roles: roles.map((role) => role.key).sort() },
 			});
 
-			return tx.membership.findUniqueOrThrow({
-				where: { id: created.id },
-				select: membershipSelect,
-			});
+			return memberView(tx).whereUnique({ id: created.id }).firstOrThrow();
 		});
 
 		return toWireMemberRow(membership);
@@ -186,10 +215,10 @@ export class MembersService {
 		id: string;
 		input: UpdateMemberInput;
 	}): Promise<WireMember> {
-		const membership = await this.prisma.membership.findUnique({
-			where: { userId_workspaceId: { userId: id, workspaceId: actor.workspaceId } },
-			select: membershipSelect,
-		});
+		const membership = await memberView(this.prisma)
+			.whereUnique({ userId: id, workspaceId: actor.workspaceId })
+			.first();
+
 		if (!membership) throw new AppException('NOT_FOUND');
 
 		const current = toWireMemberRow(membership);
@@ -199,13 +228,10 @@ export class MembersService {
 		if (input.username !== current.username)
 			await assertUserFieldFree({ prisma: this.prisma, field: 'username', value: input.username });
 
-		const updated = await this.prisma.$transaction(async (tx) => {
+		const updated = await this.prisma.transaction(async (tx) => {
 			await lockWorkspace({ client: tx, workspaceId: actor.workspaceId });
 
-			const fresh = await tx.membership.findUniqueOrThrow({
-				where: { id: membership.id },
-				select: membershipSelect,
-			});
+			const fresh = await memberView(tx).whereUnique({ id: membership.id }).firstOrThrow();
 			const held = toWireMemberRow(fresh).roles;
 
 			const next =
@@ -233,17 +259,12 @@ export class MembersService {
 				});
 			}
 
-			await tx.user.update({
-				where: { id },
-				data: { email: input.email, username: input.username },
+			await tx.orm.public.User.whereUnique({ id }).update({
+				email: input.email,
+				username: input.username,
 			});
 
-			if (next === null) {
-				return tx.membership.findUniqueOrThrow({
-					where: { id: membership.id },
-					select: membershipSelect,
-				});
-			}
+			if (next === null) return memberView(tx).whereUnique({ id: membership.id }).firstOrThrow();
 
 			await replaceAssignments({
 				client: tx,
@@ -266,10 +287,7 @@ export class MembersService {
 				});
 			}
 
-			return tx.membership.findUniqueOrThrow({
-				where: { id: membership.id },
-				select: membershipSelect,
-			});
+			return memberView(tx).whereUnique({ id: membership.id }).firstOrThrow();
 		});
 
 		return toWireMemberRow(updated);
@@ -282,33 +300,35 @@ export class MembersService {
 	async removeMany({ actor, ids }: { actor: AuthActor; ids: readonly string[] }): Promise<void> {
 		const userIds = [...new Set(ids)];
 
-		await this.prisma.$transaction(async (client) => {
+		await this.prisma.transaction(async (client) => {
 			await lockWorkspace({ client, workspaceId: actor.workspaceId });
 
-			const memberships = await client.membership.findMany({
-				where: { workspaceId: actor.workspaceId, userId: { in: userIds } },
-				select: {
-					id: true,
-					userId: true,
-					user: { select: { email: true } },
-					assignments: {
-						select: {
-							role: {
-								select: { key: true, permissions: { select: { permissionKey: true } } },
-							},
-						},
-					},
-				},
-			});
+			const memberships = await client.orm.public.Membership.where({
+				workspaceId: actor.workspaceId,
+			})
+				.where((membership) => membership.userId.in(userIds))
+				.select('id', 'userId')
+				.include('user', (user) => user.select('email'))
+				.include('assignments', (assignments) =>
+					assignments.include('role', (role) =>
+						role
+							.select('key')
+							.include('permissions', (permissions) => permissions.select('permissionKey')),
+					),
+				)
+				.all();
 
 			if (memberships.length !== userIds.length) throw new AppException('NOT_FOUND');
+
+			const rolesOfMember = (membership: (typeof memberships)[number]) =>
+				membership.assignments.map((assignment) => required(assignment.role));
 
 			for (const membership of memberships) {
 				this.guard.assertCanManage({
 					actor,
 					permissions: decodePermissions(
-						membership.assignments.flatMap((assignment) =>
-							assignment.role.permissions.map((row) => row.permissionKey),
+						rolesOfMember(membership).flatMap((role) =>
+							role.permissions.map((row) => row.permissionKey),
 						),
 					),
 					target: 'those members',
@@ -316,7 +336,7 @@ export class MembersService {
 			}
 
 			const owners = memberships.filter((membership) =>
-				membership.assignments.some((assignment) => assignment.role.key === 'OWNER'),
+				rolesOfMember(membership).some((role) => role.key === 'OWNER'),
 			);
 
 			if (owners.length > 0) {
@@ -334,9 +354,9 @@ export class MembersService {
 				}
 			}
 
-			await client.membership.deleteMany({
-				where: { workspaceId: actor.workspaceId, userId: { in: userIds } },
-			});
+			await client.orm.public.Membership.where({ workspaceId: actor.workspaceId })
+				.where((membership) => membership.userId.in(userIds))
+				.deleteAndCount();
 
 			for (const membership of memberships) {
 				await this.audit.record({
@@ -346,8 +366,10 @@ export class MembersService {
 					targetType: 'membership',
 					targetId: membership.id,
 					before: {
-						user: membership.user.email,
-						roles: membership.assignments.map((assignment) => assignment.role.key).sort(),
+						user: required(membership.user).email,
+						roles: rolesOfMember(membership)
+							.map((role) => role.key)
+							.sort(),
 					},
 				});
 			}

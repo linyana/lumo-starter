@@ -7,7 +7,7 @@ import {
 	type Permission,
 	type SystemRole,
 } from '@lumo/shared';
-import type { Prisma, PrismaClient } from '../../../generated/prisma/client.js';
+import type { DbClient, Queryable } from '../../../common/db/prisma.service.js';
 
 /**
  * Composite verbs the catalog no longer carries. A workspace's own roles still hold them, and the
@@ -18,84 +18,80 @@ const REPLACED_PERMISSIONS: Record<string, readonly Permission[]> = {
 	'role:write': ['role:create', 'role:update', 'role:delete'],
 };
 
-const upliftReplacedPermissions = async ({
-	tx,
-}: {
-	tx: Prisma.TransactionClient;
-}): Promise<void> => {
+const upliftReplacedPermissions = async ({ tx }: { tx: Queryable }): Promise<void> => {
 	for (const [replaced, replacements] of Object.entries(REPLACED_PERMISSIONS)) {
-		const holders = await tx.rolePermission.findMany({
-			where: { permissionKey: replaced },
-			select: { roleId: true },
-		});
+		const holders = await tx.orm.public.RolePermission.where({ permissionKey: replaced })
+			.select('roleId')
+			.all();
 
 		if (holders.length === 0) continue;
 
-		await tx.rolePermission.createMany({
-			data: holders.flatMap(({ roleId }) =>
+		await tx.orm.public.RolePermission.createAndCount(
+			holders.flatMap(({ roleId }) =>
 				replacements.map((permissionKey) => ({ roleId, permissionKey })),
 			),
-			skipDuplicates: true,
-		});
+			{ onConflict: 'skip' },
+		);
 	}
 };
 
-const singleSystemRole = async ({
-	tx,
-	key,
-}: {
-	tx: Prisma.TransactionClient;
-	key: SystemRole;
-}): Promise<{ id: string }> => {
-	const found = await tx.role.findMany({
-		where: { key, system: true },
-		orderBy: { createdAt: 'asc' },
-		select: { id: true },
-	});
+const singleSystemRole = async ({ tx, key }: { tx: Queryable; key: SystemRole }) => {
+	const found = await tx.orm.public.Role.where({ key, system: true })
+		.select('id')
+		.orderBy((role) => role.createdAt.asc())
+		.all();
 
 	const [keep, ...duplicates] = found;
 
 	if (duplicates.length > 0) {
-		await tx.role.deleteMany({ where: { id: { in: duplicates.map((role) => role.id) } } });
+		await tx.orm.public.Role.where((role) =>
+			role.id.in(duplicates.map((duplicate) => duplicate.id)),
+		).deleteAndCount();
 	}
 
 	return (
-		keep ??
-		(await tx.role.create({
-			data: { key, name: SYSTEM_ROLE_META[key], system: true },
-			select: { id: true },
-		}))
+		keep ?? (await tx.orm.public.Role.create({ key, name: SYSTEM_ROLE_META[key], system: true }))
 	);
 };
 
-export const syncAuthorizationCatalog = async ({ db }: { db: PrismaClient }): Promise<void> => {
-	await db.$transaction(async (tx) => {
+export const syncAuthorizationCatalog = async ({ client }: { client: DbClient }): Promise<void> => {
+	await client.transaction(async (tx) => {
 		for (const key of PERMISSION_KEYS) {
 			const { label, hint } = entryOf(key);
+			const description = `${label} — ${hint}`;
 
-			await tx.permission.upsert({
-				where: { key },
-				update: { description: `${label} — ${hint}` },
-				create: { key, description: `${label} — ${hint}` },
+			await tx.orm.public.Permission.upsert({
+				create: { key, description },
+				update: { description },
+				conflictOn: { key },
 			});
 		}
 
 		await upliftReplacedPermissions({ tx });
-		await tx.permission.deleteMany({ where: { key: { notIn: [...PERMISSION_KEYS] } } });
 
-		await tx.role.deleteMany({ where: { system: true, key: { notIn: [...SYSTEM_ROLES] } } });
+		await tx.orm.public.Permission.where((permission) =>
+			permission.key.notIn([...PERMISSION_KEYS]),
+		).deleteAndCount();
+
+		await tx.orm.public.Role.where({ system: true })
+			.where((role) => role.key.notIn([...SYSTEM_ROLES]))
+			.deleteAndCount();
 
 		for (const key of SYSTEM_ROLES) {
 			const role = await singleSystemRole({ tx, key });
 
-			await tx.role.update({ where: { id: role.id }, data: { name: SYSTEM_ROLE_META[key] } });
-			await tx.rolePermission.deleteMany({ where: { roleId: role.id } });
-			await tx.rolePermission.createMany({
-				data: SYSTEM_ROLE_PERMISSIONS[key].map((permissionKey) => ({
+			await tx.orm.public.Role.whereUnique({ id: role.id }).update({
+				name: SYSTEM_ROLE_META[key],
+			});
+
+			await tx.orm.public.RolePermission.where({ roleId: role.id }).deleteAndCount();
+
+			await tx.orm.public.RolePermission.createAndCount(
+				SYSTEM_ROLE_PERMISSIONS[key].map((permissionKey) => ({
 					roleId: role.id,
 					permissionKey,
 				})),
-			});
+			);
 		}
 	});
 };

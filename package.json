@@ -22,18 +22,20 @@
 		"db:up": "docker compose up -d --wait postgres",
 		"db:down": "docker compose down",
 		"db:reset": "docker compose down -v && docker compose up -d --wait postgres",
+		"db:contract": "pnpm --filter @lumo/api db:contract",
+		"db:plan": "pnpm --filter @lumo/api db:plan",
 		"db:migrate": "pnpm --filter @lumo/api db:migrate",
-		"db:generate": "pnpm --filter @lumo/api db:generate",
+		"db:verify": "pnpm --filter @lumo/api db:verify",
 		"db:seed": "pnpm --filter @lumo/api db:seed",
 		"db:catalog": "pnpm --filter @lumo/api db:catalog",
 		"db:studio": "pnpm --filter @lumo/api db:studio"
 	},
 	"devDependencies": {
 		"@types/node": "catalog:",
-		"oxfmt": "^0.76.0",
-		"oxlint": "^1.91.0",
-		"turbo": "^2.11.10",
+		"oxfmt": "^0.82.0",
+		"oxlint": "^1.97.0",
+		"turbo": "^2.11.14",
 		"typescript": "catalog:",
-		"vitest": "^5.1.1"
+		"vitest": "^5.1.2"
 	}
 }

@@ -1,14 +1,13 @@
 import type { Member as WireMember, RoleRef } from '@lumo/shared';
-import type { Prisma, User as UserRow } from '../../../generated/prisma/client.js';
 
-export const memberWireSelect = {
-	id: true,
-	email: true,
-	username: true,
-	createdAt: true,
-} as const satisfies Prisma.UserSelect;
+export const memberWireFields = ['id', 'email', 'username', 'createdAt'] as const;
 
-export type MemberWireRow = Pick<UserRow, 'id' | 'email' | 'username' | 'createdAt'>;
+export type MemberWireRow = {
+	id: string;
+	email: string;
+	username: string;
+	createdAt: Date;
+};
 
 export const toWireMember = ({
 	row,

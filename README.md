@@ -1,7 +1,7 @@
 # lumo-starter
 
 Full-stack starter: **React 19 + React Router 8 (data mode) + Vite 8 + Tailwind 4 + lumo-ui** on the
-front, **NestJS 12 + Prisma 7 + PostgreSQL** on the back, wired together by a shared package that is
+front, **NestJS 12 + Prisma ORM 8 + PostgreSQL** on the back, wired together by a shared package that is
 the single source of truth for types, validation and permissions.
 
 ```
@@ -19,8 +19,8 @@ pnpm install
 cp .env.example .env          # two keys, both already correct for local dev
 
 pnpm db:up                    # Postgres 17 in Docker (waits for healthy)
-pnpm db:generate              # Prisma client → apps/api/src/generated/prisma
-pnpm db:migrate               # create + apply the initial migration
+pnpm db:contract              # contract.prisma → contract.json + contract.d.ts
+pnpm db:migrate               # apply migrations/app to the database
 pnpm db:seed                  # one workspace, three members
 
 pnpm dev                      # web :5173 (proxying /api) + api :3000
@@ -97,8 +97,10 @@ Root scripts fan out through Turborepo.
 | `pnpm test` / `test:watch`            | vitest over the guards, the catalog codec and the shared rules |
 | `pnpm format` / `format:check`        | oxfmt                                                          |
 | `pnpm db:up` / `db:down` / `db:reset` | Docker Compose                                                 |
-| `pnpm db:migrate`                     | `prisma migrate dev`                                           |
-| `pnpm db:generate`                    | regenerate the Prisma client after a schema edit               |
+| `pnpm db:contract`                    | `prisma contract emit`, after every edit to the contract       |
+| `pnpm db:plan`                        | `prisma migration plan --name <change>`                        |
+| `pnpm db:migrate`                     | `prisma db migrate`, which also points the `db` ref at it      |
+| `pnpm db:verify`                      | `prisma db verify`, the database against the contract          |
 | `pnpm db:catalog`                     | sync the permission catalog + system roles, nothing else       |
 | `pnpm db:seed`                        | the same sync, then the demo accounts                          |
 | `pnpm db:studio`                      | Prisma Studio                                                  |
@@ -374,10 +376,11 @@ a field holds its fields with `useAutoSave({ form, schema, initial, endpoint })`
 field being left, sends that field alone when it differs from the last confirmed value, and returns
 `blur`, `enter`, `busy` and `failed` for the control.
 
-**Change a table** — edit `prisma/schema.prisma`, `pnpm db:migrate`, `pnpm db:generate`.
+**Change a table** — edit `apps/api/src/prisma/contract.prisma`, then `pnpm db:contract`,
+`pnpm db:plan --name <change>` and `pnpm db:migrate`.
 
 Migrations were squashed into one `init` while the starter had no deployments; `pnpm db:reset` drops
-the volume and replays it.
+the volume, and `pnpm db:migrate` replays `apps/api/migrations` onto it.
 
 **Watch a loading state** — set `API_DELAY_MS=1200` in `.env` and restart the API: every response,
 including failures and `POST /auth/refresh`, arrives that many milliseconds later, so the app's own
@@ -392,11 +395,14 @@ believable.
 The reasoning behind each is in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — this list is only
 the action to take.
 
-- **Prisma 7** — the connection lives in `apps/api/prisma.config.ts`, not in the schema. Run
-  `pnpm db:generate` after `install` and after every schema edit (ARCHITECTURE §3, Version notes).
+- **Prisma ORM 8** — the models are `apps/api/src/prisma/contract.prisma` and the connection is
+  `apps/api/prisma.config.ts`; there is no `schema.prisma` and no generated client. `pnpm db:contract`
+  after every contract edit, and commit `contract.json` and `contract.d.ts` with it
+  (ARCHITECTURE §3, Version notes).
 - **The API is ESM** — every relative import ends in `.js`. A CommonJS build only _appears_ to work
   (ARCHITECTURE §9).
-- **TypeScript is pinned to 5.9** — Nest's DI needs `emitDecoratorMetadata` (Version notes).
+- **TypeScript is pinned to 6** — Nest's CLI and `tsup`'s declaration step both need the compiler
+  API, which TypeScript 7 does not ship (Version notes).
 - **The UI kit belongs to this repository** — `apps/web/src/components` is maintained here, not
   installed from a registry: no `bunx shadcn add`, no upstream to diff against, no `components.json`.
   It is grouped by what a component is for — `form/ overlay/ display/ feedback/ navigation/ data/` —
@@ -455,8 +461,10 @@ the action to take.
 .
 ├── apps
 │   ├── api
-│   │   ├── prisma/{schema.prisma, seed.ts}
-│   │   ├── prisma.config.ts             # Prisma 7 connection config
+│   │   ├── migrations/                  # planned migrations, one folder each
+│   │   ├── src/prisma/{contract.prisma,contract.json,contract.d.ts,db.ts}
+│   │   ├── src/prisma/{seed.ts,catalog.ts}
+│   │   ├── prisma.config.ts             # Prisma ORM 8 contract + connection config
 │   │   ├── src/common/                  # pipes, filters, guards, swagger, db
 │   │   └── src/modules/{audit,auth,authorization,members,roles,workspaces,health}
 │   └── web

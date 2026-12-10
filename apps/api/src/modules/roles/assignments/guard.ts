@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { effectivePermissions, type Permission, type RoleRef } from '@lumo/shared';
-import type { Prisma } from '../../../generated/prisma/client.js';
 import { decodePermissions } from '../../../common/db/codec/index.js';
+import type { OrmSource, Queryable } from '../../../common/db/prisma.service.js';
+import { required } from '../../../common/db/required/index.js';
 import { AppException } from '../../../common/errors/app.exception.js';
 import type { AuthActor } from '../../../common/types/index.js';
 import { lockWorkspace, ownersLeft, type ResolvedRole } from './index.js';
@@ -9,8 +10,8 @@ import { lockWorkspace, ownersLeft, type ResolvedRole } from './index.js';
 const keysOf = (roles: readonly { key: string }[]): string[] =>
 	roles.map((role) => role.key).sort();
 
-type GuardClient = Pick<Prisma.TransactionClient, 'membership' | '$queryRaw'>;
-type GrantClient = Pick<Prisma.TransactionClient, 'roleAssignment'>;
+type GuardClient = Queryable;
+type GrantClient = OrmSource;
 
 const uncovered = ({
 	actor,
@@ -78,14 +79,15 @@ export class AssignmentGuard {
 		client: GrantClient;
 		membershipId: string;
 	}): Promise<Permission[]> {
-		const assignments = await client.roleAssignment.findMany({
-			where: { membershipId },
-			select: { role: { select: { permissions: { select: { permissionKey: true } } } } },
-		});
+		const assignments = await client.orm.public.RoleAssignment.where({ membershipId })
+			.include('role', (role) =>
+				role.include('permissions', (permissions) => permissions.select('permissionKey')),
+			)
+			.all();
 
 		return decodePermissions(
 			assignments.flatMap((assignment) =>
-				assignment.role.permissions.map((row) => row.permissionKey),
+				required(assignment.role).permissions.map((row) => row.permissionKey),
 			),
 		);
 	}

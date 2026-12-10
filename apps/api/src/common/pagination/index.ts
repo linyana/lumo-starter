@@ -1,10 +1,11 @@
 import { clampPage, pageCountOf, type Paginated, type Pagination } from '@lumo/shared';
-import type { Prisma } from '../../generated/prisma/client.js';
-import type { PrismaService } from '../db/prisma.service.js';
+import type { Db, PrismaService } from '../db/prisma.service.js';
 
-const windowOf = ({ page, pageSize }: Pagination): { skip: number; take: number } => ({
-	skip: (page - 1) * pageSize,
-	take: pageSize,
+type Window = { limit: number; offset: number };
+
+const windowOf = ({ page, pageSize }: Pagination): Window => ({
+	limit: pageSize,
+	offset: (page - 1) * pageSize,
 });
 
 export const paginate = async <Row>({
@@ -15,16 +16,14 @@ export const paginate = async <Row>({
 }: {
 	prisma: PrismaService;
 	query: Pagination;
-	find: (args: {
-		client: PrismaService;
-		window: { skip: number; take: number };
-	}) => Prisma.PrismaPromise<Row[]>;
-	count: (args: { client: PrismaService }) => Prisma.PrismaPromise<number>;
+	find: (args: { client: Db; window: Window }) => PromiseLike<Row[]>;
+	count: (args: { client: Db }) => PromiseLike<number>;
 }): Promise<Paginated<Row>> => {
-	const [total, rows] = await prisma.$transaction([
-		count({ client: prisma }),
-		find({ client: prisma, window: windowOf(query) }),
-	]);
+	const [total, rows] = await prisma.transaction(async (client) => {
+		const total = await count({ client });
+		const rows = await find({ client, window: windowOf(query) });
+		return [total, rows] as const;
+	});
 
 	const pageCount = pageCountOf({ total, pageSize: query.pageSize });
 	const page = clampPage({ page: query.page, pageCount });
@@ -32,7 +31,7 @@ export const paginate = async <Row>({
 	const items =
 		page === query.page
 			? rows
-			: await find({ client: prisma, window: windowOf({ ...query, page }) });
+			: await find({ client: prisma.client, window: windowOf({ ...query, page }) });
 
 	return { items, page, pageSize: query.pageSize, pageCount, total };
 };

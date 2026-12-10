@@ -18,7 +18,7 @@ export class CatalogSyncService implements OnApplicationBootstrap {
 			return;
 		}
 
-		await syncAuthorizationCatalog({ db: this.prisma });
+		await syncAuthorizationCatalog({ client: this.prisma.client });
 		this.logger.log('Permission catalog and system roles are in step with the code');
 	}
 }

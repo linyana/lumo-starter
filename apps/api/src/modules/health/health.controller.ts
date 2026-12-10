@@ -30,7 +30,7 @@ export class HealthController {
 	private async checkDatabase(): Promise<HealthIndicatorResult> {
 		const indicator = this.indicator.check('database');
 		try {
-			await this.prisma.$queryRaw`SELECT 1`;
+			await this.prisma.ping();
 			return indicator.up();
 		} catch (error) {
 			return indicator.down({

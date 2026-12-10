@@ -1,0 +1,152 @@
+// use prisma-8
+
+extension pg_trgm {}
+
+model User {
+  id           Uuid   @id @onCreate(uuid())
+  email        String(storage: varchar, length: 254) @unique
+  username     String(storage: varchar, length: 32) @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    temporal.UpdatedAt
+
+  memberships   Membership[]
+  refreshTokens RefreshToken[]
+  settings      Setting[]
+
+  @@index(expression: sql`"email" gin_trgm_ops, "username" gin_trgm_ops`, type: "gin", name: "users_search_trgm")
+  @@map("users")
+}
+
+model Workspace {
+  id        Uuid   @id @onCreate(uuid())
+  slug      String(storage: varchar, length: 32) @unique
+  name      String(storage: varchar, length: 80)
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+
+  memberships   Membership[]
+  roles         Role[]
+  refreshTokens RefreshToken[]
+
+  @@map("workspaces")
+}
+
+model Membership {
+  id          Uuid   @id @onCreate(uuid())
+  userId      Uuid
+  workspaceId Uuid
+  createdAt   DateTime @default(now())
+  updatedAt   temporal.UpdatedAt
+
+  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  assignments RoleAssignment[]
+
+  @@unique([userId, workspaceId])
+  @@index([workspaceId])
+  @@map("memberships")
+}
+
+model Permission {
+  key         String(storage: varchar, length: 64) @id
+  description String(storage: varchar, length: 160)
+
+  roles RolePermission[]
+
+  @@map("permissions")
+}
+
+model Role {
+  id          Uuid    @id @onCreate(uuid())
+  key         String(storage: varchar, length: 32)
+  name        String(storage: varchar, length: 80)
+  description String(storage: varchar, length: 255)?
+  system      Boolean @default(false)
+  workspaceId Uuid?
+  createdAt   DateTime @default(now())
+  updatedAt   temporal.UpdatedAt
+
+  workspace   Workspace?       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  permissions RolePermission[]
+  assignments RoleAssignment[]
+
+  @@unique([workspaceId, key])
+  @@map("roles")
+}
+
+model RolePermission {
+  roleId        Uuid
+  permissionKey String(storage: varchar, length: 64)
+
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission Permission @relation(fields: [permissionKey], references: [key], onDelete: Cascade)
+
+  @@id([roleId, permissionKey])
+  @@index([permissionKey])
+  @@map("role_permissions")
+}
+
+model RoleAssignment {
+  membershipId Uuid
+  roleId       Uuid
+  createdAt    DateTime @default(now())
+
+  membership Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([membershipId, roleId])
+  @@index([roleId])
+  @@map("role_assignments")
+}
+
+model AuditEvent {
+  id          Uuid   @id @onCreate(uuid())
+  workspaceId Uuid
+  actorUserId Uuid?
+  actorEmail  String(storage: varchar, length: 254)?
+  action      String(storage: varchar, length: 48)
+  targetType  String(storage: varchar, length: 32)
+  targetId    Uuid
+  before      Jsonb?
+  after       Jsonb?
+  createdAt   DateTime @default(now())
+
+  @@index([workspaceId, createdAt])
+  @@index([targetType, targetId])
+  @@index([actorUserId])
+  @@map("audit_events")
+}
+
+model Setting {
+  id      Uuid   @id @onCreate(uuid())
+  type    String(storage: varchar, length: 32)
+  ownerId Uuid
+  content Jsonb  @default(json`{}`)
+
+  createdAt DateTime @default(now())
+  updatedAt temporal.UpdatedAt
+
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@unique([type, ownerId])
+  @@map("settings")
+}
+
+model RefreshToken {
+  id          Uuid   @id @onCreate(uuid())
+  tokenHash   String @unique
+  userId      Uuid
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspaceId Uuid
+  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  expiresAt   DateTime
+  revokedAt   DateTime?
+  replacedBy  Uuid?
+  createdAt   DateTime @default(now())
+
+  @@index([userId])
+  @@index([workspaceId])
+  @@index([expiresAt])
+  @@map("refresh_tokens")
+}

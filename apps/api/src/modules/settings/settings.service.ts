@@ -1,20 +1,17 @@
-import { userSettingContentDefaults, userSettingContentSchema } from '@lumo/shared';
 import { Injectable } from '@nestjs/common';
+import { userSettingContentDefaults, userSettingContentSchema } from '@lumo/shared';
 import type { UpdateUserSettingInput, UserSetting, UserSettingContent } from '@lumo/shared';
-import type { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../common/db/prisma.service.js';
 import { storedContent, toWireUserSetting } from './mapper/index.js';
 
-const scopeOf = (userId: string): Prisma.SettingWhereUniqueInput => ({
-	type_ownerId: { type: 'user', ownerId: userId },
-});
+const scopeOf = (userId: string) => ({ type: 'user', ownerId: userId });
 
 @Injectable()
 export class SettingsService {
 	constructor(private readonly prisma: PrismaService) {}
 
 	async mine(userId: string): Promise<UserSetting> {
-		const row = await this.prisma.setting.findUnique({ where: scopeOf(userId) });
+		const row = await this.prisma.orm.public.Setting.whereUnique(scopeOf(userId)).first();
 		return toWireUserSetting(row);
 	}
 
@@ -25,19 +22,19 @@ export class SettingsService {
 		userId: string;
 		input: UpdateUserSettingInput;
 	}): Promise<UserSetting> {
-		const where = scopeOf(userId);
+		const scope = scopeOf(userId);
 
-		const current = await this.prisma.setting.findUnique({ where });
+		const current = await this.prisma.orm.public.Setting.whereUnique(scope).first();
 		const content: UserSettingContent = userSettingContentSchema.parse({
 			...userSettingContentDefaults,
 			...storedContent(current?.content),
 			...input,
 		});
 
-		const row = await this.prisma.setting.upsert({
-			where,
-			create: { type: 'user', ownerId: userId, content },
+		const row = await this.prisma.orm.public.Setting.upsert({
+			create: { ...scope, content },
 			update: { content },
+			conflictOn: scope,
 		});
 
 		return toWireUserSetting(row);

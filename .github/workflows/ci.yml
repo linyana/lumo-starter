@@ -31,7 +31,7 @@ jobs:
 
       - run: pnpm --filter @lumo/shared build
 
-      - run: pnpm --filter @lumo/api db:generate
+      - run: pnpm --filter @lumo/api db:contract
 
       - run: pnpm check
       - run: pnpm build

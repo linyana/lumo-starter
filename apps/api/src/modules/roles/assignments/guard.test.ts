@@ -26,11 +26,20 @@ const role = (key: string, permissions: Permission[]): ResolvedRole => ({
 type AssignClient = Parameters<AssignmentGuard['assertCanAssign']>[0]['client'];
 type GrantClient = Parameters<AssignmentGuard['permissionsOf']>[0]['client'];
 
-const clientWithOwners = (owners: number): AssignClient =>
-	({
-		membership: { count: () => Promise.resolve(owners) },
-		$queryRaw: () => Promise.resolve([]),
-	}) as unknown as AssignClient;
+/** Only what `lockWorkspace` and `ownersLeft` touch, stubbed down to the one answer they need. */
+const clientWithOwners = (owners: number): AssignClient => {
+	const membership = {
+		where: () => membership,
+		aggregate: () => Promise.resolve({ total: owners }),
+	};
+
+	return {
+		orm: { public: { Membership: membership } },
+		raw: { sql: () => ({ returnsRow: () => ({ build: () => ({}) }) }) },
+		sql: { public: { workspaces: { columns: { id: 'pg/uuid@1' } } } },
+		query: () => Promise.resolve([]),
+	} as unknown as AssignClient;
+};
 
 describe('AssignmentGuard.assertCanGrantPermissions', () => {
 	const guard = new AssignmentGuard();
@@ -87,12 +96,20 @@ describe('AssignmentGuard.assertCanManage', () => {
 describe('AssignmentGuard.permissionsOf', () => {
 	it('expands a membership through its roles', async () => {
 		const client = {
-			roleAssignment: {
-				findMany: () =>
-					Promise.resolve([
-						{ role: { permissions: [{ permissionKey: 'member:read' }] } },
-						{ role: { permissions: [{ permissionKey: 'audit:read' }] } },
-					]),
+			orm: {
+				public: {
+					RoleAssignment: {
+						where: () => ({
+							include: () => ({
+								all: () =>
+									Promise.resolve([
+										{ role: { permissions: [{ permissionKey: 'member:read' }] } },
+										{ role: { permissions: [{ permissionKey: 'audit:read' }] } },
+									]),
+							}),
+						}),
+					},
+				},
 			},
 		} as unknown as GrantClient;
 
