@@ -103,8 +103,7 @@ Root scripts fan out through Turborepo.
 | `pnpm db:plan`                        | `prisma migration plan --name <change>`                        |
 | `pnpm db:migrate`                     | `prisma db migrate`, which also points the `db` ref at it      |
 | `pnpm db:verify`                      | `prisma db verify`, the database against the contract          |
-| `pnpm db:catalog`                     | sync the permission catalog + system roles, nothing else       |
-| `pnpm db:seed`                        | the same sync, then the demo accounts                          |
+| `pnpm db:seed`                        | sync the catalog and system roles, then the demo accounts      |
 | `pnpm db:studio`                      | Prisma Studio                                                  |
 
 CI runs `pnpm check` (which includes the test suite) and then `pnpm build`.
@@ -155,9 +154,10 @@ Two fields, two jobs:
 - **`group`** (`read` / `create` / `update` / `delete`) only says which column a capability is filed
   under. It is presentation: a column never claims that holding it implies anything.
 - **`parent`** is the only relation with meaning. A capability that refines another one implies it:
-  a `member:export` refining `member:read` would grant `member:read`, and `effectivePermissions()`
-  walks that upward, once. The reverse never holds at check time — a role carrying only
-  `member:read` would not satisfy `member:export`. The role form pre-ticks refinements when a parent
+  `member:export` refines `member:read`, so a role that may download the member list also reads it,
+  and `effectivePermissions()` walks that upward, once. The reverse never holds at check time — a role
+  carrying only `member:read` does not satisfy `member:export`, which is why the Export button is on
+  the members screen for some people and not others. The role form pre-ticks refinements when a parent
   is taken, so the default is everything under it; the stored grant is still one key per ticked box.
 
 `permissionTree()` turns the catalog into rows (resources) and cells (groups) holding roots and their
@@ -188,6 +188,7 @@ session = { accessToken, user, permissions, workspace, workspaces }
           // permissions = what this actor may do in `workspace`; the token carries only sub + wid
 
 GET    /api/members           ?page&pageSize&search&sort&order      (member:read)
+GET    /api/members/export    ?search&email&sort&order              (member:export)  CSV, not enveloped
 GET    /api/members/assignable-roles                                (member:read)
 GET    /api/members/:id                                              (member:read)
 POST   /api/members           { email, username, password, roles? }  (member:create)
@@ -326,9 +327,8 @@ own it.
 **Add a permission** — add the key to `PERMISSION_KEYS` and describe it in `PERMISSION_CATALOG`: a
 label, a hint, and the `group` it is filed under. Refining an existing capability is one more field,
 `parent: '<the key it refines>'`. Then require it on the route it governs with `@RequirePermissions` —
-the boot audit refuses a catalog entry that guards nothing. The catalog syncs itself on the next API
-boot; `pnpm db:catalog` does the same thing by hand, for a deploy that would rather not write from the
-app. Guards, nav and buttons follow: the role form needs no change, it draws whatever the catalog says.
+the boot audit refuses a catalog entry that guards nothing. The catalog syncs itself on every API
+boot. Guards, nav and buttons follow: the role form needs no change, it draws whatever the catalog says.
 
 **Add a role** — two shapes, picked deliberately:
 
@@ -409,16 +409,14 @@ believable.
   the same component taken apart. All of it is linted, formatted and edited like the rest of `src`.
 - **The AI skill** is landed locally, not committed: it goes to `.agents/skills/lumo-ui`
   (`bunx skills`), and `bunx skills update` refreshes it.
-- **`.env` holds only `DATABASE_URL`, `JWT_ACCESS_SECRET` and `SYNC_PERMISSION_CATALOG`** — everything
-  else is a constant in `apps/api/src/common/config/runtime/index.ts` (port, log level, token
-  lifetimes, throttling). The exception is `API_DELAY_MS`, a test knob rather than config: it holds
-  every response back so spinners and empty states are visible, `@SkipDelay()` opts a route out, and
-  production ignores it. `SYNC_PERMISSION_CATALOG=off` is the escape hatch for a deployment that
-  would rather run `pnpm db:catalog` itself than let the app write the catalog on boot.
+- **`.env` holds only `DATABASE_URL` and `JWT_ACCESS_SECRET`** — everything else is a constant in
+  `apps/api/src/common/config/runtime/index.ts` (port, log level, token lifetimes, throttling). The
+  exception is `API_DELAY_MS`, a test knob rather than config: it holds every response back so
+  spinners and empty states are visible, `@SkipDelay()` opts a route out, and production ignores it.
 - **Cookies are host-only**, `Secure` outside development. A subdomain deployment widens the cookie
   domain in `refresh-cookie/index.ts` and nowhere else — a security decision, not a config change.
 - **Permissions are code, roles are rows** — `PERMISSIONS` is the only place an action is defined and
-  `syncAuthorizationCatalog` copies it into the `permissions` table on boot (or on `pnpm db:catalog`);
+  `syncAuthorizationCatalog` copies it into the `permissions` table on every boot;
   roles exist in the database because a workspace may invent them at runtime. Never write a
   permission row by hand.
 - **System roles cannot be edited through the API** — `system = true` rows belong to

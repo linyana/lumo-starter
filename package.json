@@ -27,7 +27,6 @@
 		"db:migrate": "pnpm --filter @lumo/api db:migrate",
 		"db:verify": "pnpm --filter @lumo/api db:verify",
 		"db:seed": "pnpm --filter @lumo/api db:seed",
-		"db:catalog": "pnpm --filter @lumo/api db:catalog",
 		"db:studio": "pnpm --filter @lumo/api db:studio"
 	},
 	"devDependencies": {

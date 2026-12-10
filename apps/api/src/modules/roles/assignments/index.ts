@@ -55,7 +55,8 @@ export const roleByKey = async ({
 	if (!role)
 		throw new AppException({
 			code: 'INTERNAL',
-			message: 'The role catalog is missing a system role — run pnpm db:catalog',
+			message:
+				'The role catalog is missing a system role — restart the API, which syncs it on boot',
 		});
 
 	return role;

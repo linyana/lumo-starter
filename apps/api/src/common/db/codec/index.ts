@@ -15,7 +15,7 @@ export const decodePermissions = (keys: readonly string[]): Permission[] => {
 
 	if (dropped.size > 0) {
 		logger.warn(
-			`Ignoring permissions that left the catalog: ${[...dropped].join(', ')} — run pnpm db:catalog`,
+			`Ignoring permissions that left the catalog: ${[...dropped].join(', ')} — the next boot drops them from every role`,
 		);
 	}
 
