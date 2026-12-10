@@ -1,8 +1,14 @@
-import type { CreateRoleInput, Role, UpdateRoleInput } from '@lumo/shared';
+import type {
+	CreateRoleInput,
+	ListRolesQuery,
+	Paginated,
+	Role,
+	UpdateRoleInput,
+} from '@lumo/shared';
 import { api } from '@/lib';
 
-const list = (): Promise<Role[]> =>
-	api.get<{ roles: Role[] }>({ url: '/roles' }).then((payload) => payload.roles);
+const list = (query: ListRolesQuery): Promise<Paginated<Role>> =>
+	api.get<Paginated<Role>>({ url: '/roles', params: { ...query } });
 
 const get = (id: string): Promise<Role> =>
 	api.get<{ role: Role }>({ url: `/roles/${id}` }).then((payload) => payload.role);

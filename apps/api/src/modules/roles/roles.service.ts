@@ -1,14 +1,21 @@
 import { Injectable } from '@nestjs/common';
-import type { CreateRoleInput, Role as WireRole, UpdateRoleInput } from '@lumo/shared';
-import { and, or } from '@prisma/orm-postgres/orm-client';
+import type {
+	CreateRoleInput,
+	ListRolesQuery,
+	Paginated,
+	Role as WireRole,
+	UpdateRoleInput,
+} from '@lumo/shared';
+import { all, and, or } from '@prisma/orm-postgres/orm-client';
 import { decodePermissions } from '../../common/db/codec/index.js';
 import { DbService } from '../../common/db/db.service.js';
-import type { OrmSource } from '../../common/db/db.service.js';
+import type { Db, OrmSource } from '../../common/db/db.service.js';
 import { AppException } from '../../common/errors/app.exception.js';
+import { paginate } from '../../common/pagination/index.js';
 import type { AuthActor } from '../../common/types/index.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AssignmentGuard } from './assignments/guard.js';
-import { permissionFields, roleWireFields, toWireRole } from './mapper/index.js';
+import { permissionFields, roleWireFields, toWireRole, type RoleWireRow } from './mapper/index.js';
 
 type RoleSnapshotRow = {
 	key: string;
@@ -50,18 +57,59 @@ export class RolesService {
 		private readonly guard: AssignmentGuard,
 	) {}
 
-	async list({ workspaceId }: { workspaceId: string }): Promise<WireRole[]> {
-		const rows = await roleView(this.db)
-			.where((role) => or(role.system.eq(true), role.workspaceId.eq(workspaceId)))
-			.orderBy((role) => role.key.asc())
-			.all();
+	async list({
+		query,
+		workspaceId,
+	}: {
+		query: ListRolesQuery;
+		workspaceId: string;
+	}): Promise<Paginated<WireRole>> {
+		const search = query.search;
+		const name = query.name;
+		const sortField = query.sort;
+		const descending = query.order === 'desc';
 
-		return rows
-			.sort(
-				(left, right) =>
-					Number(right.system) - Number(left.system) || left.key.localeCompare(right.key),
-			)
-			.map(toWireRole);
+		const rolesIn = (client: Db) =>
+			roleView(client)
+				.where((role) => or(role.system.eq(true), role.workspaceId.eq(workspaceId)))
+				.where((role) =>
+					and(
+						name === undefined ? all() : role.name.ilike(`%${name}%`),
+						search === undefined
+							? all()
+							: or(role.name.ilike(`%${search}%`), role.key.ilike(`%${search}%`)),
+					),
+				);
+
+		const page = await paginate<RoleWireRow>({
+			db: this.db,
+			query,
+			find: ({ client, window }) => {
+				const collection = rolesIn(client).limit(window.limit).offset(window.offset);
+
+				if (sortField === 'name') {
+					return descending
+						? collection.orderBy((role) => role.name.desc()).all()
+						: collection.orderBy((role) => role.name.asc()).all();
+				}
+
+				if (sortField === 'key') {
+					return descending
+						? collection.orderBy((role) => role.key.desc()).all()
+						: collection.orderBy((role) => role.key.asc()).all();
+				}
+
+				return collection
+					.orderBy([(role) => role.workspaceId.asc({ nulls: 'first' }), (role) => role.key.asc()])
+					.all();
+			},
+			count: ({ client }) =>
+				rolesIn(client)
+					.aggregate((aggregate) => ({ total: aggregate.count() }))
+					.then(({ total }) => total),
+		});
+
+		return { ...page, items: page.items.map(toWireRole) };
 	}
 
 	async findById({ workspaceId, id }: { workspaceId: string; id: string }): Promise<WireRole> {

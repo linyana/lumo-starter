@@ -2,16 +2,18 @@ import { Controller, Delete, Get, HttpCode, HttpStatus, Patch, Post } from '@nes
 import { ApiTags } from '@nestjs/swagger';
 import {
 	createRoleSchema,
+	listRolesQuerySchema,
 	roleParamsSchema,
 	updateRoleSchema,
 	type CreateRoleInput,
+	type ListRolesQuery,
 	type RoleParams,
 	type UpdateRoleInput,
 } from '@lumo/shared';
 import { CurrentActor } from '../../common/decorators/current-user.decorator.js';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator.js';
 import { SkipEnvelope } from '../../common/decorators/skip-envelope.decorator.js';
-import { ZodBody, ZodParams } from '../../common/pipes/zod-validation.pipe.js';
+import { ZodBody, ZodParams, ZodQuery } from '../../common/pipes/zod-validation.pipe.js';
 import { ApiZodBody } from '../../common/swagger/zod-openapi/index.js';
 import type { AuthActor } from '../../common/types/index.js';
 import { RolesService } from './roles.service.js';
@@ -23,8 +25,11 @@ export class RolesController {
 
 	@Get()
 	@RequirePermissions('role:read')
-	async list(@CurrentActor() actor: AuthActor) {
-		return { roles: await this.roles.list({ workspaceId: actor.workspaceId }) };
+	async list(
+		@ZodQuery(listRolesQuerySchema) query: ListRolesQuery,
+		@CurrentActor() actor: AuthActor,
+	) {
+		return this.roles.list({ query, workspaceId: actor.workspaceId });
 	}
 
 	@Get(':id')
