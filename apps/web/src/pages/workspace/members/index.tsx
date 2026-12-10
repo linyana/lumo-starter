@@ -4,6 +4,7 @@ import { useAssignableRoles, useQuery } from '@/hooks';
 import { Can } from '@/providers/auth';
 import { useSetting } from '@/providers/setting';
 import { CreateMember } from './create';
+import { ExportMembers } from './export';
 import { MemberList } from './list';
 
 const MembersScreen = ({ pageSize }: { pageSize: number }) => {
@@ -20,9 +21,14 @@ const MembersScreen = ({ pageSize }: { pageSize: number }) => {
 					</p>
 				</div>
 
-				<Can access={{ permission: 'member:create' }}>
-					<CreateMember roles={roles} rolesLoading={rolesLoading} onCreated={list.reload} />
-				</Can>
+				<div className="flex items-center gap-2">
+					<Can access={{ permission: 'member:export' }}>
+						<ExportMembers list={list} />
+					</Can>
+					<Can access={{ permission: 'member:create' }}>
+						<CreateMember roles={roles} rolesLoading={rolesLoading} onCreated={list.reload} />
+					</Can>
+				</div>
 			</div>
 			<MemberList list={list} roles={roles} rolesLoading={rolesLoading} />
 		</div>

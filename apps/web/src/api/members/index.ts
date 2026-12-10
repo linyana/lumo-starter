@@ -6,10 +6,19 @@ import type {
 	RoleRef,
 	UpdateMemberInput,
 } from '@lumo/shared';
-import { api } from '@/lib';
+import { api, http } from '@/lib';
 
 const list = (query: ListMembersQuery): Promise<Paginated<Member>> =>
 	api.get<Paginated<Member>>({ url: '/members', params: { ...query } });
+
+const exportCsv = async (query: ListMembersQuery): Promise<Blob> => {
+	const response = await http.get<Blob>('/members/export', {
+		params: { ...query },
+		responseType: 'blob',
+	});
+
+	return response.data;
+};
 
 const create = (input: CreateMemberInput): Promise<Member> =>
 	api.post<{ member: Member }>({ url: '/members', body: input }).then((payload) => payload.member);
@@ -29,4 +38,4 @@ const remove = (id: string): Promise<void> => api.send({ method: 'delete', url: 
 const removeMany = (ids: string[]): Promise<void> =>
 	api.send({ method: 'post', url: '/members/batch-delete', body: { ids } });
 
-export const membersApi = { list, create, update, remove, removeMany, assignableRoles };
+export const membersApi = { list, create, update, remove, removeMany, assignableRoles, exportCsv };

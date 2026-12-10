@@ -1,4 +1,5 @@
 export * from './control';
+export * from './download';
 export * from './form';
 export * from './http';
 export * from './measure';

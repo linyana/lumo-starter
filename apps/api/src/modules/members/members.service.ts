@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
 	BASE_ROLE_KEY,
+	PAGE_SIZE_MAX,
 	SYSTEM_ROLE_META,
 	type CreateMemberInput,
 	type ListMembersQuery,
@@ -28,6 +29,7 @@ import {
 	rolesByKey,
 } from '../roles/assignments/index.js';
 import { roleRefFields, toRoleRef } from '../roles/mapper/index.js';
+import { membersToCsv } from './csv/index.js';
 import { memberWireFields, toWireMember } from './mapper/index.js';
 
 type MembershipRow = {
@@ -112,6 +114,25 @@ export class MembersService {
 		});
 
 		return { ...page, items: page.items.map(toWireMemberRow) };
+	}
+
+	async exportCsv({
+		query,
+		workspaceId,
+	}: {
+		query: ListMembersQuery;
+		workspaceId: string;
+	}): Promise<string> {
+		const pageSize = PAGE_SIZE_MAX;
+		const first = await this.list({ query: { ...query, page: 1, pageSize }, workspaceId });
+		const members: WireMember[] = [...first.items];
+
+		for (let page = 2; page <= first.pageCount; page += 1) {
+			const next = await this.list({ query: { ...query, page, pageSize }, workspaceId });
+			members.push(...next.items);
+		}
+
+		return membersToCsv(members);
 	}
 
 	async getById({ id, workspaceId }: { id: string; workspaceId: string }): Promise<WireMember> {

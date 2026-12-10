@@ -1,4 +1,4 @@
-import { Controller, Delete, Get, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
+import { Controller, Delete, Get, Header, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
 	batchDeleteMembersSchema,
@@ -38,6 +38,18 @@ export class MembersController {
 	@RequirePermissions('member:read')
 	async assignableRoles(@CurrentActor() actor: AuthActor) {
 		return { roles: await this.members.assignableRoles({ actor }) };
+	}
+
+	@Get('export')
+	@RequirePermissions('member:export')
+	@SkipEnvelope()
+	@Header('content-type', 'text/csv; charset=utf-8')
+	@Header('content-disposition', 'attachment; filename="members.csv"')
+	async exportCsv(
+		@ZodQuery(listMembersQuerySchema) query: ListMembersQuery,
+		@CurrentActor() actor: AuthActor,
+	) {
+		return this.members.exportCsv({ query, workspaceId: actor.workspaceId });
 	}
 
 	@Get(':id')

@@ -16,6 +16,7 @@ export const PERMISSION_GROUPS = [
 
 export const PERMISSION_KEYS = [
 	'member:read',
+	'member:export',
 	'member:create',
 	'member:update',
 	'member:delete',
@@ -32,6 +33,12 @@ export const PERMISSION_KEYS = [
  */
 export const PERMISSION_CATALOG = {
 	'member:read': { group: 'read', label: 'View members', hint: 'See who belongs here' },
+	'member:export': {
+		group: 'read',
+		label: 'Export members',
+		hint: 'Download the list as CSV',
+		parent: 'member:read',
+	},
 	'member:create': { group: 'create', label: 'Invite members', hint: 'Add someone new' },
 	'member:update': {
 		group: 'update',
