@@ -9,7 +9,7 @@
 		"start": "node dist/main.js",
 		"typecheck": "tsc --noEmit",
 		"lint": "oxlint",
-		"db:contract": "prisma contract emit",
+		"db:contract": "prisma contract emit && oxfmt src/prisma/contract.json src/prisma/contract.d.ts",
 		"db:plan": "prisma migration plan",
 		"db:migrate": "prisma db migrate",
 		"db:verify": "prisma db verify",
