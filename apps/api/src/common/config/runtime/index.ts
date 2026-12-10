@@ -12,7 +12,9 @@ export const DB_POOL = {
 	max: 10,
 	min: 2,
 	keepAlive: true,
-	connectionTimeoutMillis: 3_000,
+	// A handshake, not a statement: Docker Desktop's port forwarder on Windows can hold one
+	// for seconds, so this stays wide enough not to abort a healthy connect.
+	connectionTimeoutMillis: 10_000,
 	idleTimeoutMillis: 30_000,
 	// Server-side cap on a single statement.
 	statement_timeout: 10_000,
@@ -22,3 +24,5 @@ export const DB_POOL = {
 } as const;
 
 export const DB_TRANSACTION = { timeout: 10_000 } as const;
+
+export const DB_CONNECT_RETRY = { attempts: 3, backoffMs: 1_000 } as const;
