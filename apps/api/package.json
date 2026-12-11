@@ -14,7 +14,8 @@
 		"db:migrate": "prisma db migrate",
 		"db:verify": "prisma db verify",
 		"db:seed": "tsx src/prisma/seed.ts",
-		"db:studio": "prisma studio"
+		"db:studio": "prisma studio",
+		"perf": "tsx perf/load.ts"
 	},
 	"dependencies": {
 		"@lumo/shared": "workspace:*",

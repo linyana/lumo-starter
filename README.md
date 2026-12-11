@@ -105,6 +105,7 @@ Root scripts fan out through Turborepo.
 | `pnpm db:verify`                      | `prisma db verify`, the database against the contract          |
 | `pnpm db:seed`                        | sync the catalog and system roles, then the demo accounts      |
 | `pnpm db:studio`                      | Prisma Studio                                                  |
+| `pnpm perf`                           | load probe: throughput and percentiles, see _Measuring it_     |
 
 CI runs `pnpm check` (which includes the test suite) and then `pnpm build`.
 
@@ -233,12 +234,15 @@ Success: `{ "data": … }`. Failure: `{ "error": { code, message, details? } }` 
 
 ## Authentication model
 
-- **Access token** — short-lived JWT (15m, `ACCESS_TOKEN_TTL`), returned in the body, kept in
+- **Access token** — short-lived JWT (5m, `ACCESS_TOKEN_TTL`), returned in the body, kept in
   memory by the client (`src/lib/http/client.ts`). Never `localStorage`, never a cookie. It carries
-  `sub` and `wid` (the workspace it acts inside) and **no authorization at all**: `JwtAuthGuard`
-  resolves the actor's roles and permissions from the database on every request, so a role edit or a
-  removed membership takes effect on the next call rather than on the next token. Switching
-  workspaces means a new token, not a new request shape.
+  `sub`, `wid`, `mid` and **the grant itself** (`roles`, `perms`), so authorizing a request is a
+  signature check and nothing else: no query, no cache lookup, no session store (`common/auth/claims`).
+  The price is that a role edit, a permission change or a removed membership reaches that user on
+  their next token instead of their next request — which is why the token is 5 minutes and why
+  `refresh` re-reads the grant from the database. Switching workspaces means a new token, not a new
+  request shape. A token minted before a permission left `PERMISSIONS` fails to parse and answers
+  `UNAUTHORIZED`, so the client refreshes instead of running on a stale list.
 - **Refresh token** — opaque random string in an `httpOnly` cookie scoped to `Path=/api/auth`,
   stored server-side only as a SHA-256 hash, rotated on every use. A session belongs to one workspace,
   so a refresh restores the workspace the user switched to, and a revoked membership ends it.
@@ -255,6 +259,85 @@ Success: `{ "data": … }`. Failure: `{ "error": { code, message, details? } }` 
 Deploy the SPA and the API on the same origin behind a reverse proxy (`/api` → api). Cross-site
 cookies would require `SameSite=None; Secure` and a CSRF token, which this starter deliberately
 avoids.
+
+---
+
+## Running more than one instance
+
+One container is one Node process holding no state a request depends on: no session store, no
+in-memory grant cache, no sticky routing. Scaling is "copy the container and put a balancer in
+front", and every choice below exists to keep that true.
+
+- **Authorization costs no query.** `JwtAuthGuard` reads the grant from the token
+  (`common/guards/jwt-auth.guard.ts`), which is what keeps database load proportional to _data_ read
+  rather than to _requests served_. Adding instances adds capacity; it does not add logins' worth of
+  `SELECT`s.
+- **The pool belongs to the driver** (`common/db/db.service.ts`), which opens each connection with
+  `statement_timeout` and `application_name` in its **startup packet** (`DB_SESSION`). A startup
+  setting is the session default, so `RESET ALL` restores it and a transaction-pooling proxy cannot
+  move a statement onto a connection that lacks it. `DB_POOL` sizes the pool; `poolOptions` is the
+  only shape that survives PgBouncer.
+- **The connection budget is `instances × DB_POOL.max`.** Postgres allows `max_connections` (100 in
+  the compose file) in total, so past ~9 instances add PgBouncer in transaction mode and lower `max`,
+  or lower `max` and add replicas — either way the number to watch lives in this repository, not on a
+  server.
+- **Rate limits count a principal** (`ActorThrottlerGuard`), not an address: behind a balancer every
+  client can share one address, and one client can hold many. The counter is per instance, so the
+  effective limit is `instances × THROTTLE.limit` until a shared store is plugged in.
+- **Overload fails fast.** `connectionTimeoutMillis` (3 s) turns a saturated pool into a retryable
+  `503 SERVICE_UNAVAILABLE` rather than a request parked for half a minute, and `statement_timeout`
+  caps a runaway statement at the server.
+- **Pagination reads in parallel.** `paginate` runs the count and the page as two concurrent
+  statements, not inside a transaction: a transaction cost two extra round trips per list response
+  and bought only the promise that `total` and `items` agree, which a concurrent insert breaks for a
+  caller anyway. Measured on the dev box: 203 → 334 requests/s on `/api/members`.
+- **The port is `PORT`**, defaulting to 3000, because a container platform assigns it.
+
+### Pooling in front of Postgres
+
+PgBouncer in transaction mode works, and is what lets `instances × DB_POOL.max` exceed
+`max_connections`. Two things were verified against a live PgBouncer 1.24 in that mode:
+
+- The driver's `DateStyle` and a startup `application_name` arrive intact: `options=-c
+  application_name=lumo-api` is accepted and the name shows in `pg_stat_activity`.
+- **A startup `statement_timeout` is rejected** — `unsupported startup parameter in options:
+  statement_timeout`, a connection-level `08P01`. So a deployment behind PgBouncer either whitelists
+  it (`ignore_startup_parameters`, which drops the timeout — do not) or sets it on the role
+  (`ALTER ROLE lumo SET statement_timeout = '10s'`). The second is the one that keeps the guarantee,
+  and it is deliberately not a migration: DDL on a large table would inherit the same 10 s.
+
+---
+
+## Measuring it
+
+`pnpm perf` logs in, then drives `/api/members` and `/api/auth/me` for a fixed window and prints
+throughput, p50/p95/p99 and every refusal by reason. It reads `GET /api/health`, which reports the
+query percentiles the client collects, so a run tells you whether the API or the database is the wall.
+
+```bash
+API_DELAY_MS=0 pnpm --filter @lumo/api dev    # a delay caps every run at 1 request/second
+pnpm perf                                     # CONCURRENCY, DURATION_S, PATHS, BASE_URL, THROTTLE_LIMIT
+```
+
+`THROTTLE_LIMIT` exists for exactly this: at the shipped 120/minute every run measures the limiter
+after the first second. Leave it unset in production.
+
+Two numbers from this repo's dev box (Windows, Postgres in Docker Desktop, no delay, one instance):
+
+|                                       | before     | after      |
+| ------------------------------------- | ---------- | ---------- |
+| `GET /api/health`, single request p50 | 15 ms      | 3 ms       |
+| `/api/members`, 10 connections        | 203 req/s  | 334 req/s  |
+| ceiling from ~30 connections on       | ~210 req/s | ~320 req/s |
+
+The 15 ms was `delay(0)`: `DelayInterceptor` piped every response through rxjs `delay`, which schedules
+one timer per request even when the delay is zero, and a timer on this platform resolves in
+milliseconds of wall clock.
+
+The plateau is the dev box, not the code: every round trip crosses Docker Desktop's user-space port
+forwarder, which costs ~12 ms under concurrency against 0.6 ms into Postgres directly. An application
+process in the same network as the database removes that hop entirely — run the probe on the target
+before sizing it.
 
 ---
 
