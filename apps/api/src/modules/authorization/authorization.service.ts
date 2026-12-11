@@ -4,7 +4,7 @@ import { decodePermissions } from '../../common/db/codec/index.js';
 import type { OrmSource } from '../../common/db/db.service.js';
 import { DbService } from '../../common/db/db.service.js';
 import { required } from '../../common/db/required/index.js';
-import type { AuthActor } from '../../common/types/index.js';
+import type { ResolvedActor } from '../../common/types/index.js';
 import { toRoleRef } from '../roles/mapper/index.js';
 
 type AssignedRole = {
@@ -42,7 +42,7 @@ export class AuthorizationService {
 	}: {
 		userId: string;
 		workspaceId: string;
-	}): Promise<AuthActor | null> {
+	}): Promise<ResolvedActor | null> {
 		const membership = await this.db.orm.public.Membership.whereUnique({ userId, workspaceId })
 			.include('user', (user) => user.select('id', 'email', 'username', 'createdAt'))
 			.include('assignments', (assignments) =>

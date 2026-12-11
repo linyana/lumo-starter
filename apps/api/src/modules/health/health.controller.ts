@@ -7,6 +7,7 @@ import {
 	type HealthIndicatorResult,
 } from '@nestjs/terminus';
 import { DbService } from '../../common/db/db.service.js';
+import { querySnapshot } from '../../common/db/metrics/index.js';
 import { Public } from '../../common/decorators/public.decorator.js';
 import { SkipEnvelope } from '../../common/decorators/skip-envelope.decorator.js';
 
@@ -24,7 +25,13 @@ export class HealthController {
 	@Get()
 	@HealthCheck()
 	check() {
-		return this.health.check([() => this.checkDatabase()]);
+		return this.health.check([() => this.checkDatabase(), () => this.checkQueries()]);
+	}
+
+	/** The percentiles a capacity decision needs: when `p99` climbs while `failed` is flat, the next
+	 * instance buys more than the next migration does. */
+	private checkQueries(): HealthIndicatorResult {
+		return this.indicator.check('queries').up(querySnapshot());
 	}
 
 	private async checkDatabase(): Promise<HealthIndicatorResult> {

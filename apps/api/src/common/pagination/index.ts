@@ -19,11 +19,10 @@ export const paginate = async <Row>({
 	find: (args: { client: Db; window: Window }) => PromiseLike<Row[]>;
 	count: (args: { client: Db }) => PromiseLike<number>;
 }): Promise<Paginated<Row>> => {
-	const [total, rows] = await db.transaction(async (client) => {
-		const total = await count({ client });
-		const rows = await find({ client, window: windowOf(query) });
-		return [total, rows] as const;
-	});
+	const [total, rows] = await Promise.all([
+		count({ client: db.client }),
+		find({ client: db.client, window: windowOf(query) }),
+	]);
 
 	const pageCount = pageCountOf({ total, pageSize: query.pageSize });
 	const page = clampPage({ page: query.page, pageCount });

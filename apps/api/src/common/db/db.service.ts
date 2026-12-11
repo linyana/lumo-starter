@@ -8,8 +8,9 @@ import postgres, {
 } from '@prisma/orm-postgres/runtime';
 import pg from 'pg';
 import type { Contract } from '../../prisma/contract.js';
-import { DB_CONNECT_RETRY, DB_POOL, DB_TRANSACTION } from '../config/runtime/index.js';
+import { DB_CONNECT_RETRY, DB_POOL, DB_SESSION, DB_TRANSACTION } from '../config/runtime/index.js';
 import { contract } from './contract.js';
+import { queryMetrics } from './metrics/index.js';
 
 const logger = new Logger('DbService');
 
@@ -42,6 +43,23 @@ const reasonOf = (error: unknown): string => {
 	return error instanceof Error ? error.name : String(error);
 };
 
+/** pg reads `options` out of the connection string and sends it in the startup packet. */
+const withStartupOptions = ({
+	url,
+	settings,
+}: {
+	url: string;
+	settings: Record<string, number | string>;
+}): string => {
+	const startup = Object.entries(settings)
+		.map(([name, value]) => `-c ${name}=${String(value).replace(/[\\ ]/g, '\\$&')}`)
+		.join(' ');
+	const parsed = new URL(url);
+	const given = parsed.searchParams.get('options');
+	parsed.searchParams.set('options', given === null ? startup : `${given} ${startup}`);
+	return parsed.toString();
+};
+
 /**
  * The client, a transaction, and the slices of each a helper relies on. A helper takes the slice it
  * needs rather than `DbClient` so the same one accepts either.
@@ -55,25 +73,24 @@ export type Queryable = OrmSource & RawSource;
 
 @Injectable()
 export class DbService implements OnModuleInit, OnModuleDestroy {
+	/** The pool is the driver's: it opens connections with the startup settings above, so no
+	 * statement pays for a round trip to re-apply them, and no proxy can lose them. */
 	readonly client: DbClient;
 	readonly orm: Db['orm'];
+	readonly #url: string;
 	readonly #endpoint: string;
 
 	constructor(config: ConfigService) {
-		const connectionString = config.getOrThrow<string>('DATABASE_URL');
-		this.#endpoint = endpointOf(connectionString);
+		this.#url = config.getOrThrow<string>('DATABASE_URL');
+		this.#endpoint = endpointOf(this.#url);
 
-		const pool = new pg.Pool({
-			connectionString,
-			...DB_POOL,
+		this.client = postgres({
+			contract,
+			url: withStartupOptions({ url: this.#url, settings: DB_SESSION }),
+			poolOptions: DB_POOL,
+			transactionOptions: DB_TRANSACTION,
+			middleware: [queryMetrics],
 		});
-
-		// An idle client dying (database restart, network blip) is otherwise silent.
-		pool.on('error', (err: Error) => {
-			logger.warn(`Database client error: ${err.message}`);
-		});
-
-		this.client = postgres({ contract, pg: pool, transactionOptions: DB_TRANSACTION });
 		this.orm = this.client.orm;
 	}
 
@@ -88,22 +105,27 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
 	}
 
 	/**
-	 * The client binds to the pool without opening a socket, so the first real connection is the
-	 * probe below: that is the step worth retrying while Docker's port forwarder wakes up.
+	 * The client connects once and stays bound: a failed `connect()` leaves it unable to retry, so
+	 * the wait for a server that is still starting up happens on a throwaway connection.
 	 */
 	async onModuleInit(): Promise<void> {
+		await this.#waitForServer();
 		await this.client.connect();
-		await this.#connectWithRetry();
 		logger.log('Connected to PostgreSQL');
 	}
 
-	async #connectWithRetry(): Promise<void> {
+	async #waitForServer(): Promise<void> {
 		for (let attempt = 1; ; attempt++) {
+			const probe = new pg.Client({
+				connectionString: this.#url,
+				connectionTimeoutMillis: DB_POOL.connectionTimeoutMillis,
+			});
+
 			try {
-				await this.ping();
+				await probe.connect();
+				await probe.query('SELECT 1');
 				return;
 			} catch (error) {
-				const reason = reasonOf(error);
 				if (attempt >= DB_CONNECT_RETRY.attempts) {
 					throw new Error(
 						`PostgreSQL at ${this.#endpoint} was unreachable after ${DB_CONNECT_RETRY.attempts} attempts`,
@@ -113,9 +135,11 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
 
 				const delay = DB_CONNECT_RETRY.backoffMs * attempt;
 				logger.warn(
-					`Connection attempt ${attempt}/${DB_CONNECT_RETRY.attempts} to ${this.#endpoint} failed (${reason}); retrying in ${delay} ms`,
+					`Connection attempt ${attempt}/${DB_CONNECT_RETRY.attempts} to ${this.#endpoint} failed (${reasonOf(error)}); retrying in ${delay} ms`,
 				);
 				await sleep(delay);
+			} finally {
+				await probe.end().catch(() => undefined);
 			}
 		}
 	}

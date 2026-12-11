@@ -2,12 +2,13 @@ import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR, DiscoveryModule } from '@nestjs/core';
 import { JwtModule } from '@nestjs/jwt';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
 import { validateEnv } from './common/config/env/index.js';
 import { LOG_LEVEL, THROTTLE, isProduction } from './common/config/runtime/index.js';
 import { DbModule } from './common/db/db.module.js';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
+import { ActorThrottlerGuard } from './common/guards/actor-throttler.guard.js';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { PermissionsGuard } from './common/guards/permissions.guard.js';
 import { RouteAccessAudit } from './common/guards/route-access.audit.js';
@@ -58,8 +59,10 @@ import { MembersModule } from './modules/members/members.module.js';
 		HealthModule,
 	],
 	providers: [
-		{ provide: APP_GUARD, useClass: ThrottlerGuard },
+		// The order is the order a request meets them: prove the grant, then count the request against
+		// the principal that grant names, then ask whether the grant covers the route.
 		{ provide: APP_GUARD, useClass: JwtAuthGuard },
+		{ provide: APP_GUARD, useClass: ActorThrottlerGuard },
 		{ provide: APP_GUARD, useClass: PermissionsGuard },
 		RouteAccessAudit,
 		{ provide: APP_FILTER, useClass: AllExceptionsFilter },

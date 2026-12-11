@@ -8,10 +8,12 @@ import type {
 	Session,
 } from '@lumo/shared';
 import argon2 from 'argon2';
+import { claimsOf } from '../../common/auth/claims/index.js';
 import { DbService } from '../../common/db/db.service.js';
 import { required } from '../../common/db/required/index.js';
 import { assertUserFieldFree } from '../../common/db/unique/index.js';
 import { AppException } from '../../common/errors/app.exception.js';
+import type { ResolvedActor } from '../../common/types/index.js';
 import { AuthorizationService } from '../authorization/authorization.service.js';
 import { replaceAssignments, roleByKey } from '../roles/assignments/index.js';
 import { toWireMember } from '../members/mapper/index.js';
@@ -91,10 +93,21 @@ export class AuthService {
 	}
 
 	async refresh(rawToken: string): Promise<AuthenticatedResult> {
-		const { userId, workspaceId, tokens } = await this.tokens.rotate(rawToken);
-		const session = await this.session({ userId, workspaceId });
+		const rotated = await this.tokens.rotate(rawToken);
+		const actor = await this.actorOf({ userId: rotated.userId, workspaceId: rotated.workspaceId });
 
-		return { ...session, accessToken: tokens.accessToken, tokens };
+		const accessToken = await this.tokens.signAccess({ claims: claimsOf({ actor }) });
+		const session = await this.sessionOf({ actor });
+
+		return {
+			...session,
+			accessToken,
+			tokens: {
+				accessToken,
+				refreshToken: rotated.refreshToken,
+				refreshExpiresAt: rotated.refreshExpiresAt,
+			},
+		};
 	}
 
 	async switchWorkspace({
@@ -127,30 +140,7 @@ export class AuthService {
 		userId: string;
 		workspaceId: string;
 	}): Promise<Session> {
-		const actor = await this.authorization.resolveActor({ userId, workspaceId });
-
-		if (!actor)
-			throw new AppException({
-				code: 'FORBIDDEN',
-				message: 'You are not a member of that workspace',
-			});
-
-		const memberships = await this.db.orm.public.Membership.where({ userId })
-			.include('workspace', (workspace) => workspace.select(...workspaceWireFields))
-			.orderBy((member) => member.createdAt.asc())
-			.all();
-
-		const workspaces = memberships.map((member) => required(member.workspace));
-		const workspace = workspaces.find((candidate) => candidate.id === workspaceId);
-
-		if (!workspace) throw new AppException('NOT_FOUND');
-
-		return {
-			user: toWireMember({ row: actor, roles: actor.roles }),
-			permissions: actor.permissions,
-			workspace: toWireWorkspace(workspace),
-			workspaces: workspaces.map(toWireWorkspace),
-		};
+		return this.sessionOf({ actor: await this.actorOf({ userId, workspaceId }) });
 	}
 
 	async updateProfile({
@@ -207,9 +197,47 @@ export class AuthService {
 		userId: string;
 		workspaceId: string;
 	}): Promise<AuthenticatedResult> {
-		const tokens = await this.tokens.issue({ userId, workspaceId });
-		const session = await this.session({ userId, workspaceId });
+		const actor = await this.actorOf({ userId, workspaceId });
+		const tokens = await this.tokens.issue({ claims: claimsOf({ actor }) });
+		const session = await this.sessionOf({ actor });
 
 		return { ...session, accessToken: tokens.accessToken, tokens };
+	}
+
+	private async actorOf({
+		userId,
+		workspaceId,
+	}: {
+		userId: string;
+		workspaceId: string;
+	}): Promise<ResolvedActor> {
+		const actor = await this.authorization.resolveActor({ userId, workspaceId });
+
+		if (!actor)
+			throw new AppException({
+				code: 'FORBIDDEN',
+				message: 'You are not a member of that workspace',
+			});
+
+		return actor;
+	}
+
+	private async sessionOf({ actor }: { actor: ResolvedActor }): Promise<Session> {
+		const memberships = await this.db.orm.public.Membership.where({ userId: actor.id })
+			.include('workspace', (workspace) => workspace.select(...workspaceWireFields))
+			.orderBy((member) => member.createdAt.asc())
+			.all();
+
+		const workspaces = memberships.map((member) => required(member.workspace));
+		const workspace = workspaces.find((candidate) => candidate.id === actor.workspaceId);
+
+		if (!workspace) throw new AppException('NOT_FOUND');
+
+		return {
+			user: toWireMember({ row: actor, roles: actor.roles }),
+			permissions: actor.permissions,
+			workspace: toWireWorkspace(workspace),
+			workspaces: workspaces.map(toWireWorkspace),
+		};
 	}
 }

@@ -1,5 +1,16 @@
-import { Controller, Delete, Get, Header, HttpCode, HttpStatus, Patch, Post } from '@nestjs/common';
+import {
+	Controller,
+	Delete,
+	Get,
+	Header,
+	HttpCode,
+	HttpStatus,
+	Patch,
+	Post,
+	StreamableFile,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
+import { Readable } from 'node:stream';
 import {
 	batchDeleteMembersSchema,
 	createMemberSchema,
@@ -49,7 +60,9 @@ export class MembersController {
 		@ZodQuery(listMembersQuerySchema) query: ListMembersQuery,
 		@CurrentActor() actor: AuthActor,
 	) {
-		return this.members.exportCsv({ query, workspaceId: actor.workspaceId });
+		return new StreamableFile(
+			Readable.from(this.members.exportCsv({ query, workspaceId: actor.workspaceId })),
+		);
 	}
 
 	@Get(':id')

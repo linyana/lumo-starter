@@ -8,8 +8,6 @@ import { AssignmentGuard } from './guard.js';
 const actorHolding = (permissions: Permission[]): AuthActor => ({
 	id: 'user-1',
 	email: 'manager@lumo.dev',
-	username: 'morgan',
-	createdAt: new Date('2026-01-01T00:00:00.000Z'),
 	workspaceId: 'workspace-1',
 	membershipId: 'membership-1',
 	roles: [{ key: 'MANAGER', name: 'Manager' }],

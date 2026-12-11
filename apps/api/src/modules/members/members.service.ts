@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
 	BASE_ROLE_KEY,
-	PAGE_SIZE_MAX,
 	SYSTEM_ROLE_META,
 	type CreateMemberInput,
 	type ListMembersQuery,
@@ -13,7 +12,7 @@ import {
 import { all, and, or } from '@prisma/orm-postgres/orm-client';
 import argon2 from 'argon2';
 import { DbService } from '../../common/db/db.service.js';
-import type { Db, OrmSource } from '../../common/db/db.service.js';
+import type { OrmSource } from '../../common/db/db.service.js';
 import { required } from '../../common/db/required/index.js';
 import { decodePermissions } from '../../common/db/codec/index.js';
 import { assertUserFieldFree } from '../../common/db/unique/index.js';
@@ -29,7 +28,7 @@ import {
 	rolesByKey,
 } from '../roles/assignments/index.js';
 import { roleRefFields, toRoleRef } from '../roles/mapper/index.js';
-import { membersToCsv } from './csv/index.js';
+import { MEMBER_CSV_HEADER, memberCsvLine } from './csv/index.js';
 import { memberWireFields, toWireMember } from './mapper/index.js';
 
 type MembershipRow = {
@@ -51,6 +50,30 @@ const memberView = (client: OrmSource) =>
 		(assignments) => assignments.include('role', (role) => role.select(...roleRefFields)),
 	);
 
+const membersIn = ({
+	client,
+	workspaceId,
+	search,
+	email,
+}: {
+	client: OrmSource;
+	workspaceId: string;
+	search?: string;
+	email?: string;
+}) =>
+	memberView(client)
+		.where({ workspaceId })
+		.where((membership) =>
+			membership.user.some((user) =>
+				and(
+					email === undefined ? all() : user.email.ilike(`%${email}%`),
+					search === undefined
+						? all()
+						: or(user.email.ilike(`%${search}%`), user.username.ilike(`%${search}%`)),
+				),
+			),
+		);
+
 @Injectable()
 export class MembersService {
 	constructor(
@@ -71,25 +94,13 @@ export class MembersService {
 		const sortField = query.sort ?? 'createdAt';
 		const descending = (query.order ?? 'desc') === 'desc';
 
-		const membersIn = (client: Db) =>
-			memberView(client)
-				.where({ workspaceId })
-				.where((membership) =>
-					membership.user.some((user) =>
-						and(
-							email === undefined ? all() : user.email.ilike(`%${email}%`),
-							search === undefined
-								? all()
-								: or(user.email.ilike(`%${search}%`), user.username.ilike(`%${search}%`)),
-						),
-					),
-				);
-
 		const page = await paginate<MembershipRow>({
 			db: this.db,
 			query,
 			find: ({ client, window }) => {
-				const collection = membersIn(client).limit(window.limit).offset(window.offset);
+				const collection = membersIn({ client, workspaceId, search, email })
+					.limit(window.limit)
+					.offset(window.offset);
 
 				if (sortField === 'createdAt') {
 					return descending
@@ -108,7 +119,7 @@ export class MembersService {
 					: collection.orderBy((row) => row.user.username.asc()).all();
 			},
 			count: ({ client }) =>
-				membersIn(client)
+				membersIn({ client, workspaceId, search, email })
 					.aggregate((aggregate) => ({ total: aggregate.count() }))
 					.then(({ total }) => total),
 		});
@@ -116,23 +127,30 @@ export class MembersService {
 		return { ...page, items: page.items.map(toWireMemberRow) };
 	}
 
-	async exportCsv({
+	/**
+	 * One query for the whole filtered set, written to the caller row by row. Paging here would cost
+	 * a round trip per page, keep the last page's connection busy while the client waits, and hold
+	 * the entire set in memory before a single byte left the process.
+	 */
+	async *exportCsv({
 		query,
 		workspaceId,
 	}: {
 		query: ListMembersQuery;
 		workspaceId: string;
-	}): Promise<string> {
-		const pageSize = PAGE_SIZE_MAX;
-		const first = await this.list({ query: { ...query, page: 1, pageSize }, workspaceId });
-		const members: WireMember[] = [...first.items];
+	}): AsyncGenerator<string> {
+		yield MEMBER_CSV_HEADER;
 
-		for (let page = 2; page <= first.pageCount; page += 1) {
-			const next = await this.list({ query: { ...query, page, pageSize }, workspaceId });
-			members.push(...next.items);
-		}
+		const rows = membersIn({
+			client: this.db,
+			workspaceId,
+			search: query.search,
+			email: query.email,
+		})
+			.orderBy((row) => row.createdAt.desc())
+			.all();
 
-		return membersToCsv(members);
+		for await (const row of rows) yield memberCsvLine(toWireMemberRow(row));
 	}
 
 	async getById({ id, workspaceId }: { id: string; workspaceId: string }): Promise<WireMember> {
