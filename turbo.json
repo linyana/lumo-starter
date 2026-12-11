@@ -9,14 +9,9 @@
 			"outputs": ["dist/**", "!.vite", "!.turbo", "!node_modules"]
 		},
 		"dev": {
-			"dependsOn": ["^build"],
 			"cache": false,
-			"persistent": true
-		},
-		"@lumo/shared#dev": {
-			"dependsOn": ["build"],
-			"cache": false,
-			"persistent": true
+			"persistent": true,
+			"passThroughEnv": ["PORT", "THROTTLE_LIMIT"]
 		},
 		"typecheck": {
 			"dependsOn": ["^build"],
@@ -26,7 +21,6 @@
 			"outputs": []
 		},
 		"test": {
-			"dependsOn": ["^build"],
 			"outputs": []
 		}
 	}

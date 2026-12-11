@@ -93,7 +93,7 @@ Root scripts fan out through Turborepo.
 
 | Command                               | What it does                                                   |
 | ------------------------------------- | -------------------------------------------------------------- |
-| `pnpm dev`                            | shared (watch) + api (nest watch) + web (vite)                 |
+| `pnpm dev`                            | shared (tsup watch) + api (nest rspack watch) + web            |
 | `pnpm build`                          | shared → api → web, in dependency order                        |
 | `pnpm check`                          | format:check + lint + typecheck + test                         |
 | `pnpm test` / `test:watch`            | vitest over the guards, the catalog codec and the shared rules |
@@ -108,6 +108,39 @@ Root scripts fan out through Turborepo.
 | `pnpm perf`                           | load probe: throughput and percentiles, see _Measuring it_     |
 
 CI runs `pnpm check` (which includes the test suite) and then `pnpm build`.
+
+### Why the dev loop is fast
+
+The API is bundled, so a process start parses one file instead of 1223 modules, and a save recompiles
+one bundle instead of restarting onto a fresh module graph:
+
+| step                                        | unbundled | bundled |
+| ------------------------------------------- | --------- | ------- |
+| `pnpm dev` until the API answers            | 16.5 s    | 4.7 s   |
+| save → the API answers again                | 7.5 s     | 3.1 s   |
+| `node dist/main.js`, one production process | 6.3 s     | 1.6 s   |
+
+Two thirds of the bundled start is now V8 parsing 8.5 MB of JavaScript; the rest is Nest's own wiring.
+Three rules keep the numbers there:
+
+- **One compiler.** `nest-cli.json` picks `rspack` for `build` and `dev` alike, with
+  `bundleDependencies`, so there is no second config to keep in step — which is why the `swc` builder
+  and a `.swcrc` are deliberately not used here.
+- **`dev` declares no `dependsOn`** (`turbo.json`). A `^build` there puts `@lumo/shared`'s
+  declarations — seven seconds of `tsup` — in front of every start. The bundle reads
+  `packages/shared/dist/index.js`, which `postinstall` and `tsup --watch` produce.
+- **`tsup --watch` emits JS only** (`dts` is `!watching` in its config). Declarations exist for
+  `typecheck`, which turbo runs against a cached `build` — never for a dev start.
+
+Four packages stay outside the bundle because they cannot live in one: `argon2` (native addon),
+`pino` (its transport spawns a worker thread that resolves `pino-pretty` by name), `esbuild`
+(platform binary, pulled in by the Prisma toolchain) and `swagger-ui-dist` (served from disk). Nest
+writes them into `dist/package.json`, so deploying means `npm install --omit=dev` inside `dist/` — or
+shipping `node_modules` — before `node dist/main.js`.
+
+If a start regresses, count the graph instead of guessing: `node --cpu-prof dist/main.js` and look for
+`internalModuleStat`, or check that `bundleDependencies` did not stop bundling a dependency that grew
+a native binding.
 
 ---
 
@@ -477,6 +510,15 @@ believable.
 
 ## Gotchas
 
+- **The API ships as one bundle** — `nest-cli.json` sets `builder: rspack` with `bundleDependencies`,
+  so `dist/main.js` carries Nest, Prisma ORM and zod, and `dist/package.json` names the four that stay
+  external (`argon2`, `pino`, `esbuild`, `swagger-ui-dist`). `rspack.config.js` exists for one reason:
+  `@nestjs/terminus` imports `@nestjs/typeorm` from a `loadPeer()` nothing calls, and Nest's defaults
+  do not know that peer. A dependency that reads its own files or ships a native binding belongs
+  there or in `bundleDependencies.exclude` — not in a boot failure to debug. Expect your editor to
+  underline `bundleDependencies` as an unknown property: schemastore's schema for `nest-cli.json` has
+  `additionalProperties: false` and predates the flag, while the CLI does read it. `nest-cli.json`
+  itself must stay strict JSON, so the note lives here rather than next to the line.
 - **Prisma ORM 8** — the models are `apps/api/src/prisma/contract.prisma` and the connection is
   `apps/api/prisma.config.ts`; there is no `schema.prisma` and no generated client. `pnpm db:contract`
   after every contract edit, and commit `contract.json` and `contract.d.ts` with it — CI re-emits the
@@ -541,6 +583,8 @@ believable.
 .
 ├── apps
 │   ├── api
+│   │   ├── nest-cli.json                # rspack builder + bundleDependencies: the whole pipeline
+│   │   ├── rspack.config.js             # one IgnorePlugin for a peer `@nestjs/terminus` never loads
 │   │   ├── migrations/                  # planned migrations, one folder each
 │   │   ├── src/prisma/{contract.prisma,contract.json,contract.d.ts,db.ts}
 │   │   ├── src/prisma/{seed.ts,catalog.ts}

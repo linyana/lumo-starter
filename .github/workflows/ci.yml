@@ -16,6 +16,7 @@ jobs:
 
     env:
       DATABASE_URL: postgresql://lumo:lumo@localhost:5432/lumo?schema=public
+      TURBO_TELEMETRY_DISABLED: 1
 
     steps:
       - uses: actions/checkout@v4
@@ -29,7 +30,13 @@ jobs:
 
       - run: pnpm install --frozen-lockfile
 
-      - run: pnpm --filter @lumo/shared build
+      # @lumo/shared's declarations are the only build output typecheck waits for; keeping the
+      # cache across runs means an unchanged package never pays for it again.
+      - uses: actions/cache@v4
+        with:
+          path: .turbo
+          key: turbo-${{ runner.os }}-${{ github.sha }}
+          restore-keys: turbo-${{ runner.os }}-
 
       # contract.emit is committed, so a contract edit that was not re-emitted fails here.
       - run: pnpm --filter @lumo/api db:contract

@@ -21,7 +21,7 @@ async function bootstrap(): Promise<void> {
 
 	app.useSecurityHeaders();
 
-	if (!isProduction()) setupSwagger(app);
+	if (!isProduction()) await setupSwagger(app);
 
 	app.enableShutdownHooks();
 
