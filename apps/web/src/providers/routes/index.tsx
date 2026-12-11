@@ -224,11 +224,11 @@ const RootEntry = () => {
 	if (status === 'loading') return <FullPageLoader />;
 	if (workspace !== null)
 		return <Navigate to={workspaceHref({ slug: workspace.slug, path: 'overview' })} replace />;
-	if (designEnabled) return <Navigate to={designHome} replace />;
 	if (status === 'unreachable') return <SessionUnavailable />;
-	if (status === 'authenticated') return null;
+	if (status === 'anonymous') return <Navigate to="/login" replace />;
+	if (designEnabled) return <Navigate to={designHome} replace />;
 
-	return <Navigate to="/login" replace />;
+	return null;
 };
 
 const AuthorizedShell = () => {
