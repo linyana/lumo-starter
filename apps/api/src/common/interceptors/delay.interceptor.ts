@@ -27,6 +27,10 @@ export class DelayInterceptor implements NestInterceptor {
 			context.getClass(),
 		]);
 
-		return next.handle().pipe(delay(skip ? 0 : this.ms));
+		// `delay(0)` is not free: rxjs schedules a timer, and a timer on this platform resolves in
+		// milliseconds of wall clock. No delay means no scheduler at all.
+		if (skip || this.ms === 0) return next.handle();
+
+		return next.handle().pipe(delay(this.ms));
 	}
 }
