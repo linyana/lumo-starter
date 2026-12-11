@@ -6,6 +6,7 @@ import {
 	HttpStatus,
 	Logger,
 } from '@nestjs/common';
+import { SqlConnectionError } from '@prisma/orm-family-sql/errors';
 import type { ApiFailure, ErrorCode, FieldError } from '@lumo/shared';
 import type { NodeRequest, NodeResponse } from '@nestjs/platform-node';
 import { ERRORS } from '../errors/table/index.js';
@@ -87,6 +88,12 @@ export class AllExceptionsFilter implements ExceptionFilter {
 				`${request.method} ${request.url} -> ${status} [${body.error.code}]`,
 				exception instanceof Error ? exception.stack : String(exception),
 			);
+		} else if (status === HttpStatus.SERVICE_UNAVAILABLE) {
+			// The request is retryable, so it is not an error here — but a database nobody can
+			// reach still needs a line in the log.
+			this.logger.warn(
+				`${request.method} ${request.url} -> ${status} [${body.error.code}]: ${exception instanceof Error ? exception.message : String(exception)}`,
+			);
 		}
 
 		response.status(status).json(body);
@@ -105,6 +112,14 @@ export class AllExceptionsFilter implements ExceptionFilter {
 				body: defaultBody({ code, details: databaseError.details }),
 			};
 		}
+
+		// A driver connection failure carries no SQLSTATE: the socket never reached a server to
+		// be given one. Retrying is the answer, so it reads as unavailable, not as a bug.
+		if (SqlConnectionError.is(exception))
+			return {
+				status: ERRORS.SERVICE_UNAVAILABLE.status,
+				body: defaultBody({ code: 'SERVICE_UNAVAILABLE' }),
+			};
 
 		return { status: HttpStatus.INTERNAL_SERVER_ERROR, body: defaultBody({ code: 'INTERNAL' }) };
 	}
