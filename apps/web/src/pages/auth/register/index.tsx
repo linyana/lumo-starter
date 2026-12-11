@@ -38,11 +38,11 @@ export const RegisterPage = () => {
 					label="Username"
 					description="3–32 characters: lowercase letters, numbers and underscores."
 				>
-					<Input autoComplete="username" autoCapitalize="none" spellCheck={false} />
+					<Input autoComplete="nickname" autoCapitalize="none" spellCheck={false} />
 				</Field>
 
 				<Field name="email" label="Email">
-					<Input type="email" autoComplete="email" />
+					<Input type="email" autoComplete="username" />
 				</Field>
 
 				<Field
