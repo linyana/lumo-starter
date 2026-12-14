@@ -112,6 +112,18 @@ docker build -t "$WEB_IMAGE:$TAG" -t "$WEB_IMAGE:latest" -f deploy/web.Dockerfil
 log "converging demo-postgres"
 compose up -d --wait --wait-timeout 120 demo-postgres
 
+# A dump before every migration: the container swap is reversible, a dropped column is
+# not. Kept a week, on the host, outside the checkout.
+if ((!SKIP_MIGRATE)); then
+	BACKUP_DIR=${BACKUP_DIR:-/srv/apps/demo/backups}
+	mkdir -p "$BACKUP_DIR"
+	dump="$BACKUP_DIR/demo-$(date +%Y%m%dT%H%M%S)-pre-$TAG.dump"
+	log "dumping database to $dump"
+	compose exec -T demo-postgres sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' >"$dump"
+	[[ -s "$dump" ]] || die "pg_dump produced an empty archive — refusing to migrate"
+	find "$BACKUP_DIR" -name '*.dump' -mtime +"${BACKUP_KEEP_DAYS:-7}" -delete
+fi
+
 # Migrate while the previous release still serves. This is the step that decides whether a
 # rollback is possible at all: a destructive migration cannot be undone by swapping an
 # image, so the rule is expand now, contract one release later.

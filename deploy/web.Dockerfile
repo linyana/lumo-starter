@@ -5,7 +5,9 @@
 FROM node:24-slim AS build
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
-RUN corepack enable
+# Pinned to the version in package.json (`packageManager`). corepack is gone from Node
+# 25 onward, and a starter should not hand that surprise to every project made from it.
+RUN npm install -g pnpm@12.16.1
 WORKDIR /app
 
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./

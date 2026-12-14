@@ -97,10 +97,13 @@ keeps it as is — nothing is generated over it.
 
 ```
 disk guard ──> build api+web (tag $GIT_SHA and :latest)
-      ──> converge demo-postgres ──> prisma db migrate   <-- previous release still serving
+      ──> converge demo-postgres ──> pg_dump ──> prisma db migrate   <-- previous release still serving
       ──> compose up -d --wait demo-api demo-web         <-- healthchecks, not "created"
       ──> /api/health + web smoke ──> prune layers older than a week
 ```
+
+- **A dump before every migration.** The container swap is reversible; a dropped column is
+  not. Archives land in `/srv/apps/demo/backups/` and a week is kept.
 
 - **`--wait` and a real smoke test.** `up -d` returns success the moment a container is
   created; a crashloop on boot would otherwise be a green build.
