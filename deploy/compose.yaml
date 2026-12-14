@@ -42,8 +42,15 @@ services:
     image: lumo-demo-api:${API_TAG:-latest}
     container_name: demo-api
     restart: unless-stopped
-    # No env_file: DATABASE_URL is assembled here so the password exists in exactly one
-    # place on this box — /srv/apps/demo/deploy.env, which the pipeline also reads.
+    # Two files, two jobs:
+    #   deploy.env  — what compose interpolates and what the pipeline manages (secrets + tags)
+    #   api.env     — anything the API itself reads (SMTP_*, STRIPE_*, ...). Add a line
+    #                 there and re-run the job; nothing in this file changes, ever.
+    env_file:
+      - path: /srv/apps/demo/api.env
+        required: false
+    # These win over env_file, so NODE_ENV=production cannot be accidentally overridden by
+    # a stray line in api.env.
     environment:
       NODE_ENV: production
       PORT: '3000'

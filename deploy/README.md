@@ -38,6 +38,33 @@ Keeping it there means the pipeline needs **no credentials at all** beyond the g
 nothing secret is ever in the job config or the build log — a secret that lives in job
 config is echoed by `sh -xe` and never rotates.
 
+### Adding an app variable later
+
+A second file, `/srv/apps/demo/api.env`, is the API's own `env_file`. Anything the app
+reads that isn't one of the five in the table below — SMTP, a payment provider, a feature
+flag — is one line there and **nothing else**:
+
+```bash
+# on the host
+echo 'SMTP_HOST=mail.example.com' >> /srv/apps/demo/api.env
+# then re-run the job (or: docker compose -p demo -f deploy/compose.yaml --env-file /srv/apps/demo/deploy.env up -d --no-deps demo-api)
+```
+
+The split is deliberate: `deploy.env` is what compose interpolates and the pipeline
+manages; `api.env` is what the container reads and only a human touches. `environment:` in
+`compose.yaml` wins over `env_file`, so `NODE_ENV=production` cannot be overridden by a
+stray line there. The file starts out created empty (with a comment header) by the first
+run, and `required: false` means a deleted one leaves the stack booting instead of broken.
+
+| Variable | Where it comes from |
+| --- | --- |
+| `NODE_ENV` | compose, `production` |
+| `PORT` | compose, `3000` |
+| `DATABASE_URL` | compose, assembled from `POSTGRES_PASSWORD` |
+| `JWT_ACCESS_SECRET` | `deploy.env` |
+| `API_DELAY_MS` | compose, `0` |
+| anything else | `api.env` |
+
 ## Jenkins job
 
 `Demo` is a freestyle project. Its whole build step is one line:
@@ -78,6 +105,7 @@ On a fresh host that run:
 
 1. creates `/srv/apps/demo/deploy.env` with `POSTGRES_PASSWORD` and `JWT_ACCESS_SECRET`
    generated from `/dev/urandom` (mode 600), and prints where it is;
+   it also creates `/srv/apps/demo/api.env` (empty, comment header) for app variables;
 2. checks the disk has 4G free and tells you `docker builder prune -af` if not;
 3. builds, migrates, swaps, smokes — and ends with `release <sha> is live`.
 

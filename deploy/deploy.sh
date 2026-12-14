@@ -15,6 +15,7 @@ REPO_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$REPO_ROOT"
 
 ENV_FILE=${DEPLOY_ENV_FILE:-/srv/apps/demo/deploy.env}
+API_ENV_FILE=${API_ENV_FILE:-/srv/apps/demo/api.env}
 COMPOSE_FILE=deploy/compose.yaml
 API_IMAGE=lumo-demo-api
 WEB_IMAGE=lumo-demo-web
@@ -48,6 +49,20 @@ WEB_TAG=latest
 EOF
 	chmod 600 "$ENV_FILE" || true
 	log "first run: generated $ENV_FILE (secrets included, this is the only copy)"
+fi
+
+# Every other app variable lives here, and the compose file reads it as `env_file`. A
+# new SMTP_* / STRIPE_* key is a line in this file — no commit, no compose edit, no job
+# change; re-run the job and the container comes up with it.
+if [[ ! -f "$API_ENV_FILE" ]]; then
+	mkdir -p "$(dirname "$API_ENV_FILE")"
+	cat >"$API_ENV_FILE" <<'EOF'
+# Extra variables the API reads. One KEY=value per line.
+# NODE_ENV, PORT, DATABASE_URL, JWT_ACCESS_SECRET and API_DELAY_MS are set by
+# compose.yaml and win over anything written here.
+EOF
+	chmod 600 "$API_ENV_FILE" || true
+	log "first run: created $API_ENV_FILE"
 fi
 
 compose() { docker compose -p demo -f "$COMPOSE_FILE" --env-file "$ENV_FILE" "$@"; }
