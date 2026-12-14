@@ -50,12 +50,13 @@ services:
       - path: /srv/apps/demo/api.env
         required: false
     # These win over env_file, so NODE_ENV=production cannot be accidentally overridden by
-    # a stray line in api.env.
+    # a stray line in api.env. DATABASE_URL is spelled out in deploy.env rather than
+    # assembled here — one line you can read and edit beats one the compose file derives.
     environment:
       NODE_ENV: production
       PORT: '3000'
       TZ: Asia/Shanghai
-      DATABASE_URL: postgresql://lumo:${POSTGRES_PASSWORD:?}@demo-postgres:5432/lumo?schema=public
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in /srv/apps/demo/deploy.env}
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in /srv/apps/demo/deploy.env}
       API_DELAY_MS: '0'
     depends_on:

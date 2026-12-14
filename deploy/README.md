@@ -42,6 +42,7 @@ mkdir -p /srv/apps/demo
 
 cat > /srv/apps/demo/deploy.env <<'EOF'
 POSTGRES_PASSWORD=change-me-to-letters-and-digits
+DATABASE_URL=postgresql://lumo:change-me-to-letters-and-digits@demo-postgres:5432/lumo?schema=public
 JWT_ACCESS_SECRET=change-me-at-least-32-characters
 API_TAG=latest
 WEB_TAG=latest
@@ -108,15 +109,14 @@ They are read at different times by different things, which is why there are two
 | --- | --- | --- |
 | Read by | `docker compose --env-file`, while parsing `compose.yaml` | the container, via `env_file:` |
 | Feeds | `${...}` substitutions in the compose file | `process.env` inside `demo-api` |
-| Holds | `POSTGRES_PASSWORD`, `JWT_ACCESS_SECRET`, `API_TAG`, `WEB_TAG` | anything else: SMTP, providers, flags |
+| Holds | `POSTGRES_PASSWORD`, `DATABASE_URL`, `JWT_ACCESS_SECRET`, `API_TAG`, `WEB_TAG` | anything else: SMTP, providers, flags |
 | Needs a commit to add a key | yes — the compose file has to reference `${KEY}` | no — one line, nothing else |
 
-`POSTGRES_PASSWORD` has to sit in `deploy.env` because compose assembles `DATABASE_URL`
-from it at parse time:
-
-```yaml
-DATABASE_URL: postgresql://lumo:${POSTGRES_PASSWORD}@demo-postgres:5432/lumo?schema=public
-```
+`DATABASE_URL` is written out in `deploy.env` and read verbatim — compose does not derive
+it from `POSTGRES_PASSWORD`. So the password appears twice in that file, once as the
+database's own and once inside the URL; they have to match, and a typo fails as
+authentication against Postgres rather than as a URL parse. The reason is simple: the line
+you debug should be the line that runs.
 
 `environment:` in `compose.yaml` wins over `env_file`, so `NODE_ENV=production` cannot be
 overridden by a stray line in `api.env`. `api.env` is `required: false`: a deleted one
@@ -126,7 +126,7 @@ leaves the stack booting with fewer variables instead of failing compose.
 | --- | --- |
 | `NODE_ENV` | compose, `production` |
 | `PORT` | compose, `3000` |
-| `DATABASE_URL` | compose, assembled from `POSTGRES_PASSWORD` |
+| `DATABASE_URL` | `deploy.env`, written out |
 | `JWT_ACCESS_SECRET` | `deploy.env` |
 | `API_DELAY_MS` | compose, `0` |
 | anything else | `api.env` |
@@ -158,9 +158,11 @@ as an env var of the step and can be appended to the heredoc.
 
 **`POSTGRES_PASSWORD` is read by Postgres only when the data volume is first initialised.**
 Changing it in step 1 after that gives an api that cannot authenticate. Keep the value,
-or wipe the database (`docker compose -p demo down -v`). `JWT_ACCESS_SECRET` is free to
-rotate at any time; the cost is everyone having to sign in again. It must stay ≥ 32
-characters — zod rejects anything shorter and the api will not boot.
+or wipe the database (`docker compose -p demo down -v`). `DATABASE_URL` must keep the
+same password in it — if you change one and not the other, the api fails to connect while
+Postgres is perfectly healthy. `JWT_ACCESS_SECRET` is free to rotate at any time; the cost
+is everyone having to sign in again. It must stay ≥ 32 characters — zod rejects anything
+shorter and the api will not boot.
 
 ## First run
 

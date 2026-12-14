@@ -41,8 +41,10 @@ if [[ ! -f "$ENV_FILE" ]]; then
 	# Idiot-proof first run: a job that fails with "write this file first" needs a human
 	# before the first green build. Generated once, kept forever.
 	mkdir -p "$(dirname "$ENV_FILE")"
+	pg=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
 	cat >"$ENV_FILE" <<EOF
-POSTGRES_PASSWORD=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
+POSTGRES_PASSWORD=$pg
+DATABASE_URL=postgresql://lumo:$pg@demo-postgres:5432/lumo?schema=public
 JWT_ACCESS_SECRET=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
 API_TAG=latest
 WEB_TAG=latest
