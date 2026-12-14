@@ -3,9 +3,10 @@
 # contract and migrations/, and shipping them here is cheaper than a second image that
 # exists for one command.
 #
-# Debian slim, not alpine: argon2 is a native module, and its prebuilds are glibc builds.
-# The dev dependencies stay in the runtime stage because of that CLI — if the image size
-# starts to hurt, split a `migrate` target off this one rather than delete the CLI.
+# Debian slim, not alpine: argon2 is the only native module and its prebuild is a glibc
+# build (`prebuilds/linux-x64/argon2.glibc.node`), so nothing is compiled and no toolchain
+# ships in the image. The dev dependencies stay in the runtime stage because of the Prisma
+# CLI — if the image size starts to hurt, split a `migrate` target off rather than delete it.
 
 FROM node:24-slim AS base
 ENV PNPM_HOME=/pnpm
@@ -14,10 +15,6 @@ RUN corepack enable
 WORKDIR /app
 
 FROM base AS deps
-# Only here for argon2 when a prebuild is missing. The runtime stage never sees it.
-RUN apt-get update \
-	&& apt-get install -y --no-install-recommends python3 make g++ \
-	&& rm -rf /var/lib/apt/lists/*
 COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY apps/api/package.json apps/api/package.json
 COPY apps/web/package.json apps/web/package.json
@@ -26,8 +23,9 @@ RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm install --frozen-lo
 
 FROM deps AS build
 COPY . .
-# --ignore-scripts above kept the install cacheable; this is where argon2's own install
-# script runs, against the source tree that is now present.
+# `--ignore-scripts` above kept the install layer cacheable; this runs the skipped
+# scripts. For argon2 that is `node-gyp-build` picking `argon2.glibc.node` off the
+# prebuilds directory — no compiler involved.
 RUN pnpm rebuild && pnpm --filter @lumo/shared build && pnpm --filter @lumo/api build
 
 FROM base AS runtime
