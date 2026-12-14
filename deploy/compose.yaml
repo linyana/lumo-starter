@@ -1,11 +1,9 @@
-# The demo stack: postgres + api + web, one compose project, three containers.
+# One compose project per app: postgres + api + web.
 #
-# It publishes no host port. The edge proxy (Caddy, /srv/edge) is the only stack that
-# owns 80/443, and it reaches a backend by DNS name on `lumo-edge` — which is why the
-# services here are named `demo-api` / `demo-web` and not `api` / `web`: the product
-# stack on this box already answers to those names.
+# The whole file is parameterised on PROJECT (one line in deploy.sh). Everything derived
+# from it — compose project name, container names, volume names, image names — follows.
 
-name: demo
+name: ${PROJECT:-demo}
 
 x-logging: &logging
   logging:
@@ -15,13 +13,13 @@ x-logging: &logging
       max-file: '3'
 
 services:
-  demo-postgres:
+  postgres:
     image: postgres:18-alpine
-    container_name: demo-postgres
+    container_name: ${PROJECT:-demo}-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: lumo
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in /srv/apps/demo/deploy.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in the deploy env file}
       POSTGRES_DB: lumo
       TZ: Asia/Shanghai
     volumes:
@@ -38,16 +36,16 @@ services:
       start_period: 20s
     <<: *logging
 
-  demo-api:
-    image: lumo-demo-api:${API_TAG:-latest}
-    container_name: demo-api
+  api:
+    image: lumo-${PROJECT:-demo}-api:${API_TAG:-latest}
+    container_name: ${PROJECT:-demo}-api
     restart: unless-stopped
     # Two files, two jobs:
     #   deploy.env  — what compose interpolates and what the pipeline manages (secrets + tags)
     #   api.env     — anything the API itself reads (SMTP_*, STRIPE_*, ...). Add a line
     #                 there and re-run the job; nothing in this file changes, ever.
     env_file:
-      - path: /srv/apps/demo/api.env
+      - path: /srv/apps/${PROJECT:-demo}/api.env
         required: false
     # These win over env_file, so NODE_ENV=production cannot be accidentally overridden by
     # a stray line in api.env. DATABASE_URL is spelled out in deploy.env rather than
@@ -56,11 +54,11 @@ services:
       NODE_ENV: production
       PORT: '3000'
       TZ: Asia/Shanghai
-      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in /srv/apps/demo/deploy.env}
-      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in /srv/apps/demo/deploy.env}
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in the deploy env file}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in the deploy env file}
       API_DELAY_MS: '0'
     depends_on:
-      demo-postgres:
+      postgres:
         condition: service_healthy
     # The migration job runs `prisma db migrate` here; prisma.config.ts resolves
     # ./src/prisma/contract.prisma relative to this directory.
@@ -81,17 +79,16 @@ services:
     stop_grace_period: 20s
     networks:
       - internal
-      - lumo-edge
     <<: *logging
 
-  demo-web:
-    image: lumo-demo-web:${WEB_TAG:-latest}
-    container_name: demo-web
+  web:
+    image: lumo-${PROJECT:-demo}-web:${WEB_TAG:-latest}
+    container_name: ${PROJECT:-demo}-web
     restart: unless-stopped
     environment:
       TZ: Asia/Shanghai
     depends_on:
-      demo-api:
+      api:
         condition: service_healthy
     healthcheck:
       test: ['CMD-SHELL', 'wget -q -O- http://127.0.0.1/ >/dev/null || exit 1']
@@ -101,14 +98,15 @@ services:
       start_interval: 1s
     stop_grace_period: 10s
     networks:
-      - lumo-edge
+      - internal
     <<: *logging
 
 networks:
   internal:
-  # Shared with the edge proxy. No service here is published on a host port.
-  lumo-edge:
-    external: true
+  # The edge proxy network is NOT declared here on purpose. Compose would attach the
+  # service-name alias (`api`) to the shared network, and two projects sharing a network
+  # with the same service name resolve to both containers in round-robin. deploy.sh
+  # attaches each container to `lumo-edge` under its own name instead — see connect_edge.
 
 volumes:
   postgres_data:

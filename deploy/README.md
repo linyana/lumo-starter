@@ -1,13 +1,37 @@
 # Deploy
 
-The demo stack on `www.lumo.cab`: `demo-postgres` + `demo-api` + `demo-web`, one compose
-project named `demo`. Jenkins checks this repo out, builds two images on the host's Docker
-socket, and runs the compose file from the workspace. No registry, no git on the server,
-no separate deploy machine.
+One app stack: `postgres` + `api` + `web`. Jenkins checks this repo out, builds two images
+on the host's Docker socket, and runs the compose file from the workspace. No registry, no
+git on the server, no separate deploy machine.
+
+## The one knob: PROJECT
+
+`deploy/deploy.sh` line 16 is `PROJECT=${PROJECT:-demo}`. Everything else derives from it:
+
+| what | becomes |
+| --- | --- |
+| compose project | `<PROJECT>` |
+| containers | `<PROJECT>-postgres`, `<PROJECT>-api`, `<PROJECT>-web` |
+| images | `lumo-<PROJECT>-api:<sha>`, `lumo-<PROJECT>-web:<sha>` |
+| data dir | `/srv/apps/<PROJECT>/` (deploy.env, api.env, backups) |
+| name the edge proxy sees | `<PROJECT>-api`, `<PROJECT>-web` |
+| volume | `<PROJECT>_postgres_data` |
+
+A child project changes that line, and the two paths in Jenkins step 1 — nothing else.
+A different `PROJECT` means a clean stack: its own containers, volumes, images and data
+dir, side by side with the demo on the same box.
+
+### Why the edge attach is in the shell, not in the compose file
+
+Compose attaches a service to a network under the service's own name (`api`). Two projects
+that share a network and a service name resolve to **both** containers in round-robin — a
+50% error rate that reads like flakiness. So `compose.yaml` keeps every service on
+the project's `internal` network, and `deploy.sh` runs `docker network connect lumo-edge
+<container>` after `up` — that attaches the container under its unique name
+(`demo-api`), never under the service name.
 
 The product stacks (`lumo-api`, `lumo-web`) are a different thing and are not touched by
-anything here — which is why these services are named `demo-*`: on `lumo-edge`, `api` and
-`web` already belong to something else.
+anything here: their containers own the `api` and `web` names on `lumo-edge`.
 
 ## What is where
 
@@ -221,9 +245,9 @@ a second outage.
 
 ## Putting it behind Caddy
 
-Nothing here publishes a host port, matching `/srv/edge`: the demo joins `lumo-edge` and
-Caddy reaches it by name. To serve it, add a site and one DNS record
-(`demo.lumo.cab → this IP`):
+Nothing here publishes a host port, matching `/srv/edge`: `deploy.sh` attaches the
+containers to `lumo-edge` by container name and Caddy reaches them that way. To serve a
+project, add a site and one DNS record (for the demo: `demo.lumo.cab → this IP`):
 
 ```caddyfile
 demo.lumo.cab {

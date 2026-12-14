@@ -1,24 +1,32 @@
 #!/usr/bin/env bash
 #
-# Build and deploy the demo stack. Runs from the Jenkins workspace, against the host's
+# Build and deploy one app stack. Runs from the Jenkins workspace against the host's
 # Docker socket, so everything the pipeline needs is a working copy of this repo.
 #
 #   bash deploy/deploy.sh                 # build the current commit and deploy it
 #   bash deploy/deploy.sh --skip-migrate
 #   bash deploy/deploy.sh --rollback 4f2c1ab
 #
-# Secrets are never arguments and never in the job config: they live in one file on the
-# host, /srv/apps/demo/deploy.env, which this script reads and never rewrites.
+# PROJECT is the one knob a child project changes: it decides the compose project, the
+# container names, the image names, the data directory and the names the edge proxy sees.
 set -Eeuo pipefail
 
+PROJECT=${PROJECT:-demo}
+DATA_DIR=/srv/apps/$PROJECT
 REPO_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$REPO_ROOT"
 
-ENV_FILE=${DEPLOY_ENV_FILE:-/srv/apps/demo/deploy.env}
-API_ENV_FILE=${API_ENV_FILE:-/srv/apps/demo/api.env}
+ENV_FILE=${DEPLOY_ENV_FILE:-$DATA_DIR/deploy.env}
+API_ENV_FILE=$DATA_DIR/api.env
+BACKUP_DIR=${BACKUP_DIR:-$DATA_DIR/backups}
 COMPOSE_FILE=deploy/compose.yaml
-API_IMAGE=lumo-demo-api
-WEB_IMAGE=lumo-demo-web
+API_IMAGE=lumo-$PROJECT-api
+WEB_IMAGE=lumo-$PROJECT-web
+API_CONTAINER=$PROJECT-api
+WEB_CONTAINER=$PROJECT-web
+DB_CONTAINER=$PROJECT-postgres
+# Compose interpolates ${PROJECT} from the shell environment, which beats --env-file.
+export PROJECT
 
 TAG=""
 ROLLBACK_TAG=""
@@ -44,7 +52,7 @@ if [[ ! -f "$ENV_FILE" ]]; then
 	pg=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
 	cat >"$ENV_FILE" <<EOF
 POSTGRES_PASSWORD=$pg
-DATABASE_URL=postgresql://lumo:$pg@demo-postgres:5432/lumo?schema=public
+DATABASE_URL=postgresql://lumo:$pg@postgres:5432/lumo?schema=public
 JWT_ACCESS_SECRET=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
 API_TAG=latest
 WEB_TAG=latest
@@ -67,7 +75,24 @@ EOF
 	log "first run: created $API_ENV_FILE"
 fi
 
-compose() { docker compose -p demo -f "$COMPOSE_FILE" --env-file "$ENV_FILE" "$@"; }
+compose() { docker compose -p "$PROJECT" -f "$COMPOSE_FILE" --env-file "$ENV_FILE" "$@"; }
+
+# Compose must not put these containers on lumo-edge itself: it would attach the
+# service-name alias (`api`), and two projects sharing a network and a service name
+# resolve to both containers in round-robin — a 50% error rate that looks like a flake.
+# Attaching by container name after `up` keeps the name unique per project.
+connect_edge() {
+	local container="$1"
+	if ! docker network inspect lumo-edge >/dev/null 2>&1; then
+		log "no lumo-edge network on this host — $container stays internal"
+		return 0
+	fi
+	if docker inspect -f '{{range $net, $cfg := .NetworkSettings.Networks}}{{$net}} {{end}}' \
+		"$container" 2>/dev/null | grep -q 'lumo-edge'; then
+		return 0
+	fi
+	docker network connect lumo-edge "$container"
+}
 
 # The tag a release is identified by, and the only thing a rollback needs.
 set_tags() { # api_tag web_tag
@@ -85,7 +110,9 @@ if [[ -n "$ROLLBACK_TAG" ]]; then
 	docker image inspect "$WEB_IMAGE:$ROLLBACK_TAG" >/dev/null 2>&1 ||
 		die "$WEB_IMAGE:$ROLLBACK_TAG is no longer on this host"
 	set_tags "$ROLLBACK_TAG" "$ROLLBACK_TAG"
-	compose up -d --wait --wait-timeout 180 demo-api demo-web
+	compose up -d --wait --wait-timeout 180 api web
+	connect_edge "$API_CONTAINER"
+	connect_edge "$WEB_CONTAINER"
 	log "rolled back to $ROLLBACK_TAG"
 	exit 0
 fi
@@ -93,7 +120,7 @@ fi
 # ------------------------------------------------------------------- deploy ----
 
 TAG=${TAG:-$(git rev-parse --short=12 HEAD)}
-log "release $TAG"
+log "release $TAG ($PROJECT)"
 
 # A build needs a few gigabytes of layers. On this box that is worth failing early for:
 # a build that dies halfway leaves the previous release running but the disk full.
@@ -109,17 +136,16 @@ docker build -t "$WEB_IMAGE:$TAG" -t "$WEB_IMAGE:latest" -f deploy/web.Dockerfil
 
 # The database is converged on its own: it changes when the compose file says so, never
 # because an application image was rebuilt.
-log "converging demo-postgres"
-compose up -d --wait --wait-timeout 120 demo-postgres
+log "converging $DB_CONTAINER"
+compose up -d --wait --wait-timeout 120 postgres
 
 # A dump before every migration: the container swap is reversible, a dropped column is
 # not. Kept a week, on the host, outside the checkout.
 if ((!SKIP_MIGRATE)); then
-	BACKUP_DIR=${BACKUP_DIR:-/srv/apps/demo/backups}
 	mkdir -p "$BACKUP_DIR"
-	dump="$BACKUP_DIR/demo-$(date +%Y%m%dT%H%M%S)-pre-$TAG.dump"
+	dump="$BACKUP_DIR/$PROJECT-$(date +%Y%m%dT%H%M%S)-pre-$TAG.dump"
 	log "dumping database to $dump"
-	compose exec -T demo-postgres sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' >"$dump"
+	compose exec -T postgres sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' >"$dump"
 	[[ -s "$dump" ]] || die "pg_dump produced an empty archive — refusing to migrate"
 	find "$BACKUP_DIR" -name '*.dump' -mtime +"${BACKUP_KEEP_DAYS:-7}" -delete
 fi
@@ -129,21 +155,23 @@ fi
 # image, so the rule is expand now, contract one release later.
 if ((!SKIP_MIGRATE)); then
 	log "running migrations"
-	compose run --rm --no-deps -T demo-api ./node_modules/.bin/prisma db migrate
+	compose run --rm --no-deps -T api ./node_modules/.bin/prisma db migrate
 fi
 
 set_tags "$TAG" "$TAG"
 
 # --no-deps keeps the database out of an application release; --wait blocks until both
 # containers answer their own healthchecks instead of returning on "created".
-log "swapping demo-api and demo-web"
-compose up -d --no-deps --wait --wait-timeout 180 demo-api demo-web
+log "swapping $API_CONTAINER and $WEB_CONTAINER"
+compose up -d --no-deps --wait --wait-timeout 180 api web
+connect_edge "$API_CONTAINER"
+connect_edge "$WEB_CONTAINER"
 
 log "smoke testing"
-compose exec -T demo-api node -e \
+compose exec -T api node -e \
 	"fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" ||
-	die "api /api/health did not answer — docker compose -p demo -f $COMPOSE_FILE logs demo-api"
-compose exec -T demo-web wget -q -O /dev/null http://127.0.0.1/ ||
+	die "api /api/health did not answer — docker compose -p $PROJECT -f $COMPOSE_FILE logs api"
+compose exec -T web wget -q -O /dev/null http://127.0.0.1/ ||
 	die "web did not answer"
 
 # Keep a week of layers; everything older is worth more as disk on a 39G volume.
