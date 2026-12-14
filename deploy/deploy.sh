@@ -1,0 +1,124 @@
+#!/usr/bin/env bash
+#
+# Build and deploy the demo stack. Runs from the Jenkins workspace, against the host's
+# Docker socket, so everything the pipeline needs is a working copy of this repo.
+#
+#   bash deploy/deploy.sh                 # build the current commit and deploy it
+#   bash deploy/deploy.sh --skip-migrate
+#   bash deploy/deploy.sh --rollback 4f2c1ab
+#
+# Secrets are never arguments and never in the job config: they live in one file on the
+# host, /srv/apps/demo/deploy.env, which this script reads and never rewrites.
+set -Eeuo pipefail
+
+REPO_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$REPO_ROOT"
+
+ENV_FILE=${DEPLOY_ENV_FILE:-/srv/apps/demo/deploy.env}
+COMPOSE_FILE=deploy/compose.yaml
+API_IMAGE=lumo-demo-api
+WEB_IMAGE=lumo-demo-web
+
+TAG=""
+ROLLBACK_TAG=""
+SKIP_MIGRATE=0
+
+log() { printf '\033[1;34m==>\033[0m %s\n' "$*"; }
+die() { printf '\033[1;31merror:\033[0m %s\n' "$*" >&2; exit 1; }
+
+while (($#)); do
+	case "$1" in
+		--tag) TAG="${2:?--tag needs a value}"; shift 2 ;;
+		--rollback) ROLLBACK_TAG="${2:?--rollback needs a tag}"; shift 2 ;;
+		--skip-migrate) SKIP_MIGRATE=1; shift ;;
+		-h | --help) sed -n '3,10p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+		*) die "unknown flag: $1" ;;
+	esac
+done
+
+if [[ ! -f "$ENV_FILE" ]]; then
+	# Idiot-proof first run: a job that fails with "write this file first" needs a human
+	# before the first green build. Generated once, kept forever.
+	mkdir -p "$(dirname "$ENV_FILE")"
+	cat >"$ENV_FILE" <<EOF
+POSTGRES_PASSWORD=$(od -An -N24 -tx1 /dev/urandom | tr -d ' \n')
+JWT_ACCESS_SECRET=$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')
+API_TAG=latest
+WEB_TAG=latest
+EOF
+	chmod 600 "$ENV_FILE" || true
+	log "first run: generated $ENV_FILE (secrets included, this is the only copy)"
+fi
+
+compose() { docker compose -p demo -f "$COMPOSE_FILE" --env-file "$ENV_FILE" "$@"; }
+
+# The tag a release is identified by, and the only thing a rollback needs.
+set_tags() { # api_tag web_tag
+	local tmp="$ENV_FILE.tmp"
+	sed -E "s|^API_TAG=.*|API_TAG=$1|; s|^WEB_TAG=.*|WEB_TAG=$2|" "$ENV_FILE" >"$tmp"
+	mv "$tmp" "$ENV_FILE"
+}
+
+# ------------------------------------------------------------------ rollback ----
+
+if [[ -n "$ROLLBACK_TAG" ]]; then
+	log "rolling back to $ROLLBACK_TAG"
+	docker image inspect "$API_IMAGE:$ROLLBACK_TAG" >/dev/null 2>&1 ||
+		die "$API_IMAGE:$ROLLBACK_TAG is no longer on this host — rebuild that tag from git"
+	docker image inspect "$WEB_IMAGE:$ROLLBACK_TAG" >/dev/null 2>&1 ||
+		die "$WEB_IMAGE:$ROLLBACK_TAG is no longer on this host"
+	set_tags "$ROLLBACK_TAG" "$ROLLBACK_TAG"
+	compose up -d --wait --wait-timeout 180 demo-api demo-web
+	log "rolled back to $ROLLBACK_TAG"
+	exit 0
+fi
+
+# ------------------------------------------------------------------- deploy ----
+
+TAG=${TAG:-$(git rev-parse --short=12 HEAD)}
+log "release $TAG"
+
+# A build needs a few gigabytes of layers. On this box that is worth failing early for:
+# a build that dies halfway leaves the previous release running but the disk full.
+avail_gb=$(df -Pk "$REPO_ROOT" | awk 'NR==2 { print int($4 / 1024 / 1024) }')
+((avail_gb >= 4)) ||
+	die "only ${avail_gb}G free on / — run: sudo docker builder prune -af"
+
+log "building $API_IMAGE:$TAG"
+docker build -t "$API_IMAGE:$TAG" -t "$API_IMAGE:latest" -f deploy/api.Dockerfile .
+
+log "building $WEB_IMAGE:$TAG"
+docker build -t "$WEB_IMAGE:$TAG" -t "$WEB_IMAGE:latest" -f deploy/web.Dockerfile .
+
+# The database is converged on its own: it changes when the compose file says so, never
+# because an application image was rebuilt.
+log "converging demo-postgres"
+compose up -d --wait --wait-timeout 120 demo-postgres
+
+# Migrate while the previous release still serves. This is the step that decides whether a
+# rollback is possible at all: a destructive migration cannot be undone by swapping an
+# image, so the rule is expand now, contract one release later.
+if ((!SKIP_MIGRATE)); then
+	log "running migrations"
+	compose run --rm --no-deps -T demo-api ./node_modules/.bin/prisma db migrate
+fi
+
+set_tags "$TAG" "$TAG"
+
+# --no-deps keeps the database out of an application release; --wait blocks until both
+# containers answer their own healthchecks instead of returning on "created".
+log "swapping demo-api and demo-web"
+compose up -d --no-deps --wait --wait-timeout 180 demo-api demo-web
+
+log "smoke testing"
+compose exec -T demo-api node -e \
+	"fetch('http://127.0.0.1:3000/api/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" ||
+	die "api /api/health did not answer — docker compose -p demo -f $COMPOSE_FILE logs demo-api"
+compose exec -T demo-web wget -q -O /dev/null http://127.0.0.1/ ||
+	die "web did not answer"
+
+# Keep a week of layers; everything older is worth more as disk on a 39G volume.
+docker image prune -af --filter 'until=168h' >/dev/null 2>&1 || true
+docker builder prune -af --filter 'until=168h' >/dev/null 2>&1 || true
+
+log "release $TAG is live"

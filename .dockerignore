@@ -1,0 +1,27 @@
+# Keep the build context small: the image installs its own dependencies, and a copied
+# node_modules would shadow the container's platform-specific one.
+node_modules
+**/node_modules
+**/dist
+**/build
+**/.turbo
+**/*.tsbuildinfo
+.git
+.github
+.claude
+.cursor
+.devin
+.agents
+**/coverage
+**/*.log
+
+# Deployment state and secrets live on the host, never in an image layer.
+deploy/.env.deploy
+deploy/.state
+deploy/.deploy.lock
+deploy/*.tmp
+deploy/backups
+**/.env
+**/.env.*
+!**/.env.example
+

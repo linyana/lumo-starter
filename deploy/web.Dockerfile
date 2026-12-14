@@ -1,0 +1,26 @@
+#
+# A Vite SPA is a directory of files: the build stage does the work and the runtime stage
+# is nginx serving them. Nothing of the toolchain ships.
+
+FROM node:24-slim AS build
+ENV PNPM_HOME=/pnpm
+ENV PATH=$PNPM_HOME:$PATH
+RUN corepack enable
+WORKDIR /app
+
+COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
+COPY apps/web/package.json apps/web/package.json
+COPY apps/api/package.json apps/api/package.json
+COPY packages/shared/package.json packages/shared/package.json
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm install --frozen-lockfile --ignore-scripts
+
+COPY . .
+# @lumo/shared ships .d.ts from dist and web's `tsc --noEmit` reads them, so the shared
+# build is a prerequisite rather than an optimisation.
+RUN pnpm --filter @lumo/shared build && pnpm --filter @lumo/web build
+
+
+FROM nginx:1.29-alpine AS runtime
+COPY deploy/nginx/spa.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /app/apps/web/dist /usr/share/nginx/html
+EXPOSE 80

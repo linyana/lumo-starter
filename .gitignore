@@ -11,6 +11,9 @@ out/
 .env.*
 !.env.example
 
+deploy/*.env
+deploy/*.tmp
+
 coverage/
 
 *.log
