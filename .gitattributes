@@ -1,0 +1,2 @@
+# One line ending everywhere: this repository is LF, including a Windows checkout.
+* text=auto eol=lf
