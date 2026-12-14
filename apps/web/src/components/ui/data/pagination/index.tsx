@@ -76,11 +76,17 @@ export const Pagination = ({
 		className={cn(className, classNames?.root)}
 	>
 		{range && <PaginationRange className={cn('me-auto', classNames?.range)} />}
-		{firstLast && <PaginationFirst className={classNames?.first} />}
-		<PaginationPrev className={classNames?.prev} />
-		<PaginationPages siblings={siblings} className={classNames?.pages} />
-		<PaginationNext className={classNames?.next} />
-		{firstLast && <PaginationLast className={classNames?.last} />}
+		{/* Padding, cancelled by the margin, so a focused ring is not cut by the scroll clip. */}
+		<div
+			data-slot="pagination-controls"
+			className="flex max-w-full items-center gap-2 overflow-x-auto p-1 -m-1"
+		>
+			{firstLast && <PaginationFirst className={classNames?.first} />}
+			<PaginationPrev className={classNames?.prev} />
+			<PaginationPages siblings={siblings} className={classNames?.pages} />
+			<PaginationNext className={classNames?.next} />
+			{firstLast && <PaginationLast className={classNames?.last} />}
+		</div>
 		{onPageSizeChange !== undefined && (
 			<PageSizes
 				value={pageSize ?? pageSizes[0] ?? PAGE_SIZE_DEFAULT}

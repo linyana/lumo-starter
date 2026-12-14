@@ -20,6 +20,7 @@ const Stage = ({ props }: { props: DemoProps }) => {
 			jump={onOf({ props, key: 'jump' })}
 			range={range}
 			busy={onOf({ props, key: 'busy' })}
+			className="justify-center"
 			onPageChange={setPage}
 		/>
 	);

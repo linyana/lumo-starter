@@ -98,7 +98,9 @@ export function PaginationRoot({
 				aria-label={label}
 				aria-busy={busy || undefined}
 				className={cn(
-					'@container flex flex-wrap items-center gap-x-2 gap-y-1 aria-busy:cursor-progress',
+					// `@container` gives the nav inline-size containment, so `width: auto` collapses to nothing
+					// in a shrink-to-fit parent; `w-full` is what holds the row open inside a flex row.
+					'@container flex w-full flex-wrap items-center gap-x-2 gap-y-1 aria-busy:cursor-progress',
 					className,
 				)}
 				{...props}
