@@ -30,31 +30,14 @@ same path the host sees — no ssh, no sudo (both run as uid 1000).
 
 ## The Jenkins job
 
-`Demo` is a freestyle project with **three Execute shell steps**, in this order. Copy them
-as they are; the only lines you fill are the secrets and the app variables.
+`Demo` is a freestyle project with **two Execute shell steps**, in this order.
 
-### Step 1 — deploy.env (secrets + release tags)
+### Step 1 — api.env (what the API reads)
 
 ```sh
 set +x
 
 mkdir -p /srv/apps/demo
-
-cat > /srv/apps/demo/deploy.env <<'EOF'
-POSTGRES_PASSWORD=change-me-to-letters-and-digits
-DATABASE_URL=postgresql://lumo:change-me-to-letters-and-digits@demo-postgres:5432/lumo?schema=public
-JWT_ACCESS_SECRET=change-me-at-least-32-characters
-API_TAG=latest
-WEB_TAG=latest
-EOF
-
-chmod 600 /srv/apps/demo/deploy.env
-```
-
-### Step 2 — api.env (what the API reads)
-
-```sh
-set +x
 
 cat > /srv/apps/demo/api.env <<'EOF'
 SMTP_HOST=mail.example.com
@@ -64,24 +47,51 @@ EOF
 chmod 600 /srv/apps/demo/api.env
 ```
 
-### Step 3 — deploy
+### Step 2 — deploy
 
 ```sh
 bash deploy/deploy.sh
 ```
 
-Three things about these steps:
+Two things about these steps:
 
 - **`set +x` is per step.** Jenkins runs each Execute shell as its own `sh -xe` process, so
-  the `set +x` in step 1 does not carry into step 2. That is why each step that writes a
+  the `set +x` in step 1 does not carry into step 2. That is why the step that writes a
   file containing secrets starts with it: without it the heredoc is echoed into the build
-  log. Step 3 has no secrets, so its trace is fine.
-- **Order matters.** Step 3 reads what steps 1–2 wrote. If a step fails Jenkins stops, so
-  a typo in step 1 never reaches the deploy.
-- **The heredocs are rewritten on every build.** The Jenkins job is the single source of
-  truth for both files. `API_TAG`/`WEB_TAG` are meant to be rewritten anyway — `deploy.sh`
-  replaces them with the commit sha. `POSTGRES_PASSWORD` and `JWT_ACCESS_SECRET` are the two
-  values you own; everything else is a line you add to step 2.
+  log. Step 2 has no secrets, so its trace is fine.
+- **`api.env` is rewritten on every build.** The job owns it. To add a variable, add a line
+  to the heredoc and build — nothing else.
+
+### deploy.env lives on the host, not in the job
+
+Step 1 of an earlier draft wrote `deploy.env` from the job too. It is deliberately gone:
+that file holds `POSTGRES_PASSWORD` and `JWT_ACCESS_SECRET`, and a job that rewrites it
+means a Jenkins edit is the only way to change a secret — and a build silently reverts a
+hotfix made on the host. Instead:
+
+- `deploy.sh` **generates** `/srv/apps/demo/deploy.env` on the first run with random
+  secrets, and prints where it is;
+- after that it only rewrites the two tag lines, so the rest of the file is yours;
+- you change it on the host, then run the job again.
+
+```bash
+ssh ubuntu@www.lumo.cab
+vi /srv/apps/demo/deploy.env    # POSTGRES_PASSWORD, DATABASE_URL, JWT_ACCESS_SECRET
+```
+
+The file, for reference:
+
+```bash
+POSTGRES_PASSWORD=<letters and digits>
+DATABASE_URL=postgresql://lumo:<the same password>@demo-postgres:5432/lumo?schema=public
+JWT_ACCESS_SECRET=<32+ chars>
+API_TAG=latest        # deploy.sh rewrites this
+WEB_TAG=latest        # deploy.sh rewrites this
+```
+
+A build applies an edited file on its own: `compose up -d` sees the changed environment
+and recreates `demo-api`. If `deploy.env` was created before the first build, the script
+keeps it as is — nothing is generated over it.
 
 `deploy.sh` then does, in this order:
 
@@ -133,7 +143,7 @@ leaves the stack booting with fewer variables instead of failing compose.
 
 ### Adding a variable later
 
-Edit step 2 of the job and add one line to the heredoc, then build:
+Edit step 1 of the job and add one line to the heredoc, then build:
 
 ```sh
 cat > /srv/apps/demo/api.env <<'EOF'
@@ -166,11 +176,13 @@ shorter and the api will not boot.
 
 ## First run
 
-Paste the three steps, click **Build Now**. On a box that has never run this stack:
+Paste the two steps, click **Build Now**. On a box that has never run this stack:
 
-1. steps 1–2 create `/srv/apps/demo/` and the two env files;
-2. `deploy.sh` checks the disk has 4G free and tells you `docker builder prune -af` if not;
-3. builds, migrates, swaps, smokes — and ends with `release <sha> is live`.
+1. step 1 creates `/srv/apps/demo/api.env`;
+2. `deploy.sh` generates `/srv/apps/demo/deploy.env` with random secrets and prints its
+   path — that file is the one you edit on the host (see above);
+3. it checks the disk has 4G free and tells you `docker builder prune -af` if not;
+4. builds, migrates, swaps, smokes — and ends with `release <sha> is live`.
 
 Do this once on the host, because 25.97G of build cache was why `/` was at 96%:
 
@@ -187,13 +199,12 @@ docker ps --filter name=demo- --format '{{.Names}}\t{{.Status}}'
 docker exec demo-api node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>r.text().then(t=>console.log(r.status,t)))"
 ```
 
-If steps 1–2 are left out entirely, `deploy.sh` generates both files itself with random
-secrets on the first run — convenient for a throwaway, but then the values are not in the
-job and you have to look for them on the host.
+If step 1 is left out, `deploy.sh` creates `api.env` too (empty, comment header), and a
+later edit on the host survives every build.
 
 ## Rollback
 
-Replace step 3's command temporarily:
+Replace step 2's command temporarily:
 
 ```bash
 bash deploy/deploy.sh --rollback 4f2c1ab
