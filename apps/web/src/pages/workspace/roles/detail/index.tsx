@@ -1,5 +1,5 @@
 import type { Role } from '@lumo/shared';
-import { RoleEditor } from './editor';
+import { RolePermissions } from './permissions';
 
 type IPropsType = {
 	role: Role | null;
@@ -18,5 +18,5 @@ export const RoleDetail = ({ role, onSaved, onDeleted }: IPropsType) =>
 			</div>
 		</div>
 	) : (
-		<RoleEditor key={role.id} role={role} onSaved={onSaved} onDeleted={onDeleted} />
+		<RolePermissions key={role.id} role={role} onSaved={onSaved} onDeleted={onDeleted} />
 	);

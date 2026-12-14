@@ -64,7 +64,7 @@ rg -n "<button|<table" apps/web/src/pages apps/web/src/providers -g '!**/pages/d
 ## Layout
 
 **A directory is a thing the reader does; the files in it are parts of that.** Under a feature root
-the only file is `index.tsx`; every other directory is either an event — `list/`, `detail/`, `form/`,
+the only file is `index.tsx`; every other directory is either an event — `list/`, `detail/`, `create/`,
 `delete/` — or `common/`, and each one holds exactly one `index.tsx`. A part used by one event lives
 inside that event; the moment two events want it, it moves up into `common/`. Judge:
 

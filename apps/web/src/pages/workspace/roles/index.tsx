@@ -81,4 +81,4 @@ export const RolesPage = () => {
 	);
 };
 
-export { RoleCreatePage } from './form';
+export { RoleCreatePage } from './create';
