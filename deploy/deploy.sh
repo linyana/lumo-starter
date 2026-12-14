@@ -61,6 +61,16 @@ EOF
 	log "first run: generated $ENV_FILE (secrets included, this is the only copy)"
 fi
 
+# An older deploy.env predates DATABASE_URL being spelled out (compose used to derive it
+# from POSTGRES_PASSWORD). Derive it once from the password already in the file rather
+# than failing the next compose interpolation.
+if ! grep -q '^DATABASE_URL=' "$ENV_FILE"; then
+	pg=$(grep '^POSTGRES_PASSWORD=' "$ENV_FILE" | head -1 | cut -d= -f2-)
+	[[ -n "$pg" ]] || die "$ENV_FILE has no POSTGRES_PASSWORD — cannot build DATABASE_URL"
+	printf 'DATABASE_URL=postgresql://lumo:%s@postgres:5432/lumo?schema=public\n' "$pg" >>"$ENV_FILE"
+	log "healed $ENV_FILE: derived DATABASE_URL from POSTGRES_PASSWORD"
+fi
+
 # Every other app variable lives here, and the compose file reads it as `env_file`. A
 # new SMTP_* / STRIPE_* key is a line in this file — no commit, no compose edit, no job
 # change; re-run the job and the container comes up with it.
