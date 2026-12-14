@@ -9,7 +9,7 @@ The product stacks (`lumo-api`, `lumo-web`) are a different thing and are not to
 anything here — which is why these services are named `demo-*`: on `lumo-edge`, `api` and
 `web` already belong to something else.
 
-## The four files
+## What is where
 
 | File | Where it lives | Committed |
 | --- | --- | --- |
@@ -18,60 +18,69 @@ anything here — which is why these services are named `demo-*`: on `lumo-edge`
 | `deploy/api.Dockerfile`, `deploy/web.Dockerfile` | repo | yes |
 | `deploy/nginx/spa.conf` | repo | yes |
 | `deploy/deploy.env.example` | repo | yes |
-| `deploy/deploy.env` | **host**, at `/srv/apps/demo/deploy.env` | never |
+| `/srv/apps/demo/deploy.env` | **host**, written by the Jenkins job | never |
+| `/srv/apps/demo/api.env` | **host**, written by the Jenkins job | never |
 
 Deploy is the only thing that reads the Dockerfiles, so they live in `deploy/` and are
 built with `-f deploy/api.Dockerfile .` from the repo root. `.dockerignore` has to stay at
 the root: it is a property of the build context, not of the Dockerfile.
 
-`/srv/apps` is bind-mounted into the Jenkins container, so the pipeline reads that env file
-by the same path the host uses. The file holds two secrets and two tags:
+`/srv/apps` is bind-mounted into the Jenkins container, so a step in the job writes the
+same path the host sees — no ssh, no sudo (both run as uid 1000).
 
-```bash
-POSTGRES_PASSWORD=<long random>
-JWT_ACCESS_SECRET=<32+ chars>
-API_TAG=latest        # rewritten by deploy.sh
-WEB_TAG=latest        # rewritten by deploy.sh
+## The Jenkins job
+
+`Demo` is a freestyle project with **three Execute shell steps**, in this order. Copy them
+as they are; the only lines you fill are the secrets and the app variables.
+
+### Step 1 — deploy.env (secrets + release tags)
+
+```sh
+set +x
+
+mkdir -p /srv/apps/demo
+
+cat > /srv/apps/demo/deploy.env <<'EOF'
+POSTGRES_PASSWORD=change-me-to-letters-and-digits
+JWT_ACCESS_SECRET=change-me-at-least-32-characters
+API_TAG=latest
+WEB_TAG=latest
+EOF
+
+chmod 600 /srv/apps/demo/deploy.env
 ```
 
-Keeping it there means the pipeline needs **no credentials at all** beyond the git one, and
-nothing secret is ever in the job config or the build log — a secret that lives in job
-config is echoed by `sh -xe` and never rotates.
+### Step 2 — api.env (what the API reads)
 
-### Adding an app variable later
+```sh
+set +x
 
-A second file, `/srv/apps/demo/api.env`, is the API's own `env_file`. Anything the app
-reads that isn't one of the five in the table below — SMTP, a payment provider, a feature
-flag — is one line there and **nothing else**:
+cat > /srv/apps/demo/api.env <<'EOF'
+SMTP_HOST=mail.example.com
+SMTP_PORT=465
+EOF
 
-```bash
-# on the host
-echo 'SMTP_HOST=mail.example.com' >> /srv/apps/demo/api.env
-# then re-run the job (or: docker compose -p demo -f deploy/compose.yaml --env-file /srv/apps/demo/deploy.env up -d --no-deps demo-api)
+chmod 600 /srv/apps/demo/api.env
 ```
 
-The split is deliberate: `deploy.env` is what compose interpolates and the pipeline
-manages; `api.env` is what the container reads and only a human touches. `environment:` in
-`compose.yaml` wins over `env_file`, so `NODE_ENV=production` cannot be overridden by a
-stray line there. The file starts out created empty (with a comment header) by the first
-run, and `required: false` means a deleted one leaves the stack booting instead of broken.
+### Step 3 — deploy
 
-| Variable | Where it comes from |
-| --- | --- |
-| `NODE_ENV` | compose, `production` |
-| `PORT` | compose, `3000` |
-| `DATABASE_URL` | compose, assembled from `POSTGRES_PASSWORD` |
-| `JWT_ACCESS_SECRET` | `deploy.env` |
-| `API_DELAY_MS` | compose, `0` |
-| anything else | `api.env` |
-
-## Jenkins job
-
-`Demo` is a freestyle project. Its whole build step is one line:
-
-```bash
+```sh
 bash deploy/deploy.sh
 ```
+
+Three things about these steps:
+
+- **`set +x` is per step.** Jenkins runs each Execute shell as its own `sh -xe` process, so
+  the `set +x` in step 1 does not carry into step 2. That is why each step that writes a
+  file containing secrets starts with it: without it the heredoc is echoed into the build
+  log. Step 3 has no secrets, so its trace is fine.
+- **Order matters.** Step 3 reads what steps 1–2 wrote. If a step fails Jenkins stops, so
+  a typo in step 1 never reaches the deploy.
+- **The heredocs are rewritten on every build.** The Jenkins job is the single source of
+  truth for both files. `API_TAG`/`WEB_TAG` are meant to be rewritten anyway — `deploy.sh`
+  replaces them with the commit sha. `POSTGRES_PASSWORD` and `JWT_ACCESS_SECRET` are the two
+  values you own; everything else is a line you add to step 2.
 
 `deploy.sh` then does, in this order:
 
@@ -87,47 +96,102 @@ disk guard ──> build api+web (tag $GIT_SHA and :latest)
 - **`--no-deps` on the application release.** The database is converged by its own line, so
   an api rebuild never restarts Postgres.
 - **Two tags per image.** `:latest` is what compose runs; `:$GIT_SHA` is what makes
-  `bash deploy/deploy.sh --rollback <sha>` possible. The product jobs tag `:latest` only,
-  and that is the one thing here worth not copying.
-- **The disk guard.** This box has a 39G root volume; a build that dies halfway leaves
-  the previous release running but the disk full. The guard fails before the build instead.
+  `bash deploy/deploy.sh --rollback <sha>` possible.
+- **The disk guard.** This box has a 39G root volume; a build that dies halfway leaves the
+  previous release running but the disk full. The guard fails before the build instead.
+
+## deploy.env vs api.env
+
+They are read at different times by different things, which is why there are two:
+
+| | `deploy.env` | `api.env` |
+| --- | --- | --- |
+| Read by | `docker compose --env-file`, while parsing `compose.yaml` | the container, via `env_file:` |
+| Feeds | `${...}` substitutions in the compose file | `process.env` inside `demo-api` |
+| Holds | `POSTGRES_PASSWORD`, `JWT_ACCESS_SECRET`, `API_TAG`, `WEB_TAG` | anything else: SMTP, providers, flags |
+| Needs a commit to add a key | yes — the compose file has to reference `${KEY}` | no — one line, nothing else |
+
+`POSTGRES_PASSWORD` has to sit in `deploy.env` because compose assembles `DATABASE_URL`
+from it at parse time:
+
+```yaml
+DATABASE_URL: postgresql://lumo:${POSTGRES_PASSWORD}@demo-postgres:5432/lumo?schema=public
+```
+
+`environment:` in `compose.yaml` wins over `env_file`, so `NODE_ENV=production` cannot be
+overridden by a stray line in `api.env`. `api.env` is `required: false`: a deleted one
+leaves the stack booting with fewer variables instead of failing compose.
+
+| Variable | Where it comes from |
+| --- | --- |
+| `NODE_ENV` | compose, `production` |
+| `PORT` | compose, `3000` |
+| `DATABASE_URL` | compose, assembled from `POSTGRES_PASSWORD` |
+| `JWT_ACCESS_SECRET` | `deploy.env` |
+| `API_DELAY_MS` | compose, `0` |
+| anything else | `api.env` |
+
+### Adding a variable later
+
+Edit step 2 of the job and add one line to the heredoc, then build:
+
+```sh
+cat > /srv/apps/demo/api.env <<'EOF'
+SMTP_HOST=mail.example.com
+SMTP_PORT=465
+STRIPE_TEST_SECRET_KEY=rk_test_...
+EOF
+```
+
+The next build rewrites the file and `compose up -d --no-deps demo-api` recreates the
+container with it. No commit, no compose change. Verify with:
+
+```bash
+docker exec demo-api printenv STRIPE_TEST_SECRET_KEY
+```
+
+If the value is a secret you do not want in the job config, use a Jenkins Credential
+(Secret text) plus the job's "Use secret text(s) or file(s)" binding — the value arrives
+as an env var of the step and can be appended to the heredoc.
+
+### The two values that must not change after the first boot
+
+**`POSTGRES_PASSWORD` is read by Postgres only when the data volume is first initialised.**
+Changing it in step 1 after that gives an api that cannot authenticate. Keep the value,
+or wipe the database (`docker compose -p demo down -v`). `JWT_ACCESS_SECRET` is free to
+rotate at any time; the cost is everyone having to sign in again. It must stay ≥ 32
+characters — zod rejects anything shorter and the api will not boot.
 
 ## First run
 
-The whole bootstrap is pasting one line into the `Demo` job and building it. Nothing
-to write on the host first: the script generates its own secrets the first time.
+Paste the three steps, click **Build Now**. On a box that has never run this stack:
 
-```bash
-bash deploy/deploy.sh
-```
-
-On a fresh host that run:
-
-1. creates `/srv/apps/demo/deploy.env` with `POSTGRES_PASSWORD` and `JWT_ACCESS_SECRET`
-   generated from `/dev/urandom` (mode 600), and prints where it is;
-   it also creates `/srv/apps/demo/api.env` (empty, comment header) for app variables;
-2. checks the disk has 4G free and tells you `docker builder prune -af` if not;
+1. steps 1–2 create `/srv/apps/demo/` and the two env files;
+2. `deploy.sh` checks the disk has 4G free and tells you `docker builder prune -af` if not;
 3. builds, migrates, swaps, smokes — and ends with `release <sha> is live`.
 
-That env file is the only copy of those secrets. Everything after this is re-running
-the same job — paste nothing, write nothing.
-
-Keep the host honest once:
+Do this once on the host, because 25.97G of build cache was why `/` was at 96%:
 
 ```bash
 ssh ubuntu@www.lumo.cab
-sudo docker builder prune -af     # 25.97G of build cache was why / was at 96%
+sudo docker builder prune -af
 df -h /                           # want 15G+ free before a first build
 ```
 
-Verify from the host:
+Then verify from the host:
 
 ```bash
 docker ps --filter name=demo- --format '{{.Names}}\t{{.Status}}'
 docker exec demo-api node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>r.text().then(t=>console.log(r.status,t)))"
 ```
 
+If steps 1–2 are left out entirely, `deploy.sh` generates both files itself with random
+secrets on the first run — convenient for a throwaway, but then the values are not in the
+job and you have to look for them on the host.
+
 ## Rollback
+
+Replace step 3's command temporarily:
 
 ```bash
 bash deploy/deploy.sh --rollback 4f2c1ab
