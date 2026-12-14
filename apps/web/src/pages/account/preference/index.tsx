@@ -1,4 +1,4 @@
-import { PAGE_SIZE_OPTIONS, userSettingContentSchema } from '@lumo/shared';
+import { userSettingContentSchema } from '@lumo/shared';
 import { Field, Form, Select, SettingsGroup, useForm, type SelectOption } from '@/components';
 import { themes, useHttp, type Theme } from '@/hooks';
 import { useSetting } from '@/providers/setting';
@@ -15,10 +15,11 @@ const themeOptions: SelectOption<Theme>[] = themes.map((value) => ({
 	label: labels[value],
 }));
 
-const sizeOptions: SelectOption<number>[] = PAGE_SIZE_OPTIONS.map((size) => ({
-	value: size,
-	label: `${size} / page`,
-}));
+const timezoneOptions: SelectOption<string>[] = [
+	...new Set(['UTC', ...Intl.supportedValuesOf('timeZone')]),
+]
+	.sort((a, b) => a.localeCompare(b))
+	.map((zone) => ({ value: zone, label: zone }));
 
 export const PreferenceSection = () => {
 	const { theme, setTheme } = useTheme();
@@ -59,16 +60,12 @@ export const PreferenceSection = () => {
 						),
 					},
 					{
-						title: 'Rows per page',
-						description: 'How many rows a list opens with.',
+						title: 'Timezone',
+						description:
+							'The zone the server reads your timestamps, exports and scheduled work in.',
 						content: (
-							<Field name="pageSize">
-								<Select
-									ariaLabel="Rows per page"
-									searchable={false}
-									options={sizeOptions}
-									size="sm"
-								/>
+							<Field name="timezone">
+								<Select ariaLabel="Timezone" options={timezoneOptions} size="sm" />
 							</Field>
 						),
 					},

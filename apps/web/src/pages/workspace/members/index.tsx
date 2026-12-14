@@ -1,14 +1,12 @@
 import { membersApi } from '@/api';
-import { Spinner } from '@/components';
 import { useAssignableRoles, useQuery } from '@/hooks';
 import { Can } from '@/providers/auth';
-import { useSetting } from '@/providers/setting';
 import { CreateMember } from './create';
 import { ExportMembers } from './export';
 import { MemberList } from './list';
 
-const MembersScreen = ({ pageSize }: { pageSize: number }) => {
-	const list = useQuery({ fetcher: membersApi.list, pageSize });
+export const MembersPage = () => {
+	const list = useQuery({ fetcher: membersApi.list });
 	const { roles, loading: rolesLoading } = useAssignableRoles();
 
 	return (
@@ -33,19 +31,4 @@ const MembersScreen = ({ pageSize }: { pageSize: number }) => {
 			<MemberList list={list} roles={roles} rolesLoading={rolesLoading} />
 		</div>
 	);
-};
-
-export const MembersPage = () => {
-	const { settings, ready } = useSetting();
-
-	if (!ready) {
-		return (
-			<div className="flex items-center gap-2 text-sm text-muted-foreground">
-				<Spinner size={1} label="Loading members" />
-				Loading members…
-			</div>
-		);
-	}
-
-	return <MembersScreen pageSize={settings.pageSize} />;
 };

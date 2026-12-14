@@ -5,3 +5,4 @@ export const NAME_MAX = 80;
 export const DESCRIPTION_MAX = 255;
 export const USERNAME_MIN = 3;
 export const USERNAME_MAX = 32;
+export const TIMEZONE_DEFAULT = 'UTC';

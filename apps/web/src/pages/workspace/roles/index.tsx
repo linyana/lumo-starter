@@ -2,17 +2,16 @@ import { Plus } from 'lucide-react';
 import { useCallback, useState } from 'react';
 import { Link } from 'react-router';
 import { rolesApi } from '@/api';
-import { AlertDialog, Button, Separator, Spinner } from '@/components';
+import { AlertDialog, Button, Separator } from '@/components';
 import { useInfiniteQuery } from '@/hooks';
 import { workspaceHref } from '@/lib';
 import { Can, useAuth } from '@/providers/auth';
-import { useSetting } from '@/providers/setting';
 import { RoleDetail } from './detail';
 import { RoleList } from './list';
 
-const RolesScreen = ({ pageSize }: { pageSize: number }) => {
+export const RolesPage = () => {
 	const { workspace } = useAuth();
-	const query = useInfiniteQuery({ fetcher: rolesApi.list, pageSize });
+	const query = useInfiniteQuery({ fetcher: rolesApi.list });
 	const [selectedId, setSelectedId] = useState<string | null>(null);
 	const [dirty, setDirty] = useState(false);
 	const [pending, setPending] = useState<string | null>(null);
@@ -102,21 +101,6 @@ const RolesScreen = ({ pageSize }: { pageSize: number }) => {
 			/>
 		</div>
 	);
-};
-
-export const RolesPage = () => {
-	const { settings, ready } = useSetting();
-
-	if (!ready) {
-		return (
-			<div className="flex items-center gap-2 text-sm text-muted-foreground">
-				<Spinner size={1} label="Loading roles" />
-				Loading roles…
-			</div>
-		);
-	}
-
-	return <RolesScreen pageSize={settings.pageSize} />;
 };
 
 export { RoleCreatePage } from './form';

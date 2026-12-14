@@ -38,3 +38,18 @@ export const nameSchema = z
 	.trim()
 	.min(1, { error: 'Name is required' })
 	.max(NAME_MAX, { error: `Name must be at most ${NAME_MAX} characters` });
+
+// The list of zone ids lives in the runtime's own ICU data, so the only honest validator is the
+// formatter that will later read the value.
+const isTimezone = (value: string): boolean => {
+	try {
+		new Intl.DateTimeFormat('en-US', { timeZone: value });
+		return true;
+	} catch {
+		return false;
+	}
+};
+
+export const timezoneSchema = z
+	.string({ error: 'Timezone is required' })
+	.refine(isTimezone, { error: 'Enter a valid IANA timezone, such as Asia/Shanghai' });

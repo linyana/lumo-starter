@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { PAGE_SIZE_DEFAULT, PAGE_SIZE_MAX, PAGE_SIZE_MIN } from '../../../common/pagination';
+import { TIMEZONE_DEFAULT, timezoneSchema } from '../../../common/field';
 import type { UserSettingContent } from './types';
 
 export const settingTypes = ['user'] as const;
@@ -7,9 +7,9 @@ export const settingTypes = ['user'] as const;
 export const settingTypeSchema = z.enum(settingTypes);
 
 export const userSettingContentSchema = z.object({
-	pageSize: z.number().int().min(PAGE_SIZE_MIN).max(PAGE_SIZE_MAX),
+	timezone: timezoneSchema,
 });
 
 export const userSettingContentDefaults = {
-	pageSize: PAGE_SIZE_DEFAULT,
+	timezone: TIMEZONE_DEFAULT,
 } satisfies UserSettingContent;
