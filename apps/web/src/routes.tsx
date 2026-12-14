@@ -14,6 +14,7 @@ import {
 	RolesPage,
 	SettingsPage,
 } from '@/pages';
+import { paths } from '@/paths';
 import type { AppRoute } from '@/providers/routes';
 
 export const designHome = '/design/components';
@@ -42,13 +43,13 @@ const designRoutes: AppRoute[] = designEnabled
 
 export const routes: AppRoute[] = [
 	{
-		path: 'overview',
+		path: paths.overview,
 		layout: 'shell',
 		page: DashboardPage,
 		nav: { label: 'Overview', icon: LayoutDashboard },
 	},
 	{
-		path: 'settings',
+		path: paths.settings,
 		layout: 'shell',
 		page: SettingsPage,
 		nav: {
@@ -57,19 +58,19 @@ export const routes: AppRoute[] = [
 			children: [
 				{
 					label: 'Members',
-					path: 'settings/members',
+					path: paths.members,
 					icon: Users,
 					access: { permission: 'member:read' },
 				},
 				{
 					label: 'Roles',
-					path: 'settings/roles',
+					path: paths.roles,
 					icon: ShieldCheck,
 					access: { permission: 'role:read' },
 				},
 				{
 					label: 'Audit log',
-					path: 'settings/audit',
+					path: paths.audit,
 					icon: ScrollText,
 					access: { permission: 'audit:read' },
 				},
@@ -77,25 +78,25 @@ export const routes: AppRoute[] = [
 		},
 	},
 	{
-		path: 'settings/members',
+		path: paths.members,
 		layout: 'shell',
 		page: MembersPage,
 		access: { permission: 'member:read' },
 	},
 	{
-		path: 'settings/roles',
+		path: paths.roles,
 		layout: 'shell',
 		page: RolesPage,
 		access: { permission: 'role:read' },
 	},
 	{
-		path: 'settings/roles/new',
+		path: paths.roleCreate,
 		layout: 'shell',
 		page: RoleCreatePage,
 		access: { permission: 'role:create' },
 	},
 	{
-		path: 'settings/audit',
+		path: paths.audit,
 		layout: 'shell',
 		page: AuditPage,
 		access: { permission: 'audit:read' },

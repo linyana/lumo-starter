@@ -59,11 +59,16 @@ const matches = ({ row, query }: { row: PermissionRow; query: string }): boolean
 };
 
 export const Capabilities = ({ defaultValue, onChange, disabled }: IPropsType) => {
+	// Read once, by design: a reset reaches this control because `Field` remounts it — the form's
+	// epoch for `reset()`, the field's revision for `reset(name)`. Nothing else may move it.
 	const [value, setValue] = useState<Permission[]>(defaultValue ?? []);
 	const [query, setQuery] = useState('');
 	const [expanded, setExpanded] = useState<Permission[]>([]);
 
 	const rows = permissionTree().filter((row) => matches({ row, query }));
+
+	/** What the search left on screen: "All" must never grant what the reader cannot see. */
+	const shown = rows.flatMap(permissionsIn);
 
 	const commit = (next: Permission[]): void => {
 		const ordered = inCatalogOrder(next);
@@ -107,15 +112,17 @@ export const Capabilities = ({ defaultValue, onChange, disabled }: IPropsType) =
 	const refinementsOn = (permission: Permission): number =>
 		childrenOf(permission).filter((child) => value.includes(child)).length;
 
+	const countOn = (permissions: readonly Permission[]): number => permissions.filter(isOn).length;
+
 	const stateOf = (permissions: readonly Permission[]): CellState => {
-		const on = permissions.filter(isOn).length;
+		const on = countOn(permissions);
 
 		if (on === 0) return 'none';
 		return on === permissions.length ? 'all' : 'some';
 	};
 
 	const tallyOf = (permissions: readonly Permission[]): string =>
-		`${permissions.filter(isOn).length}/${permissions.length}`;
+		`${countOn(permissions)}/${permissions.length}`;
 
 	const heading = ({
 		permissions,
@@ -218,11 +225,9 @@ export const Capabilities = ({ defaultValue, onChange, disabled }: IPropsType) =
 			className: 'align-top',
 			header: (
 				<div className="flex items-center gap-2">
-					{heading({ permissions: PERMISSION_KEYS, label: 'All' })}
+					{heading({ permissions: shown, label: 'All' })}
 					{value.length > 0 && (
-						<span className="text-xs tabular-nums text-muted-foreground">
-							{tallyOf(PERMISSION_KEYS)}
-						</span>
+						<span className="text-xs tabular-nums text-muted-foreground">{tallyOf(shown)}</span>
 					)}
 				</div>
 			),

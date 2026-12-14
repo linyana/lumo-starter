@@ -1,23 +1,23 @@
 import { Link } from 'react-router';
 import { Button, Card } from '@/components';
-import { workspaceHref } from '@/lib';
-import { Can, useAuth } from '@/providers/auth';
+import { paths } from '@/paths';
+import { Can, useAuth, useWorkspaceHref } from '@/providers/auth';
 
 const ENTRIES = [
 	{
-		path: 'settings/members',
+		path: paths.members,
 		title: 'Members',
 		description: 'Who can sign in to this workspace, and what roles they hold here.',
 		access: { permission: 'member:read' },
 	},
 	{
-		path: 'settings/roles',
+		path: paths.roles,
 		title: 'Roles',
 		description: 'The named sets of permissions this workspace can hand out.',
 		access: { permission: 'role:read' },
 	},
 	{
-		path: 'settings/audit',
+		path: paths.audit,
 		title: 'Audit log',
 		description: 'Every privilege change here, appended and never edited.',
 		access: { permission: 'audit:read' },
@@ -25,6 +25,7 @@ const ENTRIES = [
 ] as const;
 
 export const SettingsPage = () => {
+	const href = useWorkspaceHref();
 	const { workspace } = useAuth();
 	if (workspace === null) return null;
 
@@ -48,7 +49,7 @@ export const SettingsPage = () => {
 									variant="outline"
 									size="sm"
 									nativeButton={false}
-									render={<Link to={workspaceHref({ slug: workspace.slug, path: entry.path })} />}
+									render={<Link to={href(entry.path)} />}
 								>
 									Open
 								</Button>

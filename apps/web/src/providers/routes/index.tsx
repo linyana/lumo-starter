@@ -16,6 +16,7 @@ import {
 	SessionUnavailable,
 	useAuth,
 } from '@/providers/auth';
+import { EditsProvider } from '@/providers/edits';
 import {
 	AppShell,
 	type LayoutNavEntry,
@@ -26,6 +27,7 @@ import {
 } from '@/providers/layout';
 import { designEnabled, designHome, routes } from '@/routes';
 import { workspaceHref, workspacePath } from '@/lib';
+import { paths } from '@/paths';
 import type { AppRoute, NavChild, NavEntry } from './types';
 import { WorkspaceScope } from './workspace-guard';
 
@@ -215,7 +217,7 @@ const WorkspaceEntry = () => {
 	const { workspace } = useAuth();
 	if (workspace === null) return null;
 
-	return <Navigate to={workspaceHref({ slug: workspace.slug, path: 'overview' })} replace />;
+	return <Navigate to={workspaceHref({ slug: workspace.slug, path: paths.overview })} replace />;
 };
 
 const RootEntry = () => {
@@ -223,7 +225,7 @@ const RootEntry = () => {
 
 	if (status === 'loading') return <FullPageLoader />;
 	if (workspace !== null)
-		return <Navigate to={workspaceHref({ slug: workspace.slug, path: 'overview' })} replace />;
+		return <Navigate to={workspaceHref({ slug: workspace.slug, path: paths.overview })} replace />;
 	if (status === 'unreachable') return <SessionUnavailable />;
 	if (status === 'anonymous') return <Navigate to="/login" replace />;
 	if (designEnabled) return <Navigate to={designHome} replace />;
@@ -247,7 +249,11 @@ const AuthorizedShell = () => {
 		[current, filter, pathname],
 	);
 
-	return <AppShell nav={nav} />;
+	return (
+		<EditsProvider>
+			<AppShell nav={nav} />
+		</EditsProvider>
+	);
 };
 
 const shell = (
@@ -269,7 +275,7 @@ const router = createBrowserRouter([
 						path: ':slug',
 						element: <WorkspaceScope />,
 						children: [
-							{ index: true, element: <Navigate to="overview" replace /> },
+							{ index: true, element: <Navigate to={paths.overview} replace /> },
 							...shellRoutes.flatMap((route): RouteObject[] =>
 								route.path === undefined ? [] : [{ path: route.path, element: elementFor(route) }],
 							),

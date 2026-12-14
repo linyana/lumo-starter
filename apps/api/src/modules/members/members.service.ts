@@ -14,7 +14,6 @@ import argon2 from 'argon2';
 import { DbService } from '../../common/db/db.service.js';
 import type { OrmSource } from '../../common/db/db.service.js';
 import { required } from '../../common/db/required/index.js';
-import { decodePermissions } from '../../common/db/codec/index.js';
 import { assertUserFieldFree } from '../../common/db/unique/index.js';
 import { AppException } from '../../common/errors/app.exception.js';
 import { paginate } from '../../common/pagination/index.js';
@@ -26,8 +25,9 @@ import {
 	ownersLeft,
 	replaceAssignments,
 	rolesByKey,
+	visibleRoles,
 } from '../roles/assignments/index.js';
-import { roleRefFields, toRoleRef } from '../roles/mapper/index.js';
+import { permissionsOf, roleRefFields, toRoleRef } from '../roles/mapper/index.js';
 import { MEMBER_CSV_HEADER, memberCsvLine } from './csv/index.js';
 import { memberWireFields, toWireMember } from './mapper/index.js';
 
@@ -160,9 +160,7 @@ export class MembersService {
 	}
 
 	async assignableRoles({ actor }: { actor: AuthActor }): Promise<RoleRef[]> {
-		const rows = await this.db.orm.public.Role.where((role) =>
-			or(role.system.eq(true), role.workspaceId.eq(actor.workspaceId)),
-		)
+		const rows = await visibleRoles({ client: this.db, workspaceId: actor.workspaceId })
 			.orderBy((role) => role.key.asc())
 			.select('key', 'name', 'system')
 			.include('permissions', (permissions) => permissions.select('permissionKey'))
@@ -179,7 +177,7 @@ export class MembersService {
 			.filter((role) =>
 				this.guard.covers({
 					actor,
-					permissions: decodePermissions(role.permissions.map((row) => row.permissionKey)),
+					permissions: permissionsOf([role]),
 				}),
 			)
 			.map(toRoleRef);
@@ -203,9 +201,7 @@ export class MembersService {
 
 		this.guard.assertCanGrantPermissions({
 			actor,
-			permissions: decodePermissions(
-				roles.flatMap((role) => role.permissions.map((row) => row.permissionKey)),
-			),
+			permissions: permissionsOf(roles),
 		});
 
 		const passwordHash = await argon2.hash(input.password);
@@ -286,7 +282,7 @@ export class MembersService {
 					membership: {
 						id: membership.id,
 						roles: held,
-						permissions: await this.guard.permissionsOf({
+						permissions: await this.guard.heldBy({
 							client: tx,
 							membershipId: membership.id,
 						}),
@@ -363,11 +359,7 @@ export class MembersService {
 			for (const membership of memberships) {
 				this.guard.assertCanManage({
 					actor,
-					permissions: decodePermissions(
-						rolesOfMember(membership).flatMap((role) =>
-							role.permissions.map((row) => row.permissionKey),
-						),
-					),
+					permissions: permissionsOf(rolesOfMember(membership)),
 					target: 'those members',
 				});
 			}

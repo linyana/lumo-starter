@@ -1,42 +1,36 @@
+import type { Role } from '@lumo/shared';
 import { Plus } from 'lucide-react';
-import { useCallback, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { rolesApi } from '@/api';
-import { AlertDialog, Button, Separator } from '@/components';
+import { Button, Separator } from '@/components';
 import { useInfiniteQuery } from '@/hooks';
-import { workspaceHref } from '@/lib';
-import { Can, useAuth } from '@/providers/auth';
+import { paths } from '@/paths';
+import { Can, useWorkspaceHref } from '@/providers/auth';
+import { attempt } from '@/providers/edits';
 import { RoleDetail } from './detail';
 import { RoleList } from './list';
 
 export const RolesPage = () => {
-	const { workspace } = useAuth();
+	const href = useWorkspaceHref();
 	const query = useInfiniteQuery({ fetcher: rolesApi.list });
-	const [selectedId, setSelectedId] = useState<string | null>(null);
-	const [dirty, setDirty] = useState(false);
-	const [pending, setPending] = useState<string | null>(null);
+	const [opened, setOpened] = useState<Role | null>(null);
 
-	const selected = query.items.find((role) => role.id === selectedId) ?? query.items[0] ?? null;
+	const shown = opened ?? query.items[0] ?? null;
 
-	const href = (path: string): string =>
-		workspace === null ? '/' : workspaceHref({ slug: workspace.slug, path });
+	// The panel keeps what it has open when the list is filtered; only a click moves it.
+	useEffect(() => {
+		if (opened === null) return;
 
-	const choose = (id: string): void => {
-		setSelectedId(id);
-		setDirty(false);
-		setPending(null);
+		const fresh = query.items.find((role) => role.id === opened.id);
+		if (fresh !== undefined) setOpened(fresh);
+	}, [opened, query.items]);
+
+	const select = (role: Role): void => {
+		if (role.id === opened?.id) return;
+
+		attempt(() => setOpened(role));
 	};
-
-	const select = (id: string): void => {
-		if (id === selected?.id) return;
-		if (dirty) {
-			setPending(id);
-			return;
-		}
-		choose(id);
-	};
-
-	const onDirtyChange = useCallback((next: boolean) => setDirty(next), []);
 
 	return (
 		<div className="flex h-full min-h-0 flex-1 flex-col gap-4 lg:flex-row">
@@ -50,7 +44,7 @@ export const RolesPage = () => {
 								size="sm"
 								icon={<Plus />}
 								nativeButton={false}
-								render={<Link to={href('settings/roles/new')} />}
+								render={<Link to={href(paths.roleCreate)} />}
 							>
 								New role
 							</Button>
@@ -63,8 +57,8 @@ export const RolesPage = () => {
 
 				<RoleList
 					query={query}
-					selectedKey={selected?.id}
-					onSelect={(role) => select(role.id)}
+					selectedKey={shown?.id}
+					onSelect={select}
 					className="min-h-0 flex-1"
 				/>
 			</aside>
@@ -73,32 +67,16 @@ export const RolesPage = () => {
 
 			<section className="min-h-0 min-w-0 flex-1 overflow-y-auto">
 				<RoleDetail
-					role={selected}
+					role={shown}
 					onSaved={(saved) =>
 						query.replaceItem({ match: (role) => role.id === saved.id, item: saved })
 					}
 					onDeleted={() => {
-						setSelectedId(null);
-						setDirty(false);
+						setOpened(null);
 						query.reload();
 					}}
-					onDirtyChange={onDirtyChange}
 				/>
 			</section>
-
-			<AlertDialog
-				open={pending !== null}
-				onOpenChange={(open) => {
-					if (!open) setPending(null);
-				}}
-				title="Discard your changes?"
-				description="This role has edits that are not saved yet. Opening another role throws them away."
-				confirmLabel="Discard"
-				destructive
-				onConfirm={() => {
-					if (pending !== null) choose(pending);
-				}}
-			/>
 		</div>
 	);
 };

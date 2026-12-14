@@ -22,7 +22,7 @@ const role = (key: string, permissions: Permission[]): ResolvedRole => ({
 });
 
 type AssignClient = Parameters<AssignmentGuard['assertCanAssign']>[0]['client'];
-type GrantClient = Parameters<AssignmentGuard['permissionsOf']>[0]['client'];
+type GrantClient = Parameters<AssignmentGuard['heldBy']>[0]['client'];
 
 /** Only what `lockWorkspace` and `ownersLeft` touch, stubbed down to the one answer they need. */
 const clientWithOwners = (owners: number): AssignClient => {
@@ -91,7 +91,7 @@ describe('AssignmentGuard.assertCanManage', () => {
 	});
 });
 
-describe('AssignmentGuard.permissionsOf', () => {
+describe('AssignmentGuard.heldBy', () => {
 	it('expands a membership through its roles', async () => {
 		const client = {
 			orm: {
@@ -111,7 +111,7 @@ describe('AssignmentGuard.permissionsOf', () => {
 			},
 		} as unknown as GrantClient;
 
-		const permissions = await new AssignmentGuard().permissionsOf({
+		const permissions = await new AssignmentGuard().heldBy({
 			client,
 			membershipId: 'membership-1',
 		});

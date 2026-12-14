@@ -2,11 +2,21 @@ import type { ListMembersQuery, Member, RoleRef } from '@lumo/shared';
 import { Pencil, Trash2 } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { Badge, Field, Form, Input, Table, type TableColumn } from '@/components';
-import type { UseQueryResult } from '@/hooks';
+import type { SortKeyOf, UseQueryResult } from '@/hooks';
 import type { Color } from '@/lib/control';
 import { DeleteMembers } from '../delete';
 import { EditMember } from '../edit';
-import type { MemberSortKey, OverlayArgs, Panel } from './types';
+
+type MemberSortKey = SortKeyOf<ListMembersQuery>;
+
+type Panel = { kind: 'edit'; member: Member } | { kind: 'delete'; members: readonly Member[] };
+
+type OverlayArgs = {
+	panel: Panel;
+	roles: readonly RoleRef[];
+	closePanel: () => void;
+	reload: () => void;
+};
 
 type IPropsType = {
 	list: UseQueryResult<Member, ListMembersQuery>;

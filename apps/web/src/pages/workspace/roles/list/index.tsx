@@ -1,8 +1,17 @@
 import { PERMISSION_KEYS, type Role } from '@lumo/shared';
 import pluralize from 'pluralize';
-import { Badge, Button, Card, Field, Form, Input, List } from '@/components';
+import { Button, Card, Field, Form, Input, List } from '@/components';
+import type { ListRolesQuery } from '@lumo/shared';
+import type { UseInfiniteQueryResult } from '@/hooks';
 import { cn } from '@/lib/utils';
-import type { RoleListProps } from './types';
+import { RoleOrigin } from '../common/origin';
+
+type IPropsType = {
+	query: UseInfiniteQueryResult<Role, ListRolesQuery>;
+	selectedKey?: string;
+	onSelect: (role: Role) => void;
+	className?: string;
+};
 
 const RoleCard = ({ role, selected }: { role: Role; selected: boolean }) => (
 	<Card
@@ -15,17 +24,7 @@ const RoleCard = ({ role, selected }: { role: Role; selected: boolean }) => (
 				{role.description === '' ? 'No description yet.' : role.description}
 			</span>
 		}
-		action={
-			role.system ? (
-				<Badge variant="outline" color="neutral">
-					From code
-				</Badge>
-			) : (
-				<Badge variant="soft" color="info">
-					Custom
-				</Badge>
-			)
-		}
+		action={<RoleOrigin system={role.system} compact />}
 		classNames={{ title: 'min-w-0 truncate', header: 'gap-1' }}
 	>
 		<span className="text-xs tabular-nums text-muted-foreground">
@@ -34,7 +33,7 @@ const RoleCard = ({ role, selected }: { role: Role; selected: boolean }) => (
 	</Card>
 );
 
-export const RoleList = ({ query, selectedKey, onSelect, className }: RoleListProps) => (
+export const RoleList = ({ query, selectedKey, onSelect, className }: IPropsType) => (
 	<div className={cn('flex min-h-0 min-w-0 flex-col gap-2', className)}>
 		<Form form={query.form} initial={query.opened} onChange={query.write} settle={300}>
 			<Field name="search">

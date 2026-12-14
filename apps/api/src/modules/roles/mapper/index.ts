@@ -11,6 +11,12 @@ export const roleWireFields = ['id', 'key', 'name', 'description', 'system'] as 
 
 export const permissionFields = ['permissionKey'] as const;
 
+/** Holding several roles holds what each of them carries: one definition, many callers. */
+export const permissionsOf = (
+	roles: readonly { permissions: { permissionKey: string }[] }[],
+): Permission[] =>
+	decodePermissions(roles.flatMap((role) => role.permissions.map((row) => row.permissionKey)));
+
 export type RoleWireRow = {
 	id: string;
 	key: string;
@@ -20,17 +26,11 @@ export type RoleWireRow = {
 	permissions: { permissionKey: string }[];
 };
 
-export const toWireRole = (row: RoleWireRow): WireRole => {
-	const permissions: Permission[] = decodePermissions(
-		row.permissions.map((entry) => entry.permissionKey),
-	);
-
-	return {
-		id: row.id,
-		key: row.key,
-		name: row.name,
-		description: row.description ?? '',
-		system: row.system,
-		permissions,
-	};
-};
+export const toWireRole = (row: RoleWireRow): WireRole => ({
+	id: row.id,
+	key: row.key,
+	name: row.name,
+	description: row.description ?? '',
+	system: row.system,
+	permissions: permissionsOf([row]),
+});

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, Outlet, useParams } from 'react-router';
 import { Button } from '@/components';
 import { workspaceHref } from '@/lib';
+import { paths } from '@/paths';
 import { FullPageLoader, useAuth } from '@/providers/auth';
 
 export const WorkspaceScope = () => {
@@ -46,7 +47,7 @@ const WorkspaceMissing = ({ slug, current }: { slug?: string; current: string })
 				className="mt-2"
 				variant="outline"
 				nativeButton={false}
-				render={<Link to={workspaceHref({ slug: current, path: 'overview' })} />}
+				render={<Link to={workspaceHref({ slug: current, path: paths.overview })} />}
 			>
 				Back to your workspace
 			</Button>

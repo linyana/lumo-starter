@@ -11,7 +11,8 @@ export type ResolvedRole = {
 	permissions: { permissionKey: string }[];
 };
 
-const visibleInWorkspace = ({ client, workspaceId }: { client: OrmSource; workspaceId: string }) =>
+/** The one place that says which roles a workspace may see: its own, plus the ones from code. */
+export const visibleRoles = ({ client, workspaceId }: { client: OrmSource; workspaceId: string }) =>
 	client.orm.public.Role.where((role) =>
 		or(role.system.eq(true), role.workspaceId.eq(workspaceId)),
 	);
@@ -27,7 +28,7 @@ export const rolesByKey = async ({
 }): Promise<ResolvedRole[]> => {
 	const wanted = [...new Set(keys)];
 
-	const rows = await visibleInWorkspace({ client, workspaceId })
+	const rows = await visibleRoles({ client, workspaceId })
 		.where((role) => role.key.in(wanted))
 		.include('permissions', (permissions) => permissions.select('permissionKey'))
 		.all();
@@ -77,7 +78,7 @@ const assertAssignable = async ({
 
 	if (!membership) throw new AppException('NOT_FOUND');
 
-	const { total } = await visibleInWorkspace({ client, workspaceId: membership.workspaceId })
+	const { total } = await visibleRoles({ client, workspaceId: membership.workspaceId })
 		.where((role) => role.id.in([...roleIds]))
 		.aggregate((aggregate) => ({ total: aggregate.count() }));
 

@@ -4,8 +4,10 @@ import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { Avatar, Button, Menu, Spinner } from '@/components';
 import { useGlobal } from '@/hooks';
 import { workspaceHref } from '@/lib';
+import { paths } from '@/paths';
 import { AccountDialog } from '@/pages/account';
 import { useAuth } from '@/providers/auth';
+import { attempt } from '@/providers/edits';
 import { Layout, type LayoutNavEntry } from '../frame';
 
 type IPropsType = {
@@ -54,14 +56,16 @@ export const AppShell = ({ nav }: IPropsType) => {
 					label: entry.name,
 					disabled: entry.id === workspace.id,
 					onClick: () => {
-						void switchWorkspace(entry.id).then(() => {
-							navigate(workspaceHref({ slug: entry.slug, path: 'overview' }));
+						attempt(() => {
+							void switchWorkspace(entry.id).then(() => {
+								navigate(workspaceHref({ slug: entry.slug, path: paths.overview }));
+							});
 						});
 					},
 				}))}
 			/>
 		) : (
-			<Link to={workspaceHref({ slug: workspace.slug, path: 'overview' })} className="truncate">
+			<Link to={workspaceHref({ slug: workspace.slug, path: paths.overview })} className="truncate">
 				{workspace.name}
 			</Link>
 		);
@@ -142,6 +146,7 @@ export const AppShell = ({ nav }: IPropsType) => {
 			<Layout.Content>
 				<Outlet />
 			</Layout.Content>
+
 			<AccountDialog open={accountOpen} onOpenChange={setAccountOpen} />
 		</Layout>
 	);

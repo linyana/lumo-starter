@@ -3,50 +3,57 @@ import type {
 	CreateRoleInput,
 	ListRolesQuery,
 	Paginated,
+	Permission,
 	Role as WireRole,
 	UpdateRoleInput,
 } from '@lumo/shared';
 import { all, and, or } from '@prisma/orm-postgres/orm-client';
-import { decodePermissions } from '../../common/db/codec/index.js';
 import { DbService } from '../../common/db/db.service.js';
-import type { Db, OrmSource } from '../../common/db/db.service.js';
+import type { Db, OrmSource, Queryable } from '../../common/db/db.service.js';
 import { AppException } from '../../common/errors/app.exception.js';
 import { paginate } from '../../common/pagination/index.js';
 import type { AuthActor } from '../../common/types/index.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AssignmentGuard } from './assignments/guard.js';
-import { permissionFields, roleWireFields, toWireRole, type RoleWireRow } from './mapper/index.js';
+import { visibleRoles } from './assignments/index.js';
+import { freeKeyOf } from './key/index.js';
+import {
+	permissionFields,
+	permissionsOf,
+	roleWireFields,
+	toWireRole,
+	type RoleWireRow,
+} from './mapper/index.js';
 
-type RoleSnapshotRow = {
-	key: string;
-	name: string;
-	description: string | null;
-	permissions: { permissionKey: string }[];
-};
+const roleView = ({ client, workspaceId }: { client: OrmSource; workspaceId: string }) =>
+	visibleRoles({ client, workspaceId })
+		.select(...roleWireFields)
+		.include('permissions', (permissions) => permissions.select(...permissionFields));
 
-const roleView = (client: OrmSource) =>
-	client.orm.public.Role.select(...roleWireFields).include('permissions', (permissions) =>
-		permissions.select(...permissionFields),
-	);
-
-const snapshot = (role: RoleSnapshotRow): Record<string, unknown> => ({
+/** The audit trail and the API speak the same shape, so one cannot drift from the other. */
+const snapshot = (role: WireRole): Record<string, unknown> => ({
 	key: role.key,
 	name: role.name,
-	description: role.description ?? '',
-	permissions: decodePermissions(role.permissions.map((row) => row.permissionKey)),
+	description: role.description,
+	permissions: role.permissions,
 });
 
 const nullable = (value: string): string | null => (value.trim() === '' ? null : value);
 
-const slugOf = (name: string): string => {
-	const slug = name
-		.normalize('NFKD')
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, '-')
-		.replace(/^-+|-+$/g, '')
-		.slice(0, 24);
+const addPermissions = async ({
+	tx,
+	roleId,
+	permissions,
+}: {
+	tx: Queryable;
+	roleId: string;
+	permissions: readonly Permission[];
+}): Promise<void> => {
+	if (permissions.length === 0) return;
 
-	return slug.length >= 2 ? slug : 'role';
+	await tx.orm.public.RolePermission.createAndCount(
+		permissions.map((permissionKey) => ({ roleId, permissionKey })),
+	);
 };
 
 @Injectable()
@@ -70,16 +77,14 @@ export class RolesService {
 		const descending = query.order === 'desc';
 
 		const rolesIn = (client: Db) =>
-			roleView(client)
-				.where((role) => or(role.system.eq(true), role.workspaceId.eq(workspaceId)))
-				.where((role) =>
-					and(
-						name === undefined ? all() : role.name.ilike(`%${name}%`),
-						search === undefined
-							? all()
-							: or(role.name.ilike(`%${search}%`), role.key.ilike(`%${search}%`)),
-					),
-				);
+			roleView({ client, workspaceId }).where((role) =>
+				and(
+					name === undefined ? all() : role.name.ilike(`%${name}%`),
+					search === undefined
+						? all()
+						: or(role.name.ilike(`%${search}%`), role.key.ilike(`%${search}%`)),
+				),
+			);
 
 		const page = await paginate<RoleWireRow>({
 			db: this.db,
@@ -113,10 +118,8 @@ export class RolesService {
 	}
 
 	async findById({ workspaceId, id }: { workspaceId: string; id: string }): Promise<WireRole> {
-		const row = await roleView(this.db)
-			.where((role) =>
-				and(role.id.eq(id), or(role.system.eq(true), role.workspaceId.eq(workspaceId))),
-			)
+		const row = await roleView({ client: this.db, workspaceId })
+			.where((role) => role.id.eq(id))
 			.first();
 
 		if (!row) throw new AppException('NOT_FOUND');
@@ -138,12 +141,11 @@ export class RolesService {
 				workspaceId: actor.workspaceId,
 			});
 
-			if (input.permissions.length > 0)
-				await tx.orm.public.RolePermission.createAndCount(
-					input.permissions.map((permissionKey) => ({ roleId: created.id, permissionKey })),
-				);
+			await addPermissions({ tx, roleId: created.id, permissions: input.permissions });
 
-			const written = await roleView(tx).whereUnique({ id: created.id }).firstOrThrow();
+			const written = await roleView({ client: tx, workspaceId: actor.workspaceId })
+				.whereUnique({ id: created.id })
+				.firstOrThrow();
 
 			await this.audit.record({
 				client: tx,
@@ -151,7 +153,7 @@ export class RolesService {
 				action: 'role.created',
 				targetType: 'role',
 				targetId: written.id,
-				after: snapshot(written),
+				after: snapshot(toWireRole(written)),
 			});
 
 			return written;
@@ -169,31 +171,27 @@ export class RolesService {
 		id: string;
 		input: UpdateRoleInput;
 	}): Promise<WireRole> {
-		const existing = await this.editable({ workspaceId: actor.workspaceId, id });
-		this.guard.assertCanManage({
-			actor,
-			permissions: decodePermissions(existing.permissions.map((row) => row.permissionKey)),
-			target: 'that role',
-		});
-		this.guard.assertCanGrantPermissions({ actor, permissions: input.permissions });
+		const existing = await this.editableRole({ actor, id });
+
+		if (input.permissions !== undefined)
+			this.guard.assertCanGrantPermissions({ actor, permissions: input.permissions });
 
 		const row = await this.db.transaction(async (tx) => {
-			await tx.orm.public.RolePermission.where({ roleId: existing.id }).deleteAndCount();
+			if (input.permissions !== undefined) {
+				await tx.orm.public.RolePermission.where({ roleId: existing.id }).deleteAndCount();
+				await addPermissions({ tx, roleId: existing.id, permissions: input.permissions });
+			}
 
-			await tx.orm.public.Role.whereUnique({ id: existing.id }).update({
-				name: input.name,
-				description: nullable(input.description),
-			});
+			if (input.name !== undefined || input.description !== undefined)
+				await tx.orm.public.Role.whereUnique({ id: existing.id }).update({
+					name: input.name ?? existing.name,
+					description:
+						input.description === undefined ? existing.description : nullable(input.description),
+				});
 
-			if (input.permissions.length > 0)
-				await tx.orm.public.RolePermission.createAndCount(
-					input.permissions.map((permissionKey) => ({
-						roleId: existing.id,
-						permissionKey,
-					})),
-				);
-
-			const written = await roleView(tx).whereUnique({ id: existing.id }).firstOrThrow();
+			const written = await roleView({ client: tx, workspaceId: actor.workspaceId })
+				.whereUnique({ id: existing.id })
+				.firstOrThrow();
 
 			await this.audit.record({
 				client: tx,
@@ -201,8 +199,8 @@ export class RolesService {
 				action: 'role.updated',
 				targetType: 'role',
 				targetId: written.id,
-				before: snapshot(existing),
-				after: snapshot(written),
+				before: snapshot(toWireRole(existing)),
+				after: snapshot(toWireRole(written)),
 			});
 
 			return written;
@@ -212,12 +210,7 @@ export class RolesService {
 	}
 
 	async remove({ actor, id }: { actor: AuthActor; id: string }): Promise<void> {
-		const existing = await this.editable({ workspaceId: actor.workspaceId, id });
-		this.guard.assertCanManage({
-			actor,
-			permissions: decodePermissions(existing.permissions.map((row) => row.permissionKey)),
-			target: 'that role',
-		});
+		const existing = await this.editableRole({ actor, id });
 
 		await this.db.transaction(async (tx) => {
 			await tx.orm.public.Role.whereUnique({ id: existing.id }).delete();
@@ -228,15 +221,15 @@ export class RolesService {
 				action: 'role.deleted',
 				targetType: 'role',
 				targetId: existing.id,
-				before: snapshot(existing),
+				before: snapshot(toWireRole(existing)),
 			});
 		});
 	}
 
-	private async editable({ workspaceId, id }: { workspaceId: string; id: string }) {
-		const role = await this.db.orm.public.Role.where((row) =>
-			and(row.id.eq(id), or(row.system.eq(true), row.workspaceId.eq(workspaceId))),
-		)
+	/** A role this workspace may write: visible here, custom, and not above the actor. */
+	private async editableRole({ actor, id }: { actor: AuthActor; id: string }) {
+		const role = await visibleRoles({ client: this.db, workspaceId: actor.workspaceId })
+			.where((row) => row.id.eq(id))
 			.select('id', 'key', 'name', 'description', 'system')
 			.include('permissions', (permissions) => permissions.select(...permissionFields))
 			.first();
@@ -248,6 +241,12 @@ export class RolesService {
 				message: 'That role belongs to the code and cannot be edited',
 			});
 
+		this.guard.assertCanManage({
+			actor,
+			permissions: permissionsOf([role]),
+			target: 'that role',
+		});
+
 		return role;
 	}
 
@@ -258,23 +257,8 @@ export class RolesService {
 		workspaceId: string;
 		name: string;
 	}): Promise<string> {
-		const taken = await this.db.orm.public.Role.where((role) =>
-			or(role.system.eq(true), role.workspaceId.eq(workspaceId)),
-		)
-			.select('key')
-			.all();
+		const taken = await visibleRoles({ client: this.db, workspaceId }).select('key').all();
 
-		const keys = new Set<string>(taken.map((role) => role.key));
-		const base = slugOf(name);
-
-		for (let suffix = 1; suffix < 100; suffix += 1) {
-			const candidate = suffix === 1 ? base : `${base.slice(0, 28)}-${suffix}`;
-			if (!keys.has(candidate)) return candidate;
-		}
-
-		throw new AppException({
-			code: 'CONFLICT',
-			message: 'This workspace has too many roles with that name',
-		});
+		return freeKeyOf({ name, taken: new Set(taken.map((role) => role.key)) });
 	}
 }

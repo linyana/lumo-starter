@@ -1,14 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { effectivePermissions, type Permission, type RoleRef } from '@lumo/shared';
-import { decodePermissions } from '../../../common/db/codec/index.js';
 import type { OrmSource, Queryable } from '../../../common/db/db.service.js';
 import { required } from '../../../common/db/required/index.js';
 import { AppException } from '../../../common/errors/app.exception.js';
 import type { AuthActor } from '../../../common/types/index.js';
+import { permissionsOf } from '../mapper/index.js';
 import { lockWorkspace, ownersLeft, type ResolvedRole } from './index.js';
 
-const keysOf = (roles: readonly { key: string }[]): string[] =>
-	roles.map((role) => role.key).sort();
+const holds = (roles: readonly { key: string }[], key: string): boolean =>
+	roles.some((role) => role.key === key);
 
 type GuardClient = Queryable;
 type GrantClient = OrmSource;
@@ -43,13 +43,10 @@ export class AssignmentGuard {
 		actor: AuthActor;
 		permissions: readonly Permission[];
 	}): void {
-		const missing = uncovered({ actor, permissions });
-
-		if (missing.length === 0) return;
-
-		throw new AppException({
-			code: 'FORBIDDEN',
-			message: `You cannot grant permissions you do not hold: ${missing.join(', ')}`,
+		this.assertHolds({
+			actor,
+			permissions,
+			refusal: (missing) => `You cannot grant permissions you do not hold: ${missing.join(', ')}`,
 		});
 	}
 
@@ -62,17 +59,15 @@ export class AssignmentGuard {
 		permissions: readonly Permission[];
 		target: string;
 	}): void {
-		const missing = uncovered({ actor, permissions });
-
-		if (missing.length === 0) return;
-
-		throw new AppException({
-			code: 'FORBIDDEN',
-			message: `You cannot manage ${target} because it carries permissions you do not hold: ${missing.join(', ')}`,
+		this.assertHolds({
+			actor,
+			permissions,
+			refusal: (missing) =>
+				`You cannot manage ${target} because it carries permissions you do not hold: ${missing.join(', ')}`,
 		});
 	}
 
-	async permissionsOf({
+	async heldBy({
 		client,
 		membershipId,
 	}: {
@@ -85,11 +80,7 @@ export class AssignmentGuard {
 			)
 			.all();
 
-		return decodePermissions(
-			assignments.flatMap((assignment) =>
-				required(assignment.role).permissions.map((row) => row.permissionKey),
-			),
-		);
+		return permissionsOf(assignments.map((assignment) => required(assignment.role)));
 	}
 
 	async assertCanAssign({
@@ -105,7 +96,7 @@ export class AssignmentGuard {
 	}): Promise<void> {
 		this.assertCanManage({ actor, permissions: membership.permissions, target: 'that member' });
 
-		const losing = keysOf(membership.roles).includes('OWNER') && !keysOf(next).includes('OWNER');
+		const losing = holds(membership.roles, 'OWNER') && !holds(next, 'OWNER');
 
 		if (losing) {
 			await lockWorkspace({ client, workspaceId: actor.workspaceId });
@@ -126,11 +117,22 @@ export class AssignmentGuard {
 				});
 		}
 
-		this.assertCanGrantPermissions({
-			actor,
-			permissions: decodePermissions(
-				next.flatMap((role) => role.permissions.map((row) => row.permissionKey)),
-			),
-		});
+		this.assertCanGrantPermissions({ actor, permissions: permissionsOf(next) });
+	}
+
+	private assertHolds({
+		actor,
+		permissions,
+		refusal,
+	}: {
+		actor: AuthActor;
+		permissions: readonly Permission[];
+		refusal: (missing: Permission[]) => string;
+	}): void {
+		const missing = uncovered({ actor, permissions });
+
+		if (missing.length === 0) return;
+
+		throw new AppException({ code: 'FORBIDDEN', message: refusal(missing) });
 	}
 }

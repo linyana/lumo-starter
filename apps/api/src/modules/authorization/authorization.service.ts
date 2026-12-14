@@ -1,11 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import type { AccessGrant, RoleRef } from '@lumo/shared';
-import { decodePermissions } from '../../common/db/codec/index.js';
 import type { OrmSource } from '../../common/db/db.service.js';
 import { DbService } from '../../common/db/db.service.js';
 import { required } from '../../common/db/required/index.js';
 import type { ResolvedActor } from '../../common/types/index.js';
-import { toRoleRef } from '../roles/mapper/index.js';
+import { permissionsOf, toRoleRef } from '../roles/mapper/index.js';
 
 type AssignedRole = {
 	key: string;
@@ -15,9 +14,7 @@ type AssignedRole = {
 
 const grantFrom = (roles: readonly AssignedRole[]): AccessGrant => ({
 	roles: roles.map(toRoleRef),
-	permissions: decodePermissions(
-		roles.flatMap((role) => role.permissions.map((row) => row.permissionKey)),
-	),
+	permissions: permissionsOf(roles),
 });
 
 const rolesOf = async ({ client, membershipId }: { client: OrmSource; membershipId: string }) => {

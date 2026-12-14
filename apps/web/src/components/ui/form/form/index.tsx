@@ -1,11 +1,14 @@
 import { Fragment, useLayoutEffect, useRef } from 'react';
 import { useAutoSave } from '@/components/ui/form/auto-save/use-auto-save';
 import { FieldWiringProvider } from '@/components/ui/form/field/wiring';
+import { useFormGuard } from './guard';
 import { FormProvider, useForm } from './instance';
 import { FormRoot } from './parts';
 import type { FormProps, FormValues } from './types';
 
 export { useChanged, useForm, useFormContext, useWatch } from '@/components/ui/form/form/instance';
+export { FormWatcherContext } from './guard';
+export type { FormGuard, FormWatcher } from './guard';
 export type { AutoSaveHandle } from '@/components/ui/form/auto-save/types';
 export type {
 	FormArgs,
@@ -27,6 +30,7 @@ export const Form = <Input, Values extends Record<string, unknown> = Record<stri
 	onSubmit,
 	onChange,
 	settle,
+	guard,
 	children,
 	...props
 }: FormProps<Input, Values>) => {
@@ -43,6 +47,13 @@ export const Form = <Input, Values extends Record<string, unknown> = Record<stri
 		initial: initial ?? NO_VALUES,
 		autosave,
 		commitOn,
+	});
+
+	useFormGuard({
+		form: instance,
+		guard,
+		submittable: schema !== undefined || onSubmit !== undefined,
+		autosave: autosave !== undefined,
 	});
 
 	useLayoutEffect(() => {

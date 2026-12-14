@@ -60,3 +60,72 @@ rg -n "components/ui/.*/parts" apps/web/src -g '!**/components/**'
 rg -n "@base-ui" apps/web/src -g '!**/components/**'
 rg -n "<button|<table" apps/web/src/pages apps/web/src/providers -g '!**/pages/design/**'
 ```
+
+## Layout
+
+**A directory is a thing the reader does; the files in it are parts of that.** Under a feature root
+the only file is `index.tsx`; every other directory is either an event — `list/`, `detail/`, `form/`,
+`delete/` — or `common/`, and each one holds exactly one `index.tsx`. A part used by one event lives
+inside that event; the moment two events want it, it moves up into `common/`. Judge:
+
+```bash
+find apps/web/src/pages -name '*.tsx' -not -name 'index.tsx' -not -path '*/design/*'   # returns nothing
+```
+
+and every directory under `common/` appears in two or more imports.
+
+**A prop type lives next to the component that reads it.** A page declares `IPropsType` in its own
+file; a neighbouring `types.ts` that only forwards types makes one component cost two files. Types
+shared by more than one page are domain types, and they move towards where the domain lives, not into
+a drawer beside a page. Judge:
+
+```bash
+find apps/web/src/pages -name 'types.ts'   # returns nothing
+```
+
+**A path is spelled once.** `apps/web/src/paths.ts` holds every route the app builds or links to, so
+renaming a page is one edit instead of a hunt through strings. Judge: only `paths.ts` may carry a
+path literal.
+
+```bash
+rg -n "'settings/|'overview'" apps/web/src -g '!**/paths.ts' -g '!**/pages/design/**'
+```
+
+## Foundations
+
+**Build the foundation, not the habit.** A behaviour more than one screen will want belongs in the
+thing those screens already use — not in a line every screen has to remember. The unsaved-changes
+guard is the worked example: `<Form>` registers a submittable form by itself, so a page written next
+year is guarded before anyone reads this file, and the only page-level trace is a `hint`. When you
+reach for a convention ("every detail page must call X"), move X into the component or hook the
+detail page already calls. Judge: the diff that adds a page touches no shared file.
+
+**`components/` names the seam; `providers/` decides the policy.** `Form` publishes
+`FormWatcherContext` and learns nothing about routing, stores or why anyone cares;
+`providers/edits` supplies the watcher, the blocker and the bar. Judge:
+
+```bash
+rg -n "@/providers" apps/web/src/components   # returns nothing
+```
+
+**A default is a decision; an exception is a line you can grep.** Shared behaviour ships on for the
+thing it applies to, and the way out is an explicit argument, never the absence of a call. Judge: the
+only way to exempt a watched form is this spelling, so every hit is a reviewer's question.
+
+```bash
+rg -n "\bwatch: false" apps/web/src
+```
+
+**One mechanism, however many entrances.** `guard={{ … }}` on a form and `attempt(run)` on a click are
+two doors into one registry, not two implementations of one idea — `attempt` exists because a click
+that swaps the subject in place (a list pane, a canvas) has no form for anyone to watch. Judge: each
+is defined once.
+
+```bash
+rg -n "export const registerGuard|const blockWhenDirty" apps/web/src
+```
+
+**Leave the next reviewer one file.** A change is finished when it can be checked by reading one file:
+the wiring in the page, and behind it an API of a few names. A feature that only works while two
+distant files agree is not finished — it is a bug report with a delay on it. Judge: you are the judge;
+say which file you read.

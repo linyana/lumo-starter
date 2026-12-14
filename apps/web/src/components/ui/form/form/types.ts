@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import type { ZodError, ZodType } from 'zod';
 import type { AutoSaveHandle } from '@/components/ui/form/auto-save/types';
+import type { FormGuard } from './guard';
 import type { FormRootProps } from './parts';
 
 export type { AutoSaveHandle } from '@/components/ui/form/auto-save/types';
+export type { FormGuard, FormWatcher } from './guard';
 
 export type FormErrors = Record<string, FormError>;
 
@@ -58,6 +60,11 @@ export type FormSubmissionProps<Input> = {
 	initial?: FormValues;
 	autosave?: AutoSaveHandle;
 	commitOn?: 'leave' | 'change';
+	/**
+	 * How the host should treat this form while it carries unsaved edits. A submittable form is
+	 * watched without asking; a filter — no schema, no `onSubmit` — is not.
+	 */
+	guard?: FormGuard;
 	onSubmit?: (values: Input) => void | Promise<unknown>;
 	onChange?: (values: FormValues) => void;
 	settle?: number;

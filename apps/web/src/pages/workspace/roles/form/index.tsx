@@ -1,32 +1,32 @@
-import { createRoleSchema, DESCRIPTION_MAX, NAME_MAX, type CreateRoleInput } from '@lumo/shared';
+import { createRoleSchema, type CreateRoleInput } from '@lumo/shared';
 import { Link, useNavigate } from 'react-router';
 import { rolesApi } from '@/api';
-import { Button, Field, Form, Input, Page, useChanged, useForm, useWatch } from '@/components';
+import { Button, Field, Form, Page, useChanged, useForm } from '@/components';
 import { useHttp } from '@/hooks';
-import { workspaceHref } from '@/lib';
-import { useAuth } from '@/providers/auth';
-import { Capabilities } from './capabilities';
-import { counterOf } from './counter';
+import { paths } from '@/paths';
+import { useWorkspaceHref } from '@/providers/auth';
+import { Capabilities } from '../common/capabilities';
+import { RoleIdentityFields } from '../common/identity-fields';
 
 export const RoleCreatePage = () => {
-	const { workspace } = useAuth();
 	const navigate = useNavigate();
+	const href = useWorkspaceHref();
 	const form = useForm();
 	const changed = useChanged({ form });
 
-	const name = useWatch<string>({ form, name: 'name' });
-	const description = useWatch<string>({ form, name: 'description' });
+	const listHref = href(paths.roles);
 
-	const listHref =
-		workspace === null ? '/' : workspaceHref({ slug: workspace.slug, path: 'settings/roles' });
+	/** Both ways out drop the draft first, or the guard would refuse the navigation they are for. */
+	const leave = (): void => {
+		form.reset();
+		navigate(listHref);
+	};
 
 	const { fetchData, loading: saving } = useHttp({
 		form,
 		endpoint: (input: CreateRoleInput) => rolesApi.create(input),
 		successMessage: 'Role created',
-		onSuccess: () => {
-			navigate(listHref);
-		},
+		onSuccess: leave,
 	});
 
 	return (
@@ -40,7 +40,7 @@ export const RoleCreatePage = () => {
 			description="A role is a named set of permissions. Changes reach everyone holding it on their next request."
 			actions={
 				<>
-					<Button variant="outline" disabled={saving} onClick={() => navigate(listHref)}>
+					<Button variant="outline" disabled={saving} onClick={leave}>
 						Cancel
 					</Button>
 					<Button
@@ -54,33 +54,14 @@ export const RoleCreatePage = () => {
 				</>
 			}
 		>
-			<Form form={form} schema={createRoleSchema} onSubmit={(values) => fetchData(values)}>
+			<Form
+				form={form}
+				schema={createRoleSchema}
+				guard={{ hint: 'New role', save: null }}
+				onSubmit={(values) => fetchData(values)}
+			>
 				<section className="space-y-3 rounded-lg border border-border bg-card p-4">
-					<Field
-						name="name"
-						label="Name"
-						description="What people see. Its key is derived once and never changes."
-					>
-						<div className="relative">
-							<Input autoComplete="off" maxLength={NAME_MAX} classNames={{ input: 'pe-16' }} />
-							{counterOf({ value: name, max: NAME_MAX })}
-						</div>
-					</Field>
-
-					<Field
-						name="description"
-						label="Description"
-						description="Optional. Say what this role is for, so the next person does not have to guess."
-					>
-						<div className="relative">
-							<Input
-								autoComplete="off"
-								maxLength={DESCRIPTION_MAX}
-								classNames={{ input: 'pe-20' }}
-							/>
-							{counterOf({ value: description, max: DESCRIPTION_MAX })}
-						</div>
-					</Field>
+					<RoleIdentityFields form={form} />
 				</section>
 
 				<section className="space-y-3 rounded-lg border border-border bg-card p-4">
