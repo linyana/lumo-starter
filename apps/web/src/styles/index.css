@@ -235,6 +235,11 @@
 		var(--foreground) 2%,
 		var(--table-surface, var(--layout-content))
 	);
+	--color-table-header-hover: color-mix(
+		in oklab,
+		var(--foreground) 4%,
+		var(--table-surface, var(--layout-content))
+	);
 	--color-table-head-hover: color-mix(
 		in oklab,
 		var(--foreground) 8%,

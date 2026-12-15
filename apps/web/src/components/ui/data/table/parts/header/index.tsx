@@ -16,7 +16,11 @@ export function TableHeader({ sticky = false, className, ...props }: TableHeader
 			<thead
 				data-slot="table-header"
 				data-sticky={sticky ? '' : undefined}
-				className={cn('[&>tr>th]:bg-table-head [&>tr>th]:after:opacity-0', className)}
+				className={cn(
+					'[&>tr>:where(th)]:bg-table-head [&>tr>th]:after:opacity-0',
+					'hover:[&>tr>:where(th)]:bg-table-header-hover',
+					className,
+				)}
 				{...props}
 			/>
 		</HeaderContext>
