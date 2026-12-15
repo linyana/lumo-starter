@@ -1,7 +1,6 @@
 import type { AccessCondition } from '@lumo/shared';
 import type { ReactNode } from 'react';
 import type { PaginationProps } from '@/components/ui/data/pagination';
-import type { ButtonProps } from '@/components/ui/form/button';
 import type { MenuEntry } from '@/components/ui/overlay/menu';
 import type { SlotClassNames } from '@/components/types';
 import type { ListWait } from '@/hooks';
@@ -47,15 +46,6 @@ export type SelectionChosen<Row> = {
 	clear: () => void;
 };
 
-export type SelectionAction<Row> = Omit<ButtonProps, 'children' | 'onClick'> & {
-	label: ReactNode;
-	iconOnly?: boolean;
-	destructive?: boolean;
-	access?: AccessCondition;
-	blocked?: (rows: readonly Row[]) => ReactNode | undefined;
-	onClick: (chosen: SelectionChosen<Row>) => void;
-};
-
 export type TableList<Row, Key extends string = string> = {
 	items: Row[];
 	wait: ListWait;
@@ -90,7 +80,7 @@ export type TableProps<Row, Key extends string = string> = {
 	onRetry?: () => void;
 	empty?: ReactNode;
 	rowActions?: (row: Row) => MenuEntry[];
-	selectionActions?: (chosen: readonly Row[]) => SelectionAction<Row>[];
+	renderSelectionActions?: (chosen: SelectionChosen<Row>) => ReactNode;
 	rowLabel?: (row: Row) => string;
 	rowActionsLabel?: (row: Row) => string;
 	pagination?: Partial<PaginationProps>;

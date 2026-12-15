@@ -433,6 +433,11 @@
 					"optional": true
 				},
 				{
+					"name": "renderSelectionActions",
+					"type": "((chosen: SelectionChosen<Row>) => ReactNode)",
+					"optional": true
+				},
+				{
 					"name": "rowActions",
 					"type": "((row: Row) => MenuEntry[])",
 					"optional": true
@@ -455,11 +460,6 @@
 				{
 					"name": "rows",
 					"type": "Row[]",
-					"optional": true
-				},
-				{
-					"name": "selectionActions",
-					"type": "((chosen: readonly Row[]) => SelectionAction<Row>[])",
 					"optional": true
 				},
 				{
@@ -2561,6 +2561,11 @@
 					"name": "visible",
 					"type": "boolean",
 					"optional": false
+				},
+				{
+					"name": "aboveModal",
+					"type": "boolean",
+					"optional": true
 				},
 				{
 					"name": "attention",

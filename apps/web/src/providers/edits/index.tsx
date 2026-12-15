@@ -36,7 +36,7 @@ export const EditsProvider = ({ children }: { children: ReactNode }) => {
 		<FormWatcherContext.Provider value={WATCHER}>
 			{children}
 
-			<ActionBar visible={visible} attention={edits.shake} compact={inset}>
+			<ActionBar visible={visible} attention={edits.shake} compact={inset} aboveModal>
 				{edits.phase === 'saving' ? (
 					<p className="flex items-center gap-2 text-sm">
 						<Spinner size={1} label={null} />

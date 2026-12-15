@@ -1,9 +1,10 @@
 import type { ListMembersQuery, Member, RoleRef } from '@lumo/shared';
 import { Pencil, Trash2 } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
-import { Badge, Field, Form, Input, Table, type TableColumn } from '@/components';
+import { Badge, Button, Field, Form, Input, Table, type TableColumn } from '@/components';
 import type { SortKeyOf, UseQueryResult } from '@/hooks';
 import type { Color } from '@/lib/control';
+import { Can } from '@/providers/auth';
 import { DeleteMembers } from '../delete';
 import { EditMember } from '../edit';
 
@@ -86,16 +87,16 @@ export const MemberList = ({ list, roles, rolesLoading }: IPropsType) => {
 					list={list}
 					pagination={{ items: 'member' }}
 					rowLabel={(item) => item.username}
-					selectionActions={() => [
-						{
-							label: 'Delete',
-							icon: <Trash2 />,
-							destructive: true,
-							access: { permission: 'member:delete' },
-							variant: 'default',
-							onClick: ({ rows }) => setPanel({ kind: 'delete', members: rows }),
-						},
-					]}
+					renderSelectionActions={({ rows }) => (
+						<Can access={{ permission: 'member:delete' }}>
+							<Button
+								color="destructive"
+								size="icon-md"
+								icon={<Trash2 />}
+								onClick={() => setPanel({ kind: 'delete', members: rows })}
+							/>
+						</Can>
+					)}
 					rowActions={(item) => [
 						{
 							label: 'Edit',

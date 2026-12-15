@@ -11,6 +11,7 @@ export type ActionBarProps = {
 	attention?: number;
 	/** Shrink the bar to its content instead of spanning the full width. */
 	compact?: boolean;
+	aboveModal?: boolean;
 	children: ReactNode;
 	className?: string;
 };
@@ -27,16 +28,11 @@ const swayFrames: Keyframe[] = [
 	{ offset: 1, translate: '0 0' },
 ];
 
-/**
- * Above the modal viewport (z-50) so the bar stays readable while a dialog owns the screen, and
- * below the toast stack (z-~1000): a refusal the reader cannot see is a refusal they will not fix.
- */
-const layer = 'pointer-events-none fixed inset-x-0 bottom-12 z-60 flex justify-center px-6';
-
 export const ActionBar = ({
 	visible,
 	attention = 0,
 	compact = false,
+	aboveModal = false,
 	children,
 	className,
 }: ActionBarProps) => {
@@ -66,7 +62,10 @@ export const ActionBar = ({
 				<motion.div
 					ref={bar}
 					data-slot="action-bar"
-					className={layer}
+					className={cn(
+						'pointer-events-none fixed inset-x-0 bottom-12 flex justify-center px-6',
+						aboveModal ? 'z-60' : 'z-30',
+					)}
 					layoutRoot
 					initial={{ y: BAR_RISE, opacity: 0 }}
 					animate={{ y: 0, opacity: 1 }}

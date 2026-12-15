@@ -1,13 +1,12 @@
 import { filterAccess } from '@lumo/shared';
 import { ArrowDown, ArrowUp, ArrowUpDown, Ellipsis, ListFilter, RotateCcw } from 'lucide-react';
-import { Fragment, useId, useState, type MouseEvent } from 'react';
+import { useId, useState, type MouseEvent } from 'react';
 import { Pagination, pagerOf } from '@/components/ui/data/pagination';
 import { Skeleton } from '@/components/ui/feedback/skeleton';
 import { Button } from '@/components/ui/form/button';
 import { ActionBar } from '@/components/ui/overlay/action-bar';
 import { ContextMenu, type ContextMenuAnchor } from '@/components/ui/overlay/context-menu';
 import type { MenuEntry } from '@/components/ui/overlay/menu';
-import { Tooltip } from '@/components/ui/overlay/tooltip';
 import { cn } from '@/lib/utils';
 import { useAccess } from '@/providers/access';
 import {
@@ -23,17 +22,9 @@ import {
 	TableSelectionHead,
 	type TableSort as AriaSort,
 } from './parts';
-import type {
-	SelectionAction,
-	SelectionChosen,
-	TableColumn,
-	TableFilterProps,
-	TableProps,
-	TableSort,
-} from './types';
+import type { TableColumn, TableFilterProps, TableProps, TableSort } from './types';
 
 export type {
-	SelectionAction,
 	SelectionChosen,
 	TableColumn,
 	TableFilterProps,
@@ -162,17 +153,12 @@ function columnItems<Row, Key extends string>({
 
 type SelectionBarProps<Row> = {
 	rows: readonly Row[];
-	actions: (rows: readonly Row[]) => SelectionAction<Row>[];
+	renderActions: NonNullable<TableProps<Row>['renderSelectionActions']>;
 	onClear: () => void;
 	className?: string;
 };
 
-const SelectionBar = <Row,>({ rows, actions, onClear, className }: SelectionBarProps<Row>) => {
-	const grant = useAccess();
-	const prefix = useId();
-	const offered = rows.length === 0 ? [] : filterAccess({ items: actions(rows), grant });
-	const chosen: SelectionChosen<Row> = { rows, clear: onClear };
-
+const SelectionBar = <Row,>({ rows, renderActions, onClear, className }: SelectionBarProps<Row>) => {
 	return (
 		<ActionBar visible={rows.length > 0} className={className}>
 			<div className="flex items-center gap-2">
@@ -189,48 +175,11 @@ const SelectionBar = <Row,>({ rows, actions, onClear, className }: SelectionBarP
 					Clear
 				</Button>
 			</div>
-			<div className="flex flex-wrap items-center gap-2">
-				{offered.map((action, index) => {
-					const {
-						label,
-						icon,
-						iconOnly,
-						destructive,
-						blocked,
-						onClick,
-						access: _access,
-						...button
-					} = action;
-					const reason = blocked?.(rows);
-					const glyphOnly = iconOnly === true && icon !== undefined;
-					const look = {
-						variant: glyphOnly ? ('ghost' as const) : ('outline' as const),
-						size: glyphOnly ? ('icon-sm' as const) : ('sm' as const),
-						color: destructive ? ('destructive' as const) : undefined,
-						icon,
-						...button,
-					};
-					const words = glyphOnly ? <span className="sr-only">{label}</span> : label;
-					const why = `${prefix}-blocked-${index}`;
-
-					return reason === undefined ? (
-						<Button key={index} {...look} onClick={() => onClick(chosen)}>
-							{words}
-						</Button>
-					) : (
-						<Fragment key={index}>
-							<Tooltip content={reason}>
-								<Button {...look} disabled focusableWhenDisabled aria-describedby={why}>
-									{words}
-								</Button>
-							</Tooltip>
-							<span id={why} className="sr-only">
-								{reason}
-							</span>
-						</Fragment>
-					);
-				})}
-			</div>
+			{rows.length > 0 && (
+				<div className="flex flex-wrap items-center gap-2">
+					{renderActions({ rows, clear: onClear })}
+				</div>
+			)}
 		</ActionBar>
 	);
 };
@@ -245,7 +194,7 @@ export const Table = <Row, Key extends string = string>({
 	rowActions,
 	rowActionsLabel,
 	rowLabel,
-	selectionActions,
+	renderSelectionActions,
 	pagination,
 	size = 'md',
 	variant = 'borderless',
@@ -344,7 +293,7 @@ export const Table = <Row, Key extends string = string>({
 	const chosen = chosenKeys.filter((key) => keys.includes(key));
 	const chosenRows = records.filter((one) => chosen.includes(one.key)).map((one) => one.row);
 	const choosable =
-		selectionActions === undefined
+		renderSelectionActions === undefined
 			? undefined
 			: {
 					keys,
@@ -386,10 +335,10 @@ export const Table = <Row, Key extends string = string>({
 
 	return (
 		<div data-slot="table-block" className={cn('relative min-w-0', tableDensity[size])}>
-			{selectionActions !== undefined && (
+			{renderSelectionActions !== undefined && (
 				<SelectionBar
 					rows={chosenRows}
-					actions={selectionActions}
+					renderActions={renderSelectionActions}
 					onClear={clearChosen}
 					className={classNames?.selection}
 				/>
