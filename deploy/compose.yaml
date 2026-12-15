@@ -95,6 +95,8 @@ services:
       interval: 5s
       timeout: 3s
       retries: 6
+      # Compose refuses start_interval without a start_period to bound it.
+      start_period: 10s
       start_interval: 1s
     stop_grace_period: 10s
     networks:
