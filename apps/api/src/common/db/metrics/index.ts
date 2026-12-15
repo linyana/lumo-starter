@@ -15,6 +15,8 @@ let failed = 0;
 let slow = 0;
 let cursor = 0;
 
+const statements = new WeakMap<object, string>();
+
 export type QuerySnapshot = {
 	observed: number;
 	failed: number;
@@ -49,8 +51,16 @@ export const querySnapshot = (): QuerySnapshot => {
  */
 export const queryMetrics: SqlMiddleware = {
 	name: 'query-metrics',
-	async activityEnded(activity, result: ActivityEndedResult): Promise<void> {
+	// `activityEnded` only gets the framework's marker plan, so the rendered SQL is captured here,
+	// while the lowered statement still carries it.
+	beforeEncode(plan, ctx) {
+		if (typeof plan.sql === 'string') statements.set(ctx, plan.sql);
+	},
+	async activityEnded(_activity, result: ActivityEndedResult, ctx) {
 		if (result.kind !== 'statement') return;
+
+		const sql = statements.get(ctx);
+		statements.delete(ctx);
 
 		observed += 1;
 		recent[cursor] = result.latencyMs;
@@ -62,10 +72,8 @@ export const queryMetrics: SqlMiddleware = {
 
 		slow += 1;
 		const rows = result.returns === 'rows' ? `, ${result.rowCount} rows` : '';
-		// The plan the hook is given is the framework's marker; the SQL family's own carries the text.
-		const stated = 'plan' in activity ? (activity.plan as { sql?: unknown }).sql : undefined;
-		const sql = typeof stated === 'string' ? stated.slice(0, 400) : 'unrendered statement';
-
-		logger.warn(`${result.latencyMs} ms (${result.outcome}${rows}): ${sql}`);
+		logger.warn(
+			`${result.latencyMs} ms (${result.outcome}${rows}): ${sql?.slice(0, 400) ?? 'statement text unavailable'}`,
+		);
 	},
 };

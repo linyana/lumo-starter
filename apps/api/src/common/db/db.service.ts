@@ -8,57 +8,17 @@ import postgres, {
 } from '@prisma/orm-postgres/runtime';
 import pg from 'pg';
 import type { Contract } from '../../prisma/contract.js';
-import { DB_CONNECT_RETRY, DB_POOL, DB_SESSION, DB_TRANSACTION } from '../config/runtime/index.js';
+import { reasonOf } from '../errors/reason/index.js';
+import { dbConfigOf, endpointOf, poolOptionsOf, type DbConfig } from './config/index.js';
 import { contract } from './contract.js';
 import { queryMetrics } from './metrics/index.js';
+import { DbPool, type DbPoolSnapshot } from './pool/index.js';
 
 const logger = new Logger('DbService');
 
+const MAX_RETRY_DELAY_MS = 5_000;
+
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
-
-const endpointOf = (url: string): string => {
-	try {
-		const { hostname, port } = new URL(url);
-		return `${hostname}:${port || '5432'}`;
-	} catch {
-		return 'DATABASE_URL';
-	}
-};
-
-/** Prisma's driver keeps the code on a wrapper whose own message is empty, and Node's DNS fallback
- * chain hides the real reason (`ECONNREFUSED`, `ETIMEDOUT`) one or two `cause` hops down. */
-const reasonOf = (error: unknown): string => {
-	const reasons: string[] = [];
-	for (let current = error; current instanceof Error; current = current.cause) {
-		if (current.message) reasons.push(current.message);
-		if (current instanceof AggregateError) {
-			for (const attempt of current.errors) {
-				if (attempt instanceof Error && attempt.message && !reasons.includes(attempt.message)) {
-					reasons.push(attempt.message);
-				}
-			}
-		}
-	}
-	if (reasons.length > 0) return reasons.join('; ');
-	return error instanceof Error ? error.name : String(error);
-};
-
-/** pg reads `options` out of the connection string and sends it in the startup packet. */
-const withStartupOptions = ({
-	url,
-	settings,
-}: {
-	url: string;
-	settings: Record<string, number | string>;
-}): string => {
-	const startup = Object.entries(settings)
-		.map(([name, value]) => `-c ${name}=${String(value).replace(/[\\ ]/g, '\\$&')}`)
-		.join(' ');
-	const parsed = new URL(url);
-	const given = parsed.searchParams.get('options');
-	parsed.searchParams.set('options', given === null ? startup : `${given} ${startup}`);
-	return parsed.toString();
-};
 
 /**
  * The client, a transaction, and the slices of each a helper relies on. A helper takes the slice it
@@ -73,22 +33,24 @@ export type Queryable = OrmSource & RawSource;
 
 @Injectable()
 export class DbService implements OnModuleInit, OnModuleDestroy {
-	/** The pool is the driver's: it opens connections with the startup settings above, so no
-	 * statement pays for a round trip to re-apply them, and no proxy can lose them. */
+	/** The pool is ours, not the driver's: it lets the two timeouts stay independent and exposes
+	 * the counters `/api/health` reports. Connections still start with the session settings in
+	 * their startup packet, so no statement pays a round trip to apply them and no proxy can lose
+	 * them. */
 	readonly client: DbClient;
 	readonly orm: Db['orm'];
-	readonly #url: string;
+	readonly #pool: DbPool;
+	readonly #config: DbConfig;
 	readonly #endpoint: string;
 
 	constructor(config: ConfigService) {
-		this.#url = config.getOrThrow<string>('DATABASE_URL');
-		this.#endpoint = endpointOf(this.#url);
-
+		this.#config = dbConfigOf(config.getOrThrow<string>('DATABASE_URL'));
+		this.#endpoint = endpointOf(this.#config.url);
+		this.#pool = new DbPool(poolOptionsOf(this.#config));
 		this.client = postgres({
 			contract,
-			url: withStartupOptions({ url: this.#url, settings: DB_SESSION }),
-			poolOptions: DB_POOL,
-			transactionOptions: DB_TRANSACTION,
+			pg: this.#pool.pool,
+			transactionOptions: { timeout: this.#config.transactionTimeoutMillis },
 			middleware: [queryMetrics],
 		});
 		this.orm = this.client.orm;
@@ -104,6 +66,10 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
 		await this.client.query(probe);
 	}
 
+	poolSnapshot(): DbPoolSnapshot {
+		return this.#pool.snapshot;
+	}
+
 	/**
 	 * The client connects once and stays bound: a failed `connect()` leaves it unable to retry, so
 	 * the wait for a server that is still starting up happens on a throwaway connection.
@@ -111,14 +77,21 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
 	async onModuleInit(): Promise<void> {
 		await this.#waitForServer();
 		await this.client.connect();
-		logger.log('Connected to PostgreSQL');
+		await this.ping();
+
+		const snapshot = this.#pool.snapshot;
+		logger.log(
+			`Connected to PostgreSQL at ${this.#endpoint} (pool max ${snapshot.max}, connect timeout ${this.#config.pool.connectTimeoutMillis} ms, acquire timeout ${this.#config.pool.acquireTimeoutMillis} ms)`,
+		);
 	}
 
 	async #waitForServer(): Promise<void> {
+		const { attempts, baseDelayMillis } = this.#config.retry;
+
 		for (let attempt = 1; ; attempt++) {
 			const probe = new pg.Client({
-				connectionString: this.#url,
-				connectionTimeoutMillis: DB_POOL.connectionTimeoutMillis,
+				connectionString: this.#config.url,
+				connectionTimeoutMillis: this.#config.pool.connectTimeoutMillis,
 			});
 
 			try {
@@ -126,16 +99,16 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
 				await probe.query('SELECT 1');
 				return;
 			} catch (error) {
-				if (attempt >= DB_CONNECT_RETRY.attempts) {
+				if (attempt >= attempts) {
 					throw new Error(
-						`PostgreSQL at ${this.#endpoint} was unreachable after ${DB_CONNECT_RETRY.attempts} attempts`,
+						`PostgreSQL at ${this.#endpoint} was unreachable after ${attempts} attempts`,
 						{ cause: error },
 					);
 				}
 
-				const delay = DB_CONNECT_RETRY.backoffMs * attempt;
+				const delay = Math.min(baseDelayMillis * 2 ** (attempt - 1), MAX_RETRY_DELAY_MS);
 				logger.warn(
-					`Connection attempt ${attempt}/${DB_CONNECT_RETRY.attempts} to ${this.#endpoint} failed (${reasonOf(error)}); retrying in ${delay} ms`,
+					`Connection attempt ${attempt}/${attempts} to ${this.#endpoint} failed (${reasonOf(error)}); retrying in ${delay} ms`,
 				);
 				await sleep(delay);
 			} finally {
@@ -146,5 +119,6 @@ export class DbService implements OnModuleInit, OnModuleDestroy {
 
 	async onModuleDestroy(): Promise<void> {
 		await this.client.close();
+		await this.#pool.close();
 	}
 }

@@ -9,6 +9,7 @@ import {
 import { SqlConnectionError } from '@prisma/orm-family-sql/errors';
 import type { ApiFailure, ErrorCode, FieldError } from '@lumo/shared';
 import type { NodeRequest, NodeResponse } from '@nestjs/platform-node';
+import { reasonOf } from '../errors/reason/index.js';
 import { ERRORS } from '../errors/table/index.js';
 
 const STATUS_TO_CODE: Record<number, ErrorCode> = {
@@ -82,18 +83,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
 		const request = ctx.getRequest<NodeRequest>();
 
 		const { status, body } = this.describe(exception);
+		const line = `${request.method} ${request.url} -> ${status} [${body.error.code}]`;
 
-		if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
-			this.logger.error(
-				`${request.method} ${request.url} -> ${status} [${body.error.code}]`,
-				exception instanceof Error ? exception.stack : String(exception),
-			);
-		} else if (status === HttpStatus.SERVICE_UNAVAILABLE) {
-			// The request is retryable, so it is not an error here — but a database nobody can
-			// reach still needs a line in the log.
-			this.logger.warn(
-				`${request.method} ${request.url} -> ${status} [${body.error.code}]: ${exception instanceof Error ? exception.message : String(exception)}`,
-			);
+		if (status === HttpStatus.SERVICE_UNAVAILABLE) {
+			// Retryable by design: one line with the cause chain that names the hop that timed out,
+			// not a stack that makes a transient dependency failure read like a bug in this route.
+			const detail = exception instanceof HttpException ? exception.message : reasonOf(exception);
+			this.logger.warn(`${line}: ${detail}`);
+		} else if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
+			this.logger.error(line, exception instanceof Error ? exception.stack : String(exception));
 		}
 
 		response.status(status).json(body);

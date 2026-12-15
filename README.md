@@ -256,7 +256,8 @@ Omit it on `POST` to start the member on the base role; omit it on `PATCH` to le
 GET    /api/settings/me       → { setting: { type, content, updatedAt } }   (any signed-in user)
 PATCH  /api/settings/me       { pageSize? } → { setting }                (any signed-in user)
 
-GET    /api/health            terminus probe (not enveloped)
+GET    /api/health            terminus probe: database ping, pool counters, query percentiles
+GET    /api/health/live       { status: 'ok' } — process liveness, no database dependency
 ```
 
 Success: `{ "data": … }`. Failure: `{ "error": { code, message, details? } }` where `code` is the
@@ -305,39 +306,70 @@ front", and every choice below exists to keep that true.
   (`common/guards/jwt-auth.guard.ts`), which is what keeps database load proportional to _data_ read
   rather than to _requests served_. Adding instances adds capacity; it does not add logins' worth of
   `SELECT`s.
-- **The pool belongs to the driver** (`common/db/db.service.ts`), which opens each connection with
-  `statement_timeout` and `application_name` in its **startup packet** (`DB_SESSION`). A startup
-  setting is the session default, so `RESET ALL` restores it and a transaction-pooling proxy cannot
-  move a statement onto a connection that lacks it. `DB_POOL` sizes the pool; `poolOptions` is the
-  only shape that survives PgBouncer.
-- **The connection budget is `instances × DB_POOL.max`.** Postgres allows `max_connections` (100 in
-  the compose file) in total, so past ~9 instances add PgBouncer in transaction mode and lower `max`,
-  or lower `max` and add replicas — either way the number to watch lives in this repository, not on a
-  server.
+- **The pool is ours, bound to the driver** (`common/db/pool`, wired in `common/db/db.service.ts`).
+  `DbPool` wraps a `pg.Pool` built by Prisma's `createPgPool` and hands it to the driver's `pg`
+  binding, so the app keeps control of checkout (fail-fast acquire timeout, pool counters) while
+  every connection still starts with `statement_timeout`, `idle_in_transaction_session_timeout`,
+  `application_name` and the target's `DateStyle` in its **startup packet**: a startup setting is the
+  session default, so `RESET ALL` restores it and a transaction-pooling proxy cannot move a
+  statement onto a connection that lacks it. Idle socket loss is logged by the pool instead of
+  disappearing silently.
+- **The connection budget is `instances × pool.max`** (`DB.pool.max`, 10). Postgres allows
+  `max_connections` (100 in the compose file) in total, so past ~9 instances add PgBouncer in
+  transaction mode and lower `max`, or lower `max` and add replicas — either way the number to watch
+  lives in this repository, not on a server.
 - **Rate limits count a principal** (`ActorThrottlerGuard`), not an address: behind a balancer every
   client can share one address, and one client can hold many. The counter is per instance, so the
   effective limit is `instances × THROTTLE.limit` until a shared store is plugged in.
-- **Overload fails fast.** `connectionTimeoutMillis` (3 s) turns a saturated pool into a retryable
-  `503 SERVICE_UNAVAILABLE` rather than a request parked for half a minute, and `statement_timeout`
-  caps a runaway statement at the server.
+- **Overload fails fast, handshakes do not.** `DB.pool.acquireTimeoutMillis` (3 s) bounds waiting
+  for a checked-out connection and turns a saturated pool into a retryable `503 SERVICE_UNAVAILABLE`;
+  `DB.pool.connectTimeoutMillis` (10 s) separately bounds opening a new connection, so a slow
+  TCP/startup handshake does not consume the checkout budget. `DB.session.statementTimeoutMillis`
+  caps a runaway statement at the server, and `DB.transactionTimeoutMillis` also becomes
+  `idle_in_transaction_session_timeout`.
 - **Pagination reads in parallel.** `paginate` runs the count and the page as two concurrent
   statements, not inside a transaction: a transaction cost two extra round trips per list response
   and bought only the promise that `total` and `items` agree, which a concurrent insert breaks for a
   caller anyway. Measured on the dev box: 203 → 334 requests/s on `/api/members`.
 - **The port is `PORT`**, defaulting to 3000, because a container platform assigns it.
 
+### Database policy
+
+The pool and timeout policy is code, not env: `apps/api/src/common/db/config/index.ts` exports `DB`,
+and changing a number there is the whole edit. The defaults are sized for a single instance and are
+safe to leave alone in small deployments.
+
+| Constant                                   | Default     | What it does                                                                            |
+| ------------------------------------------ | ----------- | --------------------------------------------------------------------------------------- |
+| `pool.max`                                 | `10`        | Connections per instance; budget is `instances × pool.max`                              |
+| `pool.connectTimeoutMillis`                | `10000`     | TCP connect + startup/auth handshake for a new connection, and the boot probe's timeout |
+| `pool.acquireTimeoutMillis`                | `3000`      | Waiting for a checked-out connection; expires as a retryable 503                        |
+| `pool.idleTimeoutMillis`                   | `300000`    | Idle connection lifetime; `0` keeps connections open                                    |
+| `session.statementTimeoutMillis`           | `10000`     | Server-side per-statement cap; `0` disables it                                          |
+| `transactionTimeoutMillis`                 | `10000`     | Interactive transaction timeout, reused as the server's idle-in-transaction backstop    |
+| `retry.attempts` / `retry.baseDelayMillis` | `8` / `500` | Boot-time connection attempts; the retry delay doubles up to 5 s                        |
+| `session.applicationName`                  | `lumo-api`  | `application_name` on every session                                                     |
+
+`GET /api/health` reports the live `pool` counters — `max`, `total`, `idle`, `checkedOut`,
+`waiting`. A `waiting` above zero means requests are parked at the checkout gate and the next ones
+will expire at `pool.acquireTimeoutMillis`. Use `GET /api/health` as the readiness probe and
+`GET /api/health/live` as the liveness probe: a database outage should not make an orchestrator
+restart an otherwise healthy process.
+
 ### Pooling in front of Postgres
 
-PgBouncer in transaction mode works, and is what lets `instances × DB_POOL.max` exceed
+PgBouncer in transaction mode works, and is what lets `instances × pool.max` exceed
 `max_connections`. Two things were verified against a live PgBouncer 1.24 in that mode:
 
 - The driver's `DateStyle` and a startup `application_name` arrive intact: `options=-c
   application_name=lumo-api` is accepted and the name shows in `pg_stat_activity`.
-- **A startup `statement_timeout` is rejected** — `unsupported startup parameter in options:
-  statement_timeout`, a connection-level `08P01`. So a deployment behind PgBouncer either whitelists
-  it (`ignore_startup_parameters`, which drops the timeout — do not) or sets it on the role
-  (`ALTER ROLE lumo SET statement_timeout = '10s'`). The second is the one that keeps the guarantee,
-  and it is deliberately not a migration: DDL on a large table would inherit the same 10 s.
+- **Startup `statement_timeout` and `idle_in_transaction_session_timeout` are rejected** —
+  `unsupported startup parameter in options: statement_timeout`, a connection-level `08P01`. So a
+  deployment behind PgBouncer either whitelists them (`ignore_startup_parameters`, which drops the
+  timeout — do not) or sets them on the role (`ALTER ROLE lumo SET statement_timeout = '10s'; ALTER
+  ROLE lumo SET idle_in_transaction_session_timeout = '10s'`). The second is the one that keeps the
+  guarantee, and it is deliberately not a migration: DDL on a large table would inherit the same
+  10 s.
 
 ---
 
@@ -345,7 +377,8 @@ PgBouncer in transaction mode works, and is what lets `instances × DB_POOL.max`
 
 `pnpm perf` logs in, then drives `/api/members` and `/api/auth/me` for a fixed window and prints
 throughput, p50/p95/p99 and every refusal by reason. It reads `GET /api/health`, which reports the
-query percentiles the client collects, so a run tells you whether the API or the database is the wall.
+query percentiles the client collects and the pool counters, so a run tells you whether the API, the
+connections or the database is the wall.
 
 ```bash
 API_DELAY_MS=0 pnpm --filter @lumo/api dev    # a delay caps every run at 1 request/second
