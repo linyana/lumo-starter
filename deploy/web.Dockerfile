@@ -16,6 +16,12 @@ COPY apps/api/package.json apps/api/package.json
 COPY packages/shared/package.json packages/shared/package.json
 RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm install --frozen-lockfile --ignore-scripts
 
+# The design gallery is compiled in only when VITE_DESIGN is set (see routes.tsx), so a
+# production build has to decide here. On for the demo — it is the page people open first;
+# set --build-arg VITE_DESIGN=false to drop it from a real app.
+ARG VITE_DESIGN=true
+ENV VITE_DESIGN=$VITE_DESIGN
+
 COPY . .
 # @lumo/shared ships .d.ts from dist and web's `tsc --noEmit` reads them, so the shared
 # build is a prerequisite rather than an optimisation.
