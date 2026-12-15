@@ -8,14 +8,14 @@ git on the server, no separate deploy machine.
 
 `deploy/deploy.sh` line 16 is `PROJECT=${PROJECT:-demo}`. Everything else derives from it:
 
-| what | becomes |
-| --- | --- |
-| compose project | `<PROJECT>` |
-| containers | `<PROJECT>-postgres`, `<PROJECT>-api`, `<PROJECT>-web` |
-| images | `lumo-<PROJECT>-api:<sha>`, `lumo-<PROJECT>-web:<sha>` |
-| data dir | `/srv/apps/<PROJECT>/` (deploy.env, api.env, backups) |
-| name the edge proxy sees | `<PROJECT>-api`, `<PROJECT>-web` |
-| volume | `<PROJECT>_postgres_data` |
+| what                     | becomes                                                |
+| ------------------------ | ------------------------------------------------------ |
+| compose project          | `<PROJECT>`                                            |
+| containers               | `<PROJECT>-postgres`, `<PROJECT>-api`, `<PROJECT>-web` |
+| images                   | `lumo-<PROJECT>-api:<sha>`, `lumo-<PROJECT>-web:<sha>` |
+| data dir                 | `/srv/apps/<PROJECT>/` (deploy.env, api.env, backups)  |
+| name the edge proxy sees | `<PROJECT>-api`, `<PROJECT>-web`                       |
+| volume                   | `<PROJECT>_postgres_data`                              |
 
 A child project changes that line, and the two `/srv/apps/demo/...` paths in Jenkins
 steps 1–2 — nothing else.
@@ -36,16 +36,16 @@ anything here: their containers own the `api` and `web` names on `lumo-edge`.
 
 ## What is where
 
-| File | Where it lives | Committed |
-| --- | --- | --- |
-| `deploy/compose.yaml` | repo | yes |
-| `deploy/deploy.sh` | repo | yes |
-| `deploy/api.Dockerfile`, `deploy/web.Dockerfile` | repo | yes |
-| `deploy/nginx/spa.conf` | repo | yes |
-| `deploy/deploy.env.example` | repo | yes |
-| `/srv/apps/demo/deploy.env` | **host**, written by the Jenkins job | never |
-| `/srv/apps/demo/api.env` | **host**, written by the Jenkins job | never |
-| `/srv/apps/demo/web.env` | **host**, written by the Jenkins job | never |
+| File                                             | Where it lives                       | Committed |
+| ------------------------------------------------ | ------------------------------------ | --------- |
+| `deploy/compose.yaml`                            | repo                                 | yes       |
+| `deploy/deploy.sh`                               | repo                                 | yes       |
+| `deploy/api.Dockerfile`, `deploy/web.Dockerfile` | repo                                 | yes       |
+| `deploy/nginx/spa.conf`                          | repo                                 | yes       |
+| `deploy/deploy.env.example`                      | repo                                 | yes       |
+| `/srv/apps/demo/deploy.env`                      | **host**, written by the Jenkins job | never     |
+| `/srv/apps/demo/api.env`                         | **host**, written by the Jenkins job | never     |
+| `/srv/apps/demo/web.env`                         | **host**, written by the Jenkins job | never     |
 
 Deploy is the only thing that reads the Dockerfiles, so they live in `deploy/` and are
 built with `-f deploy/api.Dockerfile .` from the repo root. `.dockerignore` has to stay at
@@ -159,12 +159,12 @@ disk guard ──> build api+web (tag $GIT_SHA and :latest)
 
 They are read at different times by different things, which is why there are two:
 
-| | `deploy.env` | `api.env` |
-| --- | --- | --- |
-| Read by | `docker compose --env-file`, while parsing `compose.yaml` | the container, via `env_file:` |
-| Feeds | `${...}` substitutions in the compose file | `process.env` inside `demo-api` |
-| Holds | `POSTGRES_PASSWORD`, `DATABASE_URL`, `JWT_ACCESS_SECRET`, `API_TAG`, `WEB_TAG` | anything else: SMTP, providers, flags |
-| Needs a commit to add a key | yes — the compose file has to reference `${KEY}` | no — one line, nothing else |
+|                             | `deploy.env`                                                                   | `api.env`                             |
+| --------------------------- | ------------------------------------------------------------------------------ | ------------------------------------- |
+| Read by                     | `docker compose --env-file`, while parsing `compose.yaml`                      | the container, via `env_file:`        |
+| Feeds                       | `${...}` substitutions in the compose file                                     | `process.env` inside `demo-api`       |
+| Holds                       | `POSTGRES_PASSWORD`, `DATABASE_URL`, `JWT_ACCESS_SECRET`, `API_TAG`, `WEB_TAG` | anything else: SMTP, providers, flags |
+| Needs a commit to add a key | yes — the compose file has to reference `${KEY}`                               | no — one line, nothing else           |
 
 `DATABASE_URL` is written out in `deploy.env` and read verbatim — compose does not derive
 it from `POSTGRES_PASSWORD`. So the password appears twice in that file, once as the
@@ -176,15 +176,15 @@ you debug should be the line that runs.
 overridden by a stray line in `api.env`. `api.env` is `required: false`: a deleted one
 leaves the stack booting with fewer variables instead of failing compose.
 
-| Variable | Where it comes from |
-| --- | --- |
-| `NODE_ENV` | compose, `production` |
-| `PORT` | compose, `3000` |
-| `DATABASE_URL` | `deploy.env`, written out |
-| `JWT_ACCESS_SECRET` | `deploy.env` |
-| `API_DELAY_MS` | compose, `0` |
-| anything else the API reads | `api.env` |
-| anything the build reads (`VITE_*`) | `web.env` |
+| Variable                            | Where it comes from       |
+| ----------------------------------- | ------------------------- |
+| `NODE_ENV`                          | compose, `production`     |
+| `PORT`                              | compose, `3000`           |
+| `DATABASE_URL`                      | `deploy.env`, written out |
+| `JWT_ACCESS_SECRET`                 | `deploy.env`              |
+| `API_DELAY_MS`                      | compose, `0`              |
+| anything else the API reads         | `api.env`                 |
+| anything the build reads (`VITE_*`) | `web.env`                 |
 
 ### Adding a variable later
 
