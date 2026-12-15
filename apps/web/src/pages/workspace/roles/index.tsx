@@ -18,7 +18,6 @@ export const RolesPage = () => {
 
 	const shown = opened ?? query.items[0] ?? null;
 
-	// The panel keeps what it has open when the list is filtered; only a click moves it.
 	useEffect(() => {
 		if (opened === null) return;
 
@@ -33,8 +32,8 @@ export const RolesPage = () => {
 	};
 
 	return (
-		<div className="flex h-full min-h-0 flex-1 flex-col gap-4 lg:flex-row">
-			<aside className="flex h-[60vh] min-h-0 w-full shrink-0 flex-col gap-3 lg:h-auto lg:w-88">
+		<div className="flex h-full min-h-0 flex-col gap-4 contain-[size] lg:flex-row">
+			<aside className="flex h-3/5 min-h-0 w-full shrink-0 flex-col gap-3 lg:h-auto lg:w-88">
 				<header className="space-y-1">
 					<div className="flex items-start justify-between gap-2">
 						<h1 className="min-w-0 truncate text-xl font-semibold">Roles</h1>

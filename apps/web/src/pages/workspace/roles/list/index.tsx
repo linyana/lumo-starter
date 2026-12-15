@@ -62,8 +62,8 @@ export const RoleList = ({ query, selectedKey, onSelect, className }: IPropsType
 			selectedKey={selectedKey}
 			onSelect={onSelect}
 			rowLabel={(role) => role.name}
-			className="min-h-0 flex-1"
-			classNames={{ viewport: 'p-0.5' }}
+			className="min-h-0 flex-1 lg:-me-4"
+			classNames={{ viewport: 'p-0.5 lg:pe-4.5' }}
 			infinite={{
 				hasMore: query.hasMore,
 				loading: query.loadingMore,
