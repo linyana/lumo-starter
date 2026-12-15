@@ -6,14 +6,28 @@ type Guard = {
 	read: () => FormGuard;
 };
 
+export type EditsPhase = 'idle' | 'saving' | 'success';
+
 export type Edits = {
 	dirty: boolean;
 	/** Bumped every time an action was refused; the bar replays its sway on change. */
 	shake: number;
 	hint: string;
-	busy: boolean;
+	phase: EditsPhase;
+	success: string;
 	save: (() => void) | null;
 	discard: () => void;
+};
+
+const SUCCESS_MS = 1200;
+
+let successTimer: ReturnType<typeof setTimeout> | null = null;
+
+const clearSuccess = (): void => {
+	if (successTimer === null) return;
+
+	clearTimeout(successTimer);
+	successTimer = null;
 };
 
 const guards = new Map<FormInstance, Guard>();
@@ -33,23 +47,76 @@ const actionsOf = (guard: Guard) => {
 
 	return {
 		hint: held.hint ?? '',
-		busy: held.busy ?? false,
+		success: held.success ?? 'Saved',
 		save: held.save === undefined ? guard.form.submit : held.save,
 		discard: held.discard ?? guard.form.reset,
 	};
 };
 
 const saveActive = (): void => {
+	if (useEdits.getState().phase === 'saving') return;
+
 	const active = activeOf();
 	if (active === undefined) return;
 
-	actionsOf(active).save?.();
+	const actions = actionsOf(active);
+	const save = actions.save;
+	if (save === null) return;
+
+	clearSuccess();
+	useEdits.setState({ phase: 'saving', success: '' });
+
+	const fail = (): void => {
+		useEdits.setState({ phase: 'idle' });
+		syncEdits();
+	};
+
+	const finish = (ok: boolean): void => {
+		if (!ok) {
+			fail();
+			return;
+		}
+
+		const current = activeOf();
+		if (current !== undefined && current !== active) {
+			useEdits.setState({ phase: 'idle', success: '' });
+			syncEdits();
+			return;
+		}
+
+		useEdits.setState({ phase: 'success', success: actions.success });
+		successTimer = setTimeout(() => {
+			successTimer = null;
+			useEdits.setState({ phase: 'idle', success: '' });
+			syncEdits();
+		}, SUCCESS_MS);
+	};
+
+	let result: void | boolean | Promise<unknown>;
+	try {
+		result = save();
+	} catch {
+		fail();
+		return;
+	}
+
+	if (result !== null && typeof result === 'object' && 'then' in result) {
+		void Promise.resolve(result).then(
+			(value) => finish(value !== false),
+			() => finish(false),
+		);
+		return;
+	}
+
+	finish(result !== false);
 };
 
 const discardActive = (): void => {
 	const active = activeOf();
 	if (active === undefined) return;
 
+	clearSuccess();
+	useEdits.setState({ phase: 'idle', success: '' });
 	actionsOf(active).discard();
 };
 
@@ -57,7 +124,8 @@ export const useEdits = create<Edits>()(() => ({
 	dirty: false,
 	shake: 0,
 	hint: '',
-	busy: false,
+	phase: 'idle',
+	success: '',
 	save: null,
 	discard: discardActive,
 }));
@@ -69,18 +137,20 @@ export const syncEdits = (): void => {
 
 	const dirty = active !== undefined;
 	const hint = held?.hint ?? '';
-	const busy = held?.busy ?? false;
 	const save = held?.save == null ? null : saveActive;
+	const interrupted = current.phase === 'success' && dirty;
 
-	if (
-		current.dirty === dirty &&
-		current.hint === hint &&
-		current.busy === busy &&
-		current.save === save
-	)
+	if (interrupted) clearSuccess();
+
+	if (!interrupted && current.dirty === dirty && current.hint === hint && current.save === save)
 		return;
 
-	useEdits.setState({ dirty, hint, busy, save });
+	useEdits.setState({
+		dirty,
+		hint,
+		save,
+		...(interrupted ? { phase: 'idle' as const, success: '' } : {}),
+	});
 };
 
 export const refuse = (): void => {

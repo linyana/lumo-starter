@@ -186,7 +186,7 @@ export const useForm = (): FormInstance => {
 		[startOver],
 	);
 
-	const submit = useCallback((): void => {
+	const submit = useCallback((): Promise<boolean> => {
 		const { schema, onSubmit, element } = config.current;
 		const values = prune(held.current);
 		const parsed = schema === undefined ? null : schema.safeParse(values);
@@ -201,11 +201,25 @@ export const useForm = (): FormInstance => {
 					: element?.current?.querySelector<HTMLElement>(`[name="${CSS.escape(first)}"]`);
 			control?.focus();
 
-			return;
+			return Promise.resolve(false);
 		}
 
 		show(NO_ERRORS);
-		void onSubmit?.((parsed === null ? values : parsed.data) as never);
+		if (onSubmit === undefined) return Promise.resolve(true);
+
+		try {
+			const result = onSubmit((parsed === null ? values : parsed.data) as never);
+			if (result !== null && typeof result === 'object' && 'then' in result) {
+				return Promise.resolve(result).then(
+					(value) => value !== false,
+					() => false,
+				);
+			}
+
+			return Promise.resolve(result !== false);
+		} catch {
+			return Promise.resolve(false);
+		}
 	}, [publish, show]);
 
 	return {

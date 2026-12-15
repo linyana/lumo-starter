@@ -52,7 +52,6 @@ export const Form = <Input, Values extends Record<string, unknown> = Record<stri
 	useFormGuard({
 		form: instance,
 		guard,
-		submittable: schema !== undefined || onSubmit !== undefined,
 		autosave: autosave !== undefined,
 	});
 

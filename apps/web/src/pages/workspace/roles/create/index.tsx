@@ -1,7 +1,7 @@
 import { createRoleSchema, type CreateRoleInput } from '@lumo/shared';
 import { Link, useNavigate } from 'react-router';
 import { rolesApi } from '@/api';
-import { Button, Field, Form, Page, useChanged, useForm } from '@/components';
+import { Button, Field, Form, Page, useForm } from '@/components';
 import { useHttp } from '@/hooks';
 import { paths } from '@/paths';
 import { useWorkspaceHref } from '@/providers/auth';
@@ -12,7 +12,6 @@ export const RoleCreatePage = () => {
 	const navigate = useNavigate();
 	const href = useWorkspaceHref();
 	const form = useForm();
-	const changed = useChanged({ form });
 
 	const listHref = href(paths.roles);
 
@@ -25,7 +24,6 @@ export const RoleCreatePage = () => {
 	const { fetchData, loading: saving } = useHttp({
 		form,
 		endpoint: (input: CreateRoleInput) => rolesApi.create(input),
-		successMessage: 'Role created',
 		onSuccess: leave,
 	});
 
@@ -39,26 +37,16 @@ export const RoleCreatePage = () => {
 			title="Add role"
 			description="A role is a named set of permissions. Changes reach everyone holding it on their next request."
 			actions={
-				<>
-					<Button variant="outline" disabled={saving} onClick={leave}>
-						Cancel
-					</Button>
-					<Button
-						disabled={!changed}
-						focusableWhenDisabled={!changed}
-						loading={saving}
-						onClick={form.submit}
-					>
-						Create role
-					</Button>
-				</>
+				<Button variant="outline" disabled={saving} onClick={leave}>
+					Cancel
+				</Button>
 			}
 		>
 			<Form
 				form={form}
 				schema={createRoleSchema}
-				guard={{ hint: 'New role', save: null }}
-				onSubmit={(values) => fetchData(values)}
+				guard={{ hint: 'New role', success: 'Role created' }}
+				onSubmit={async (values) => (await fetchData(values))?.ok === true}
 			>
 				<section className="space-y-3 rounded-lg border border-border bg-card p-4">
 					<RoleIdentityFields form={form} />

@@ -2551,7 +2551,35 @@
 			"name": "ActionBar",
 			"category": "overlay",
 			"path": "components/ui/overlay/action-bar",
-			"props": [],
+			"props": [
+				{
+					"name": "children",
+					"type": "ReactNode",
+					"optional": false
+				},
+				{
+					"name": "visible",
+					"type": "boolean",
+					"optional": false
+				},
+				{
+					"name": "attention",
+					"type": "number",
+					"optional": true,
+					"description": "Bump the number to replay the sway: the bar refusing whatever the reader just asked for."
+				},
+				{
+					"name": "className",
+					"type": "string",
+					"optional": true
+				},
+				{
+					"name": "compact",
+					"type": "boolean",
+					"optional": true,
+					"description": "Shrink the bar to its content instead of spanning the full width."
+				}
+			],
 			"tokens": ["--shadow-lg"],
 			"sharedTokens": []
 		},

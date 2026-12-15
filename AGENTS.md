@@ -108,12 +108,12 @@ detail page already calls. Judge: the diff that adds a page touches no shared fi
 rg -n "@/providers" apps/web/src/components   # returns nothing
 ```
 
-**A default is a decision; an exception is a line you can grep.** Shared behaviour ships on for the
-thing it applies to, and the way out is an explicit argument, never the absence of a call. Judge: the
-only way to exempt a watched form is this spelling, so every hit is a reviewer's question.
+**Participation is opt-in, never silent.** A form joins the unsaved-edits flow only by passing
+`guard={{ … }}`; leaving it out is the default and watches nothing. Judge: every watched form is a
+line a reviewer can see.
 
 ```bash
-rg -n "\bwatch: false" apps/web/src
+rg -n "\bguard=\{" apps/web/src
 ```
 
 **One mechanism, however many entrances.** `guard={{ … }}` on a form and `attempt(run)` on a click are

@@ -15,7 +15,7 @@ export type FormValues = Record<string, unknown>;
 
 export type FormConfig = {
 	schema?: ZodType;
-	onSubmit?: (values: never) => void | Promise<unknown>;
+	onSubmit?: (values: never) => void | boolean | Promise<unknown>;
 	onChange?: (values: FormValues) => void;
 	settle?: number;
 	element?: { current: HTMLFormElement | null };
@@ -35,7 +35,7 @@ export type FormInstance = {
 	reset: (name?: string) => void;
 	clear: (name: string) => void;
 	seed: (values?: FormValues) => void;
-	submit: () => void;
+	submit: () => Promise<boolean>;
 	setErrors: (input: FormErrors | ZodError) => void;
 	setApiError: (error: unknown) => boolean;
 	config: (next: FormConfig) => void;
@@ -61,11 +61,11 @@ export type FormSubmissionProps<Input> = {
 	autosave?: AutoSaveHandle;
 	commitOn?: 'leave' | 'change';
 	/**
-	 * How the host should treat this form while it carries unsaved edits. A submittable form is
-	 * watched without asking; a filter — no schema, no `onSubmit` — is not.
+	 * Opts this form into the host's unsaved-edits flow (bar, navigation guard, `attempt`). Forms
+	 * without it are never watched.
 	 */
 	guard?: FormGuard;
-	onSubmit?: (values: Input) => void | Promise<unknown>;
+	onSubmit?: (values: Input) => void | boolean | Promise<unknown>;
 	onChange?: (values: FormValues) => void;
 	settle?: number;
 	children: ReactNode;

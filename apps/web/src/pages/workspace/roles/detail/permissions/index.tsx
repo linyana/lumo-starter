@@ -46,7 +46,6 @@ export const RolePermissions = ({ role, onSaved, onDeleted }: IPropsType) => {
 	const { fetchData, loading: saving } = useHttp({
 		form,
 		endpoint: (input: UpdateRoleInput) => rolesApi.update({ id: role.id, input }),
-		successMessage: 'Permissions saved',
 		onSuccess: rebase,
 	});
 
@@ -55,8 +54,8 @@ export const RolePermissions = ({ role, onSaved, onDeleted }: IPropsType) => {
 			form={form}
 			schema={permissionsSchema}
 			initial={{ permissions: role.permissions }}
-			guard={{ hint: `Role “${role.name}”`, busy: saving }}
-			onSubmit={(values) => fetchData(values)}
+			guard={{ hint: `Role “${role.name}”`, success: 'Permissions saved' }}
+			onSubmit={async (values) => (await fetchData(values))?.ok === true}
 		>
 			<div className="space-y-4">
 				<header className="space-y-1">

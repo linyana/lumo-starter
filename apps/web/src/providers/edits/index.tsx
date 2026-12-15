@@ -1,6 +1,7 @@
+import { CircleCheck } from 'lucide-react';
 import { useEffect, type ReactNode } from 'react';
 import { useBlocker, type BlockerFunction } from 'react-router';
-import { ActionBar, Button, FormWatcherContext } from '@/components';
+import { ActionBar, Button, FormWatcherContext, Spinner } from '@/components';
 import type { FormWatcher } from '@/components';
 import { refuse, registerGuard, syncEdits, useEdits } from './store';
 
@@ -28,27 +29,44 @@ export const EditsProvider = ({ children }: { children: ReactNode }) => {
 		refuse();
 	}, [blocker]);
 
+	const inset = edits.phase !== 'idle';
+	const visible = edits.dirty || inset;
+
 	return (
 		<FormWatcherContext.Provider value={WATCHER}>
 			{children}
 
-			<ActionBar visible={edits.dirty} attention={edits.shake}>
-				<p className="min-w-0 truncate text-sm">
-					Unsaved changes
-					{edits.hint === '' ? null : (
-						<span className="text-muted-foreground"> · {edits.hint}</span>
-					)}
-				</p>
-				<div className="ms-auto flex items-center gap-2">
-					<Button variant="ghost" size="sm" disabled={edits.busy} onClick={edits.discard}>
-						Discard
-					</Button>
-					{edits.save === null ? null : (
-						<Button size="sm" loading={edits.busy} onClick={edits.save}>
-							Save
-						</Button>
-					)}
-				</div>
+			<ActionBar visible={visible} attention={edits.shake} compact={inset}>
+				{edits.phase === 'saving' ? (
+					<p className="flex items-center gap-2 text-sm">
+						<Spinner size={1} label={null} />
+						Saving…
+					</p>
+				) : edits.phase === 'success' ? (
+					<p className="flex items-center gap-2 text-sm text-success">
+						<CircleCheck className="size-4" />
+						{edits.success}
+					</p>
+				) : (
+					<>
+						<p className="min-w-0 truncate text-sm">
+							Unsaved changes
+							{edits.hint === '' ? null : (
+								<span className="text-muted-foreground"> · {edits.hint}</span>
+							)}
+						</p>
+						<div className="ms-auto flex items-center gap-2">
+							<Button variant="ghost" size="sm" onClick={edits.discard}>
+								Discard
+							</Button>
+							{edits.save === null ? null : (
+								<Button size="sm" onClick={edits.save}>
+									Save
+								</Button>
+							)}
+						</div>
+					</>
+				)}
 			</ActionBar>
 		</FormWatcherContext.Provider>
 	);
