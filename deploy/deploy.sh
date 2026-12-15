@@ -18,6 +18,7 @@ cd "$REPO_ROOT"
 
 ENV_FILE=${DEPLOY_ENV_FILE:-$DATA_DIR/deploy.env}
 API_ENV_FILE=$DATA_DIR/api.env
+WEB_ENV_FILE=$DATA_DIR/web.env
 BACKUP_DIR=${BACKUP_DIR:-$DATA_DIR/backups}
 COMPOSE_FILE=deploy/compose.yaml
 API_IMAGE=lumo-$PROJECT-api
@@ -85,6 +86,21 @@ EOF
 	log "first run: created $API_ENV_FILE"
 fi
 
+# Vite bakes its VITE_* values at build time, so the front end has its own env file — read
+# by the web build, not by any container at runtime. deploy.sh copies it into the checkout
+# as .env.production.local just before `docker build`; `.dockerignore` lets that one path
+# through.
+if [[ ! -f "$WEB_ENV_FILE" ]]; then
+	mkdir -p "$(dirname "$WEB_ENV_FILE")"
+	cat >"$WEB_ENV_FILE" <<'EOF'
+# Build-time variables for the web bundle. One KEY=value per line.
+VITE_API_BASE_URL=/api
+VITE_DESIGN=true
+EOF
+	chmod 644 "$WEB_ENV_FILE" || true
+	log "first run: created $WEB_ENV_FILE"
+fi
+
 compose() { docker compose -p "$PROJECT" -f "$COMPOSE_FILE" --env-file "$ENV_FILE" "$@"; }
 
 # Compose must not put these containers on lumo-edge itself: it would attach the
@@ -142,6 +158,7 @@ log "building $API_IMAGE:$TAG"
 docker build -t "$API_IMAGE:$TAG" -t "$API_IMAGE:latest" -f deploy/api.Dockerfile .
 
 log "building $WEB_IMAGE:$TAG"
+cp "$WEB_ENV_FILE" apps/web/.env.production.local
 docker build -t "$WEB_IMAGE:$TAG" -t "$WEB_IMAGE:latest" -f deploy/web.Dockerfile .
 
 # The database is converged on its own: it changes when the compose file says so, never

@@ -17,7 +17,8 @@ git on the server, no separate deploy machine.
 | name the edge proxy sees | `<PROJECT>-api`, `<PROJECT>-web` |
 | volume | `<PROJECT>_postgres_data` |
 
-A child project changes that line, and the two paths in Jenkins step 1 — nothing else.
+A child project changes that line, and the two `/srv/apps/demo/...` paths in Jenkins
+steps 1–2 — nothing else.
 A different `PROJECT` means a clean stack: its own containers, volumes, images and data
 dir, side by side with the demo on the same box.
 
@@ -44,6 +45,7 @@ anything here: their containers own the `api` and `web` names on `lumo-edge`.
 | `deploy/deploy.env.example` | repo | yes |
 | `/srv/apps/demo/deploy.env` | **host**, written by the Jenkins job | never |
 | `/srv/apps/demo/api.env` | **host**, written by the Jenkins job | never |
+| `/srv/apps/demo/web.env` | **host**, written by the Jenkins job | never |
 
 Deploy is the only thing that reads the Dockerfiles, so they live in `deploy/` and are
 built with `-f deploy/api.Dockerfile .` from the repo root. `.dockerignore` has to stay at
@@ -54,14 +56,25 @@ same path the host sees — no ssh, no sudo (both run as uid 1000).
 
 ## The Jenkins job
 
-`Demo` is a freestyle project with **two Execute shell steps**, in this order.
+`Demo` is a freestyle project with **three Execute shell steps**, in this order.
 
-### Step 1 — api.env (what the API reads)
+### Step 1 — web.env (what the front end is built with)
 
 ```sh
 set +x
 
 mkdir -p /srv/apps/demo
+
+cat > /srv/apps/demo/web.env <<'EOF'
+VITE_API_BASE_URL=/api
+VITE_DESIGN=true
+EOF
+```
+
+### Step 2 — api.env (what the API reads)
+
+```sh
+set +x
 
 cat > /srv/apps/demo/api.env <<'EOF'
 SMTP_HOST=mail.example.com
@@ -71,20 +84,24 @@ EOF
 chmod 600 /srv/apps/demo/api.env
 ```
 
-### Step 2 — deploy
+### Step 3 — deploy
 
 ```sh
 bash deploy/deploy.sh
 ```
 
-Two things about these steps:
+Three things about these steps:
 
 - **`set +x` is per step.** Jenkins runs each Execute shell as its own `sh -xe` process, so
-  the `set +x` in step 1 does not carry into step 2. That is why the step that writes a
-  file containing secrets starts with it: without it the heredoc is echoed into the build
-  log. Step 2 has no secrets, so its trace is fine.
-- **`api.env` is rewritten on every build.** The job owns it. To add a variable, add a line
-  to the heredoc and build — nothing else.
+  the `set +x` in one step does not carry into the next. That is why each step that writes
+  a file containing secrets starts with it: without it the heredoc is echoed into the build
+  log. Step 3 has no secrets, so its trace is fine.
+- **Both env files are rewritten on every build.** The job owns them. To add a variable,
+  add a line to the right heredoc and build — nothing else.
+- **Front-end values are baked at build time.** `VITE_*` is not read by the web container;
+  `deploy.sh` copies `web.env` to `apps/web/.env.production.local` right before the Vite
+  build, so editing it takes effect on the next build, not on a container restart. That is
+  the only difference from `api.env`, which the container reads every time it starts.
 
 ### deploy.env lives on the host, not in the job
 
@@ -166,11 +183,12 @@ leaves the stack booting with fewer variables instead of failing compose.
 | `DATABASE_URL` | `deploy.env`, written out |
 | `JWT_ACCESS_SECRET` | `deploy.env` |
 | `API_DELAY_MS` | compose, `0` |
-| anything else | `api.env` |
+| anything else the API reads | `api.env` |
+| anything the build reads (`VITE_*`) | `web.env` |
 
 ### Adding a variable later
 
-Edit step 1 of the job and add one line to the heredoc, then build:
+Edit step 2 of the job and add one line to the heredoc, then build:
 
 ```sh
 cat > /srv/apps/demo/api.env <<'EOF'
@@ -194,7 +212,7 @@ as an env var of the step and can be appended to the heredoc.
 ### The two values that must not change after the first boot
 
 **`POSTGRES_PASSWORD` is read by Postgres only when the data volume is first initialised.**
-Changing it in step 1 after that gives an api that cannot authenticate. Keep the value,
+Changing it after that gives an api that cannot authenticate. Keep the value,
 or wipe the database (`docker compose -p demo down -v`). `DATABASE_URL` must keep the
 same password in it — if you change one and not the other, the api fails to connect while
 Postgres is perfectly healthy. `JWT_ACCESS_SECRET` is free to rotate at any time; the cost
@@ -205,7 +223,7 @@ shorter and the api will not boot.
 
 Paste the two steps, click **Build Now**. On a box that has never run this stack:
 
-1. step 1 creates `/srv/apps/demo/api.env`;
+1. steps 1–2 create `/srv/apps/demo/web.env` and `/srv/apps/demo/api.env`;
 2. `deploy.sh` generates `/srv/apps/demo/deploy.env` with random secrets and prints its
    path — that file is the one you edit on the host (see above);
 3. it checks the disk has 4G free and tells you `docker builder prune -af` if not;
@@ -226,12 +244,13 @@ docker ps --filter name=demo- --format '{{.Names}}\t{{.Status}}'
 docker exec demo-api node -e "fetch('http://127.0.0.1:3000/api/health').then(r=>r.text().then(t=>console.log(r.status,t)))"
 ```
 
-If step 1 is left out, `deploy.sh` creates `api.env` too (empty, comment header), and a
-later edit on the host survives every build.
+If steps 1–2 are left out, `deploy.sh` creates `web.env` (with the defaults shown above)
+and `api.env` (empty, comment header) itself, and a later edit on the host survives every
+build.
 
 ## Rollback
 
-Replace step 2's command temporarily:
+Replace step 3's command temporarily:
 
 ```bash
 bash deploy/deploy.sh --rollback 4f2c1ab

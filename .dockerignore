@@ -24,4 +24,6 @@ deploy/backups
 **/.env
 **/.env.*
 !**/.env.example
+# Written by deploy.sh from /srv/apps/<project>/web.env right before the web build.
+!apps/web/.env.production.local
 
