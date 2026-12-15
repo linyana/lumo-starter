@@ -5,19 +5,11 @@ import {
 	ComboboxRoot,
 	ComboboxSearch,
 } from '@/components/ui/form/combobox/parts';
-import { controlHeight, fieldShell, fieldText } from '@/lib/control';
+import { controlHeight, fieldPadding, fieldShell, fieldText } from '@/lib/control';
 import { cn } from '@/lib/utils';
 import { SelectOptions } from './options';
 import { SelectTail } from './tail';
 import type { SingleSelectProps } from './types';
-
-type Size = 'sm' | 'md' | 'lg';
-
-const padding: Record<Size, string> = {
-	sm: 'ps-2.5 pe-1',
-	md: 'ps-3 pe-1',
-	lg: 'ps-3.5 pe-1',
-};
 
 export const SearchableSingle = <Value = string,>({
 	options,
@@ -80,7 +72,8 @@ export const SearchableSingle = <Value = string,>({
 					'group flex cursor-text items-center gap-1',
 					'has-[:focus-visible]:border-(--shell-focus)',
 					controlHeight[size],
-					padding[size],
+					fieldPadding[size],
+					'pe-1',
 					fieldText[size],
 					className,
 					classNames?.group,

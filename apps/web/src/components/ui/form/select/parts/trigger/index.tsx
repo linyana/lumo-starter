@@ -1,7 +1,7 @@
 import { Select as BaseSelect } from '@base-ui/react/select';
 import type { ComponentProps } from 'react';
 import { tv, type VariantProps } from 'tailwind-variants';
-import { controlHeight, fieldShell, fieldText, iconSlot } from '@/lib/control';
+import { controlHeight, fieldPadding, fieldShell, fieldText, iconSlot } from '@/lib/control';
 import { cn } from '@/lib/utils';
 
 export const selectTriggerVariants = tv({
@@ -14,9 +14,9 @@ export const selectTriggerVariants = tv({
 	],
 	variants: {
 		size: {
-			sm: `${controlHeight.sm} px-2.5 ${fieldText.sm}`,
-			md: `${controlHeight.md} px-3 ${fieldText.md}`,
-			lg: `${controlHeight.lg} px-3.5 ${fieldText.lg}`,
+			sm: `${controlHeight.sm} ${fieldPadding.sm} ${fieldText.sm}`,
+			md: `${controlHeight.md} ${fieldPadding.md} ${fieldText.md}`,
+			lg: `${controlHeight.lg} ${fieldPadding.lg} ${fieldText.lg}`,
 		},
 	},
 	defaultVariants: {

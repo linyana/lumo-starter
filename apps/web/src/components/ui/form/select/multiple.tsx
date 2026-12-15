@@ -11,7 +11,7 @@ import {
 	ComboboxValue,
 } from '@/components/ui/form/combobox/parts';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
-import { controlMinHeight, fieldShell, fieldText } from '@/lib/control';
+import { controlMinHeight, fieldPadding, fieldShell, fieldText } from '@/lib/control';
 import { cn } from '@/lib/utils';
 import { SelectOptions } from './options';
 import { SelectTail } from './tail';
@@ -19,8 +19,6 @@ import { tagOverflow } from './overflow';
 import type { MultipleSelectProps } from './types';
 
 type Size = 'sm' | 'md' | 'lg';
-
-const groupPadding = 'ps-1.5 pe-1 py-1';
 
 const chipsMinHeight: Record<Size, string> = { sm: 'min-h-6', md: 'min-h-7', lg: 'min-h-8' };
 
@@ -101,7 +99,8 @@ export const MultipleSelect = <Value = string,>({
 					'group flex cursor-text items-start gap-1',
 					'has-[:focus-visible]:border-(--shell-focus)',
 					controlMinHeight[size],
-					groupPadding,
+					fieldPadding[size],
+					'py-1 pe-1',
 					fieldText[size],
 					className,
 					classNames?.group,

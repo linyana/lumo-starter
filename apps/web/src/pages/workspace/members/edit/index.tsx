@@ -131,7 +131,7 @@ export const EditMember = ({ member, roles: assignable, closePanel, reload }: IP
 						<Select<string>
 							multiple
 							options={options}
-							loading={loading}
+							disabled={loading}
 							ariaLabel="Roles"
 							placeholder="Select roles"
 							clearable

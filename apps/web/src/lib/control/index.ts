@@ -42,6 +42,12 @@ export const pressable = cn(
 
 export const iconSlot = '[&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:size-[1em]';
 
+export const fieldPadding = {
+	sm: 'px-2.5',
+	md: 'px-3',
+	lg: 'px-3.5',
+} as const satisfies Partial<Record<Size, string>>;
+
 export const fieldText = {
 	xs: 'text-xs',
 	sm: 'text-sm',

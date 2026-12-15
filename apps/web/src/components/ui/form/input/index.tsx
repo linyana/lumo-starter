@@ -4,7 +4,7 @@ import { tv, type VariantProps } from 'tailwind-variants';
 import { Clear, clearField } from '@/components/ui/form/clear';
 import { ControlSpinner } from '@/components/ui/form/loading';
 import type { SlotClassNames } from '@/components/types';
-import { controlHeight, fieldShell, fieldText } from '@/lib/control';
+import { controlHeight, fieldPadding, fieldShell, fieldText } from '@/lib/control';
 import { cn } from '@/lib/utils';
 
 export const inputVariants = tv({
@@ -14,9 +14,9 @@ export const inputVariants = tv({
 	],
 	variants: {
 		size: {
-			sm: `${controlHeight.sm} px-2.5`,
-			md: `${controlHeight.md} px-3`,
-			lg: `${controlHeight.lg} px-3.5`,
+			sm: `${controlHeight.sm} ${fieldPadding.sm}`,
+			md: `${controlHeight.md} ${fieldPadding.md}`,
+			lg: `${controlHeight.lg} ${fieldPadding.lg}`,
 		},
 	},
 	defaultVariants: {
