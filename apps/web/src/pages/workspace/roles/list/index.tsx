@@ -24,7 +24,7 @@ const RoleCard = ({ role, selected }: { role: Role; selected: boolean }) => (
 				{role.description === '' ? 'No description yet.' : role.description}
 			</span>
 		}
-		action={<RoleOrigin system={role.system} compact />}
+		action={<RoleOrigin system={role.system} />}
 		classNames={{ title: 'min-w-0 truncate', header: 'gap-1' }}
 	>
 		<span className="text-xs tabular-nums text-muted-foreground">

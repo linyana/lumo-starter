@@ -11,7 +11,6 @@ export type ResolvedRole = {
 	permissions: { permissionKey: string }[];
 };
 
-/** The one place that says which roles a workspace may see: its own, plus the ones from code. */
 export const visibleRoles = ({ client, workspaceId }: { client: OrmSource; workspaceId: string }) =>
 	client.orm.public.Role.where((role) =>
 		or(role.system.eq(true), role.workspaceId.eq(workspaceId)),
