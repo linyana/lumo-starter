@@ -271,7 +271,9 @@ export function TableHead({
 				layerOf({ fixed, inHead: header !== null, holds }),
 				rowCellEnds,
 				fixedClass(fixed),
-				fixed === undefined ? 'transition-colors' : 'transition-[color,background-color,box-shadow]',
+				fixed === undefined
+					? 'transition-colors'
+					: 'transition-[color,background-color,box-shadow]',
 				'duration-(--duration-state)',
 				responsiveClass(responsive),
 				sortable && 'cursor-pointer select-none',

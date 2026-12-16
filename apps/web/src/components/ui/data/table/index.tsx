@@ -160,7 +160,12 @@ type SelectionBarProps<Row> = {
 	className?: string;
 };
 
-const SelectionBar = <Row,>({ rows, renderActions, onClear, className }: SelectionBarProps<Row>) => {
+const SelectionBar = <Row,>({
+	rows,
+	renderActions,
+	onClear,
+	className,
+}: SelectionBarProps<Row>) => {
 	return (
 		<ActionBar visible={rows.length > 0} className={className}>
 			<div className="flex items-center gap-2">
