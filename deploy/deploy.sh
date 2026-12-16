@@ -12,15 +12,17 @@
 set -Eeuo pipefail
 
 PROJECT=${PROJECT:-demo}
-# On this host registry.npmjs.org answers metadata in ~10s and tarballs at ~0.5 MB/s;
-# the mirror answers the same requests in <1s and ~15 MB/s.
-NPM_REGISTRY=${NPM_REGISTRY:-https://registry.npmmirror.com}
-KEEP_RELEASES=${KEEP_RELEASES:-3}
 DATA_DIR=/srv/apps/$PROJECT
 REPO_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$REPO_ROOT"
 
 ENV_FILE=${DEPLOY_ENV_FILE:-$DATA_DIR/deploy.env}
+# Host-specific knobs live in deploy.env; the environment wins over the file.
+read_env() { sed -n "s/^$1=//p" "$ENV_FILE" 2>/dev/null | head -1; }
+NPM_REGISTRY=${NPM_REGISTRY:-$(read_env NPM_REGISTRY)}
+NPM_REGISTRY=${NPM_REGISTRY:-https://registry.npmjs.org}
+KEEP_RELEASES=${KEEP_RELEASES:-$(read_env KEEP_RELEASES)}
+KEEP_RELEASES=${KEEP_RELEASES:-3}
 API_ENV_FILE=$DATA_DIR/api.env
 WEB_ENV_FILE=$DATA_DIR/web.env
 BACKUP_DIR=${BACKUP_DIR:-$DATA_DIR/backups}

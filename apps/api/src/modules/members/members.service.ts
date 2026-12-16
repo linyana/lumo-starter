@@ -10,7 +10,7 @@ import {
 	type UpdateMemberInput,
 } from '@lumo/shared';
 import { all, and, or } from '@prisma/orm-postgres/orm-client';
-import argon2 from '../../common/auth/argon2.js';
+import argon2 from 'argon2';
 import { DbService } from '../../common/db/db.service.js';
 import type { OrmSource } from '../../common/db/db.service.js';
 import { required } from '../../common/db/required/index.js';

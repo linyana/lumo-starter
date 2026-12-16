@@ -150,13 +150,15 @@ disk guard ──> build api+web (tag $GIT_SHA and :latest)
   created; a crashloop on boot would otherwise be a green build.
 - **`--no-deps` on the application release.** The database is converged by its own line, so
   an api rebuild never restarts Postgres.
-- **Two API images.** `api` is a self-contained `dist/` bundle with no `node_modules`
-  (the argon2 native binding sits in `dist/native`); `api-migrate` is the one-off container
-  that carries the Prisma CLI and runs `prisma db migrate`.
+- **Two API images.** `api` carries the bundled `dist/` plus `@lumo/api`'s production
+  node_modules (the packages Nest cannot bundle); `api-migrate` is the one-off container
+  that carries the Prisma CLI and the full dependency graph to run `prisma db migrate`.
 - **Two tags per image.** `:latest` is what compose runs; `:$GIT_SHA` is what makes
   `bash deploy/deploy.sh --rollback <sha>` possible.
 - **The disk guard.** This box has a 39G root volume; a build that dies halfway leaves the
   previous release running but the disk full. The guard fails before the build instead.
+- **Host knobs.** `NPM_REGISTRY` (defaults to registry.npmjs.org) and `KEEP_RELEASES`
+  (defaults to 3) can be set in `deploy.env` or the environment.
 
 ## deploy.env vs api.env
 

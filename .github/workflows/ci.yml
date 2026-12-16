@@ -44,3 +44,19 @@ jobs:
 
       - run: pnpm check
       - run: pnpm build
+
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build API runtime image
+        run: docker build --target runtime -f deploy/api.Dockerfile -t lumo-api:ci .
+
+      - name: Build API migrate image
+        run: docker build --target migrate -f deploy/api.Dockerfile -t lumo-api-migrate:ci .
+
+      - name: Build web image
+        run: docker build -f deploy/web.Dockerfile -t lumo-web:ci .
