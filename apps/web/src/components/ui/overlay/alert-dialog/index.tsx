@@ -85,7 +85,7 @@ export const AlertDialog = ({
 							)}
 							<div
 								data-slot="alert-dialog-actions"
-								className={cn('grid shrink-0 grid-cols-2 gap-2', classNames?.actions)}
+								className={cn('grid shrink-0 grid-cols-2 gap-2 px-6', classNames?.actions)}
 							>
 								<AlertDialogClose
 									render={

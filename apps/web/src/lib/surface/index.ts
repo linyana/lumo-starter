@@ -26,20 +26,19 @@ export const scrollArea = cn('min-h-0 overflow-y-auto overscroll-contain');
  */
 export const scrollFrame = cn(scrollArea, 'p-1 -m-1');
 
-export const scrollAreaStable = cn(scrollFrame, '[scrollbar-gutter:stable]');
-
 export const modalViewport = cn(
 	'fixed inset-0 z-50 grid place-items-center-safe overflow-y-auto p-4',
 	'[scrollbar-gutter:stable_both-edges]',
 );
 
-export const modalContent = cn('relative flex min-h-0 flex-1 flex-col gap-4 px-6 py-6');
+export const modalContent = 'relative flex min-h-0 flex-1 flex-col gap-4 py-6';
 
-export const modalHeader = 'flex shrink-0 flex-col';
+export const modalHeader = 'flex shrink-0 flex-col px-6';
 
-export const modalBody = cn(scrollAreaStable, 'flex-1');
+/** The scrollport spans the dialog edge so its scrollbar sits there; the padding keeps its clip off controls. */
+export const modalBody = cn(scrollArea, 'flex-1 px-6 pb-1', '[scrollbar-gutter:stable]');
 
-export const modalFooter = 'flex shrink-0 justify-end gap-2';
+export const modalFooter = 'flex shrink-0 justify-end gap-2 px-6';
 
 export const popup = cn(
 	'origin-(--transform-origin)',
