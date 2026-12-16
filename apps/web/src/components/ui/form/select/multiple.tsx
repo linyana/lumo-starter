@@ -48,6 +48,7 @@ export const MultipleSelect = <Value = string,>({
 }: MultipleSelectProps<Value>) => {
 	const [held, setHeld] = useState<Value[]>(defaultValue ?? []);
 	const [open, setOpen] = useState(false);
+	const [query, setQuery] = useState('');
 	const chosen = value === undefined ? held : value;
 	const byValue = useMemo(
 		() => new Map(options.map((option) => [option.value, option] as const)),
@@ -57,11 +58,6 @@ export const MultipleSelect = <Value = string,>({
 	const search = searchable !== null && searchable !== false;
 	const atLimit = maxCount !== undefined && chosen.length >= maxCount;
 	const offered = clearable && !disabled && !required && !loading;
-
-	const choose = (next: Value[]): void => {
-		if (value === undefined) setHeld(next);
-		onChange?.(next);
-	};
 
 	const labelOf = (item: Value): ReactNode => byValue.get(item)?.label ?? String(item);
 
@@ -77,8 +73,14 @@ export const MultipleSelect = <Value = string,>({
 			items={items}
 			itemToStringLabel={textOf}
 			filter={search ? undefined : null}
+			inputValue={query}
+			onInputValueChange={setQuery}
 			value={chosen}
-			onValueChange={choose}
+			onValueChange={(next, eventDetails) => {
+				if (eventDetails.reason === 'item-press') setQuery('');
+				if (value === undefined) setHeld(next);
+				onChange?.(next);
+			}}
 			onOpenChange={(next, eventDetails) => {
 				if (!next && eventDetails.reason === 'item-press') {
 					eventDetails.cancel();
