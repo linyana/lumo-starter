@@ -69,7 +69,7 @@ function layerOf({
 export function fixedClass(fixed: TableFixed | undefined) {
 	if (fixed === undefined) return undefined;
 	return cn(
-		'sticky bg-[var(--table-surface,var(--layout-content))]',
+		'sticky bg-(--table-surface)',
 		fixed === 'start'
 			? 'left-[var(--table-fixed-offset,0px)]'
 			: 'right-[var(--table-fixed-offset,0px)]',

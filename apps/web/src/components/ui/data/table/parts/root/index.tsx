@@ -54,19 +54,19 @@ export const tableDensity = {
 
 export const tableVariants = tv({
 	base: [
-		'min-w-0 w-full overflow-x-auto overflow-y-hidden text-sm',
+		'min-w-0 w-full overflow-x-auto overflow-y-hidden bg-(--table-surface) text-sm',
 		'[&>table:has(>tfoot)>tbody>tr:last-child>*]:after:hidden',
 	],
 	variants: {
 		size: tableDensity,
 		variant: {
-			borderless: '',
+			borderless: '[--table-surface:var(--background)]',
 			outlined: [
-				'rounded-lg border bg-card text-card-foreground [--table-surface:var(--card)]',
+				'rounded-lg border text-card-foreground [--table-surface:var(--card)]',
 				'[&>table>tbody>tr:last-child>*]:after:hidden',
 			],
 			filled: [
-				'rounded-lg bg-muted [--table-surface:var(--muted)]',
+				'rounded-lg [--table-surface:var(--muted)]',
 				'[&>table>tbody>tr:last-child>*]:after:hidden',
 			],
 		},

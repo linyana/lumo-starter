@@ -59,6 +59,8 @@ const anchorOf = (event: MouseEvent<HTMLElement>): ContextMenuAnchor =>
 
 const rowActionReveal = cn(
 	'inline-flex opacity-0 pointer-events-none transition-opacity duration-(--duration-state)',
+	'[@media(hover:none)]:opacity-100 [@media(hover:none)]:pointer-events-auto',
+	'max-md:opacity-100 max-md:pointer-events-auto',
 	'group-hover/row:opacity-100 group-hover/row:pointer-events-auto',
 	'group-has-[:focus-visible]/row:opacity-100 group-has-[:focus-visible]/row:pointer-events-auto',
 );
