@@ -8,14 +8,14 @@ git on the server, no separate deploy machine.
 
 `deploy/deploy.sh` line 16 is `PROJECT=${PROJECT:-demo}`. Everything else derives from it:
 
-| what                     | becomes                                                |
-| ------------------------ | ------------------------------------------------------ |
-| compose project          | `<PROJECT>`                                            |
-| containers               | `<PROJECT>-postgres`, `<PROJECT>-api`, `<PROJECT>-web` |
-| images                   | `lumo-<PROJECT>-api:<sha>`, `lumo-<PROJECT>-web:<sha>` |
-| data dir                 | `/srv/apps/<PROJECT>/` (deploy.env, api.env, backups)  |
-| name the edge proxy sees | `<PROJECT>-api`, `<PROJECT>-web`                       |
-| volume                   | `<PROJECT>_postgres_data`                              |
+| what                     | becomes                                                                                    |
+| ------------------------ | ------------------------------------------------------------------------------------------ |
+| compose project          | `<PROJECT>`                                                                                |
+| containers               | `<PROJECT>-postgres`, `<PROJECT>-api`, `<PROJECT>-web`                                     |
+| images                   | `lumo-<PROJECT>-api:<sha>`, `lumo-<PROJECT>-api-migrate:<sha>`, `lumo-<PROJECT>-web:<sha>` |
+| data dir                 | `/srv/apps/<PROJECT>/` (deploy.env, api.env, backups)                                      |
+| name the edge proxy sees | `<PROJECT>-api`, `<PROJECT>-web`                                                           |
+| volume                   | `<PROJECT>_postgres_data`                                                                  |
 
 A child project changes that line, and the two `/srv/apps/demo/...` paths in Jenkins
 steps 1–2 — nothing else.
@@ -140,7 +140,7 @@ keeps it as is — nothing is generated over it.
 disk guard ──> build api+web (tag $GIT_SHA and :latest)
       ──> converge demo-postgres ──> pg_dump ──> prisma db migrate   <-- previous release still serving
       ──> compose up -d --wait demo-api demo-web         <-- healthchecks, not "created"
-      ──> /api/health + web smoke ──> prune layers older than a week
+      ──> /api/health + web smoke ──> keep the last 3 releases, prune old cache
 ```
 
 - **A dump before every migration.** The container swap is reversible; a dropped column is
@@ -150,6 +150,9 @@ disk guard ──> build api+web (tag $GIT_SHA and :latest)
   created; a crashloop on boot would otherwise be a green build.
 - **`--no-deps` on the application release.** The database is converged by its own line, so
   an api rebuild never restarts Postgres.
+- **Two API images.** `api` is a self-contained `dist/` bundle with no `node_modules`
+  (the argon2 native binding sits in `dist/native`); `api-migrate` is the one-off container
+  that carries the Prisma CLI and runs `prisma db migrate`.
 - **Two tags per image.** `:latest` is what compose runs; `:$GIT_SHA` is what makes
   `bash deploy/deploy.sh --rollback <sha>` possible.
 - **The disk guard.** This box has a 39G root volume; a build that dies halfway leaves the

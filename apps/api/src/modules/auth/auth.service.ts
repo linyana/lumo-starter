@@ -7,7 +7,7 @@ import type {
 	RegisterInput,
 	Session,
 } from '@lumo/shared';
-import argon2 from 'argon2';
+import argon2 from '../../common/auth/argon2.js';
 import { claimsOf } from '../../common/auth/claims/index.js';
 import { DbService } from '../../common/db/db.service.js';
 import { required } from '../../common/db/required/index.js';

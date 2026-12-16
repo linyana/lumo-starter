@@ -5,6 +5,11 @@
 FROM node:24-slim AS build
 ENV PNPM_HOME=/pnpm
 ENV PATH=$PNPM_HOME:$PATH
+ARG NPM_REGISTRY=https://registry.npmjs.org
+# npm reads npm_config_registry; pnpm 12 reads pnpm_config_registry.
+ENV npm_config_registry=$NPM_REGISTRY
+ENV pnpm_config_registry=$NPM_REGISTRY
+ENV pnpm_config_trust_lockfile=true
 # Pinned to the version in package.json (`packageManager`). corepack is gone from Node
 # 25 onward, and a starter should not hand that surprise to every project made from it.
 RUN npm install -g pnpm@12.16.1
@@ -14,7 +19,8 @@ COPY pnpm-lock.yaml pnpm-workspace.yaml package.json ./
 COPY apps/web/package.json apps/web/package.json
 COPY apps/api/package.json apps/api/package.json
 COPY packages/shared/package.json packages/shared/package.json
-RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm install --frozen-lockfile --ignore-scripts
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store \
+	pnpm install --frozen-lockfile --ignore-scripts --trust-lockfile --filter @lumo/web...
 
 # VITE_* values are baked in here, not at runtime. deploy.sh copies
 # /srv/apps/<project>/web.env into the checkout as apps/web/.env.production.local right

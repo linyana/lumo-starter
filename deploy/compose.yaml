@@ -81,6 +81,28 @@ services:
       - internal
     <<: *logging
 
+  migrate:
+    image: lumo-${PROJECT:-demo}-api-migrate:${API_TAG:-latest}
+    container_name: ${PROJECT:-demo}-api-migrate
+    restart: 'no'
+    env_file:
+      - path: /srv/apps/${PROJECT:-demo}/api.env
+        required: false
+    environment:
+      NODE_ENV: production
+      PORT: '3000'
+      TZ: Asia/Shanghai
+      DATABASE_URL: ${DATABASE_URL:?set DATABASE_URL in the deploy env file}
+      JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:?set JWT_ACCESS_SECRET in the deploy env file}
+      API_DELAY_MS: '0'
+    depends_on:
+      postgres:
+        condition: service_healthy
+    working_dir: /app/apps/api
+    networks:
+      - internal
+    <<: *logging
+
   web:
     image: lumo-${PROJECT:-demo}-web:${WEB_TAG:-latest}
     container_name: ${PROJECT:-demo}-web

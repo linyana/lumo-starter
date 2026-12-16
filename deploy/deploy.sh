@@ -12,6 +12,10 @@
 set -Eeuo pipefail
 
 PROJECT=${PROJECT:-demo}
+# On this host registry.npmjs.org answers metadata in ~10s and tarballs at ~0.5 MB/s;
+# the mirror answers the same requests in <1s and ~15 MB/s.
+NPM_REGISTRY=${NPM_REGISTRY:-https://registry.npmmirror.com}
+KEEP_RELEASES=${KEEP_RELEASES:-3}
 DATA_DIR=/srv/apps/$PROJECT
 REPO_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$REPO_ROOT"
@@ -22,6 +26,7 @@ WEB_ENV_FILE=$DATA_DIR/web.env
 BACKUP_DIR=${BACKUP_DIR:-$DATA_DIR/backups}
 COMPOSE_FILE=deploy/compose.yaml
 API_IMAGE=lumo-$PROJECT-api
+MIGRATE_IMAGE=lumo-$PROJECT-api-migrate
 WEB_IMAGE=lumo-$PROJECT-web
 API_CONTAINER=$PROJECT-api
 WEB_CONTAINER=$PROJECT-web
@@ -155,11 +160,17 @@ avail_gb=$(df -Pk "$REPO_ROOT" | awk 'NR==2 { print int($4 / 1024 / 1024) }')
 	die "only ${avail_gb}G free on / — run: sudo docker builder prune -af"
 
 log "building $API_IMAGE:$TAG"
-docker build -t "$API_IMAGE:$TAG" -t "$API_IMAGE:latest" -f deploy/api.Dockerfile .
+docker build --build-arg NPM_REGISTRY="$NPM_REGISTRY" --target runtime \
+	-t "$API_IMAGE:$TAG" -t "$API_IMAGE:latest" -f deploy/api.Dockerfile .
+
+log "building $MIGRATE_IMAGE:$TAG"
+docker build --build-arg NPM_REGISTRY="$NPM_REGISTRY" --target migrate \
+	-t "$MIGRATE_IMAGE:$TAG" -t "$MIGRATE_IMAGE:latest" -f deploy/api.Dockerfile .
 
 log "building $WEB_IMAGE:$TAG"
 cp "$WEB_ENV_FILE" apps/web/.env.production.local
-docker build -t "$WEB_IMAGE:$TAG" -t "$WEB_IMAGE:latest" -f deploy/web.Dockerfile .
+docker build --build-arg NPM_REGISTRY="$NPM_REGISTRY" \
+	-t "$WEB_IMAGE:$TAG" -t "$WEB_IMAGE:latest" -f deploy/web.Dockerfile .
 
 # The database is converged on its own: it changes when the compose file says so, never
 # because an application image was rebuilt.
@@ -182,7 +193,9 @@ fi
 # image, so the rule is expand now, contract one release later.
 if ((!SKIP_MIGRATE)); then
 	log "running migrations"
-	compose run --rm --no-deps -T api ./node_modules/.bin/prisma db migrate
+	# The tag in deploy.env still names the previous release until set_tags runs below;
+	# point this one-off container at the image just built.
+	API_TAG="$TAG" compose run --rm --no-deps -T migrate
 fi
 
 set_tags "$TAG" "$TAG"
@@ -201,8 +214,21 @@ compose exec -T api node -e \
 compose exec -T web wget -q -O /dev/null http://127.0.0.1/ ||
 	die "web did not answer"
 
-# Keep a week of layers; everything older is worth more as disk on a 39G volume.
-docker image prune -af --filter 'until=168h' >/dev/null 2>&1 || true
-docker builder prune -af --filter 'until=168h' >/dev/null 2>&1 || true
+# Keep a few releases for rollback. Each API image carries a ~1 GB node_modules layer, so
+# a week of unused tags fills the 39G volume; drop builder cache not touched in a day.
+prune_releases() {
+	local repo="$1" keep="${2:-$KEEP_RELEASES}"
+	docker image ls "$repo" --format '{{.CreatedAt}}|{{.Tag}}' |
+		sort -r |
+		awk -F'|' -v keep="$keep" '$2 != "latest" { if (++n > keep) print $2 }' |
+		while read -r tag; do
+			docker image rm "$repo:$tag" >/dev/null 2>&1 || true
+		done
+}
+prune_releases "$API_IMAGE"
+prune_releases "$MIGRATE_IMAGE" 1
+prune_releases "$WEB_IMAGE"
+docker image prune -f >/dev/null 2>&1 || true
+docker builder prune -af --filter 'until=24h' >/dev/null 2>&1 || true
 
 log "release $TAG is live"
