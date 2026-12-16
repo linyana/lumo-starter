@@ -499,14 +499,13 @@
 				"--destructive",
 				"--duration-state",
 				"--foreground",
-				"--layout-content",
 				"--muted",
 				"--muted-foreground",
 				"--radius",
 				"--spacing",
+				"--surface",
 				"--table-depth",
-				"--table-fixed-offset",
-				"--table-surface"
+				"--table-fixed-offset"
 			],
 			"sharedTokens": [
 				"--accent",

@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 export const cardVariants = tv({
 	base: [
 		'group/card flex flex-col',
-		'rounded-xl bg-card text-card-foreground',
+		'rounded-xl bg-card text-card-foreground [--surface:var(--card)]',
 		'[--card-pad:--spacing(6)]',
 		'transition-[border-color,background-color,box-shadow] duration-(--duration-state)',
 	],

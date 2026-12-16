@@ -26,10 +26,11 @@ export const layoutVariants = tv({
 		variant: {
 			default: {
 				main: 'md:p-2 md:ps-0',
-				surface: 'bg-layout-content text-card-foreground md:rounded-xl',
+				surface:
+					'bg-layout-content text-card-foreground [--surface:var(--layout-content)] md:rounded-xl',
 			},
 			plain: {
-				surface: 'bg-layout-content',
+				surface: 'bg-layout-content [--surface:var(--layout-content)]',
 			},
 		},
 	},

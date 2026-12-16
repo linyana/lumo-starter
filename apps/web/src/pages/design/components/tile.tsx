@@ -15,7 +15,7 @@ export const Tile = ({ name, demo }: { name: string; demo: Demo }) => (
 	<article
 		data-slot="overview-card"
 		id={elementId({ name, scenario: 0 })}
-		className="mb-4 break-inside-avoid rounded-xl border bg-card"
+		className="mb-4 break-inside-avoid rounded-xl border bg-card [--surface:var(--card)]"
 	>
 		<Link
 			to={`/design/components/${name}`}

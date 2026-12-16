@@ -10,7 +10,7 @@ type IPropsType = {
 
 export const AuthLayout = ({ title, description, children, footer }: IPropsType) => (
 	<div className="min-h-svh bg-layout-background p-2">
-		<main className="grid min-h-[calc(100svh-1rem)] grid-rows-[auto_1fr_auto] rounded-xl bg-layout-content p-4 sm:p-6">
+		<main className="grid min-h-[calc(100svh-1rem)] grid-rows-[auto_1fr_auto] rounded-xl bg-layout-content p-4 [--surface:var(--layout-content)] sm:p-6">
 			<header className="flex h-9 items-center justify-between">
 				<img src="/logo.svg" alt="Lumo" className="size-8 shrink-0" />
 				<ThemeToggle />

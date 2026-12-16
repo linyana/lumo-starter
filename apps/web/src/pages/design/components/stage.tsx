@@ -138,7 +138,7 @@ export const Stage = ({
 		<div className="space-y-3">
 			<div
 				className={cn(
-					'grid rounded-xl border bg-card',
+					'grid rounded-xl border bg-card [--surface:var(--card)]',
 					hasControls && '@3xl:grid-cols-[minmax(0,1fr)_17rem]',
 				)}
 			>

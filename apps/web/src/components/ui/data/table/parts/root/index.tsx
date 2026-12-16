@@ -60,13 +60,13 @@ export const tableVariants = tv({
 	variants: {
 		size: tableDensity,
 		variant: {
-			borderless: '[--table-surface:var(--background)]',
+			borderless: '[--table-surface:var(--surface,var(--background))]',
 			outlined: [
-				'rounded-lg border text-card-foreground [--table-surface:var(--card)]',
+				'rounded-lg border text-card-foreground [--surface:var(--card)] [--table-surface:var(--card)]',
 				'[&>table>tbody>tr:last-child>*]:after:hidden',
 			],
 			filled: [
-				'rounded-lg [--table-surface:var(--muted)]',
+				'rounded-lg [--surface:var(--muted)] [--table-surface:var(--muted)]',
 				'[&>table>tbody>tr:last-child>*]:after:hidden',
 			],
 		},
