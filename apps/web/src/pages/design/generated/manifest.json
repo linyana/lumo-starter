@@ -2832,45 +2832,6 @@
 			"sharedTokens": []
 		},
 		{
-			"name": "HoverCard",
-			"category": "overlay",
-			"path": "components/ui/overlay/hover-card",
-			"props": [
-				{
-					"name": "children",
-					"type": "ReactElement<unknown, string | JSXElementConstructor<any>>",
-					"optional": false
-				},
-				{
-					"name": "content",
-					"type": "ReactNode",
-					"optional": false
-				},
-				{
-					"name": "arrow",
-					"type": "boolean",
-					"optional": true
-				},
-				{
-					"name": "className",
-					"type": "string",
-					"optional": true
-				},
-				{
-					"name": "classNames",
-					"type": "Partial<Record<HoverCardSlots, string>>",
-					"optional": true
-				},
-				{
-					"name": "delay",
-					"type": "number",
-					"optional": true
-				}
-			],
-			"tokens": ["--border", "--popover", "--popover-foreground", "--radius", "--shadow-lg"],
-			"sharedTokens": []
-		},
-		{
 			"name": "Menu",
 			"category": "overlay",
 			"path": "components/ui/overlay/menu",
@@ -2966,6 +2927,45 @@
 				},
 				{
 					"name": "sideOffset",
+					"type": "number",
+					"optional": true
+				}
+			],
+			"tokens": ["--border", "--popover", "--popover-foreground", "--radius", "--shadow-lg"],
+			"sharedTokens": []
+		},
+		{
+			"name": "PreviewCard",
+			"category": "overlay",
+			"path": "components/ui/overlay/preview-card",
+			"props": [
+				{
+					"name": "children",
+					"type": "ReactElement<unknown, string | JSXElementConstructor<any>>",
+					"optional": false
+				},
+				{
+					"name": "content",
+					"type": "ReactNode",
+					"optional": false
+				},
+				{
+					"name": "arrow",
+					"type": "boolean",
+					"optional": true
+				},
+				{
+					"name": "className",
+					"type": "string",
+					"optional": true
+				},
+				{
+					"name": "classNames",
+					"type": "Partial<Record<PreviewCardSlots, string>>",
+					"optional": true
+				},
+				{
+					"name": "delay",
 					"type": "number",
 					"optional": true
 				}

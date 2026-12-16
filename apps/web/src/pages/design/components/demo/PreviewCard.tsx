@@ -1,4 +1,4 @@
-import { Button, HoverCard } from '@/components';
+import { Button, PreviewCard } from '@/components';
 import type { Demo, DemoProps } from '../registry';
 import { choices } from './choice';
 import { lines } from './util';
@@ -16,9 +16,9 @@ const Card = () => (
 );
 
 const Stage = ({ props }: { props: DemoProps }) => (
-	<HoverCard content={<Card />} side={sideOf(props)} arrow>
+	<PreviewCard content={<Card />} side={sideOf(props)} arrow>
 		<Button variant="link">@ada</Button>
-	</HoverCard>
+	</PreviewCard>
 );
 
 const demo: Demo = {
@@ -32,7 +32,7 @@ const demo: Demo = {
 	usage: (props) =>
 		lines(
 			'return (',
-			'  <HoverCard',
+			'  <PreviewCard',
 			sideOf(props) !== 'bottom' && `    side="${sideOf(props)}"`,
 			'    arrow',
 			'    content={',
@@ -43,7 +43,7 @@ const demo: Demo = {
 			'    }',
 			'  >',
 			'    <Button variant="link">@ada</Button>',
-			'  </HoverCard>',
+			'  </PreviewCard>',
 			');',
 		),
 };
