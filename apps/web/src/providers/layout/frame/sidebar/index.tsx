@@ -119,7 +119,7 @@ export function SidebarContent({
 					{toolbar}
 				</RailSlot>
 			)}
-			<ScrollArea className="flex-1">
+			<ScrollArea className="flex-1" classNames={{ viewport: 'p-1' }}>
 				<Nav
 					items={nav}
 					compact={collapsed}

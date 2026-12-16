@@ -20,7 +20,13 @@ export const panel = cn(
 
 export const scrollArea = cn('min-h-0 overflow-y-auto overscroll-contain');
 
-export const scrollAreaStable = cn(scrollArea, '[scrollbar-gutter:stable]');
+/**
+ * A scroll region that hosts controls flush with its edge. The padding gives a ring painted
+ * outside its control room inside the scroll clip, and the margin keeps the content in place.
+ */
+export const scrollFrame = cn(scrollArea, 'p-1 -m-1');
+
+export const scrollAreaStable = cn(scrollFrame, '[scrollbar-gutter:stable]');
 
 export const modalViewport = cn(
 	'fixed inset-0 z-50 grid place-items-center-safe overflow-y-auto p-4',
@@ -31,11 +37,7 @@ export const modalContent = cn('relative flex min-h-0 flex-1 flex-col gap-4 px-6
 
 export const modalHeader = 'flex shrink-0 flex-col';
 
-/**
- * The padding and matching negative margin keep a control's focus ring inside the scroll clip
- * without moving the content: the ring paints 3px outside the control's border box.
- */
-export const modalBody = cn(scrollAreaStable, 'flex-1 p-1 -m-1');
+export const modalBody = cn(scrollAreaStable, 'flex-1');
 
 export const modalFooter = 'flex shrink-0 justify-end gap-2';
 

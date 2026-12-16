@@ -5,6 +5,8 @@ import { Link } from 'react-router';
 import { rolesApi } from '@/api';
 import { Button, Separator } from '@/components';
 import { useInfiniteQuery } from '@/hooks';
+import { scrollFrame } from '@/lib/surface';
+import { cn } from '@/lib/utils';
 import { paths } from '@/paths';
 import { Can, useWorkspaceHref } from '@/providers/auth';
 import { attempt } from '@/providers/edits';
@@ -64,7 +66,7 @@ export const RolesPage = () => {
 
 			<Separator orientation="vertical" className="hidden lg:block" />
 
-			<section className="min-h-0 min-w-0 flex-1 overflow-y-auto">
+			<section className={cn('min-h-0 min-w-0 flex-1', scrollFrame)}>
 				<RoleDetail
 					role={shown}
 					onSaved={(saved) =>
