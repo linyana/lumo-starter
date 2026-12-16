@@ -263,7 +263,6 @@ export function TableHead({
 			className={cn(
 				tableCellVariants({ align }),
 				ellipsis && ellipsisCell,
-				'transition-colors duration-(--duration-state)',
 				rowHeader ? 'font-medium' : 'text-sm font-semibold text-muted-foreground',
 				sortable && '[thead>tr>&]:hover:bg-table-head-hover',
 				'data-[sort=ascending]:text-foreground data-[sort=descending]:text-foreground',
@@ -272,6 +271,8 @@ export function TableHead({
 				layerOf({ fixed, inHead: header !== null, holds }),
 				rowCellEnds,
 				fixedClass(fixed),
+				fixed === undefined ? 'transition-colors' : 'transition-[color,background-color,box-shadow]',
+				'duration-(--duration-state)',
 				responsiveClass(responsive),
 				sortable && 'cursor-pointer select-none',
 				className,
