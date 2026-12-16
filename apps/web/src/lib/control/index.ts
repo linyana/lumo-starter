@@ -65,40 +65,54 @@ export const clearButton = cn(
 	stateLayer,
 );
 
+const shellRing = cn(
+	'focus-visible:border-transparent focus-visible:ring-3 focus-visible:ring-(--shell-focus) focus-visible:outline-none',
+	'data-popup-open:border-transparent data-popup-open:ring-3 data-popup-open:ring-(--shell-focus)',
+	'data-pressed:border-transparent data-pressed:ring-3 data-pressed:ring-(--shell-focus)',
+);
+
+/** For a shell that holds its focusable control inside it, so the ring lands on the shell. */
+export const shellWithin = cn(
+	'has-[:focus-visible]:border-transparent has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-(--shell-focus)',
+	'has-data-popup-open:border-transparent has-data-popup-open:ring-3 has-data-popup-open:ring-(--shell-focus)',
+);
+
 const shellFocus = cn(
-	'[--shell-focus:var(--input-strong)]',
-	'focus-visible:border-(--shell-focus) focus-visible:outline-none',
+	'[--shell-focus:var(--input)]',
+	shellRing,
 	'failed:border-destructive',
+	'failed:focus-visible:border-transparent',
+	'failed:data-popup-open:border-transparent',
+	'failed:data-pressed:border-transparent',
 	'failed:[--shell-hover:var(--destructive-soft)]',
-	'failed:[--shell-focus:var(--destructive)]',
+	'failed:[--shell-focus:var(--destructive-soft)]',
 );
 
 const shellEdge = cn(
 	'[--shell-hover:var(--input-strong)]',
-	'hover:not-focus-visible:not-disabled:not-data-disabled:border-(--shell-hover)',
+	'hover:not-focus-visible:not-data-popup-open:not-data-pressed:not-disabled:not-data-disabled:border-(--shell-hover)',
 	shellFocus,
 );
 
-export const fieldShell = ({ hover = 'border' }: { hover?: 'border' | 'tint' } = {}) =>
-	cn(
-		'w-full min-w-0 rounded-md border border-input bg-background text-foreground',
-		'dark:border-border dark:bg-card',
-		'placeholder:text-muted-foreground',
-		'transition-colors duration-(--duration-state)',
-		hover === 'border' ? shellEdge : shellFocus,
-		'disabled:cursor-not-allowed disabled:opacity-50',
-		'data-disabled:cursor-not-allowed data-disabled:opacity-50',
-		'data-loading:cursor-progress',
-		'data-loading:disabled:opacity-100 data-loading:data-disabled:opacity-100',
-	);
+export const fieldShell = cn(
+	'w-full min-w-0 rounded-md border border-input bg-background text-foreground',
+	'dark:border-border dark:bg-card',
+	'placeholder:text-muted-foreground',
+	'transition-[color,background-color,border-color,box-shadow] duration-(--duration-state)',
+	shellEdge,
+	'disabled:cursor-not-allowed disabled:opacity-50',
+	'data-disabled:cursor-not-allowed data-disabled:opacity-50',
+	'data-loading:cursor-progress',
+	'data-loading:disabled:opacity-100 data-loading:data-disabled:opacity-100',
+);
 
 export const toggleBox = cn(
 	'inline-flex size-4 shrink-0 cursor-pointer items-center justify-center align-middle',
 	'border border-input bg-background',
-	'transition-[color,background-color,border-color] duration-(--duration-state)',
+	'transition-[color,background-color,border-color,box-shadow] duration-(--duration-state)',
 	shellEdge,
 	'data-checked:border-primary',
-	'data-checked:focus-visible:border-(--shell-focus)',
+	'data-checked:focus-visible:border-transparent',
 	'data-disabled:cursor-not-allowed data-disabled:opacity-50',
 	'data-loading:cursor-progress',
 	'data-loading:data-disabled:opacity-100',

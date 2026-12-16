@@ -5,7 +5,7 @@ import {
 	ComboboxRoot,
 	ComboboxSearch,
 } from '@/components/ui/form/combobox/parts';
-import { controlHeight, fieldPadding, fieldShell, fieldText } from '@/lib/control';
+import { controlHeight, fieldPadding, fieldShell, fieldText, shellWithin } from '@/lib/control';
 import { cn } from '@/lib/utils';
 import { SelectOptions } from './options';
 import { SelectTail } from './tail';
@@ -68,9 +68,9 @@ export const SearchableSingle = <Value = string,>({
 		>
 			<ComboboxInputGroup
 				className={cn(
-					fieldShell(),
+					fieldShell,
+					shellWithin,
 					'group flex cursor-text items-center gap-1',
-					'has-[:focus-visible]:border-(--shell-focus)',
 					controlHeight[size],
 					fieldPadding[size],
 					'pe-1',

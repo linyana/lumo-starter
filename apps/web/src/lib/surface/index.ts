@@ -31,7 +31,11 @@ export const modalContent = cn('relative flex min-h-0 flex-1 flex-col gap-4 px-6
 
 export const modalHeader = 'flex shrink-0 flex-col';
 
-export const modalBody = cn(scrollAreaStable, 'flex-1 pb-1');
+/**
+ * The padding and matching negative margin keep a control's focus ring inside the scroll clip
+ * without moving the content: the ring paints 3px outside the control's border box.
+ */
+export const modalBody = cn(scrollAreaStable, 'flex-1 p-1 -m-1');
 
 export const modalFooter = 'flex shrink-0 justify-end gap-2';
 

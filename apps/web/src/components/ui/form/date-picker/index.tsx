@@ -4,7 +4,7 @@ import { tv } from 'tailwind-variants';
 import { Clear } from '@/components/ui/form/clear';
 import { PopoverRoot, PopoverTrigger } from '@/components/ui/overlay/popover/parts';
 import type { SlotClassNames } from '@/components/types';
-import { controlHeight, fieldShell, fieldText } from '@/lib/control';
+import { controlHeight, fieldShell, fieldText, shellWithin } from '@/lib/control';
 import { cn } from '@/lib/utils';
 import {
 	EMPTY_PARTS,
@@ -38,11 +38,9 @@ export type { DateParts, Picker, SegmentType } from './date';
 
 const triggerVariants = tv({
 	base: [
-		fieldShell(),
-		'[--shell-focus:var(--input-strong)]',
+		fieldShell,
+		shellWithin,
 		'group/date relative flex w-full cursor-text items-center gap-2 text-left select-none',
-		'has-[:focus-visible]:border-(--shell-focus)',
-		'has-data-popup-open:border-(--shell-focus)',
 	],
 	variants: {
 		size: {

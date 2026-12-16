@@ -11,7 +11,7 @@ import {
 	ComboboxValue,
 } from '@/components/ui/form/combobox/parts';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
-import { controlMinHeight, fieldPadding, fieldShell, fieldText } from '@/lib/control';
+import { controlMinHeight, fieldPadding, fieldShell, fieldText, shellWithin } from '@/lib/control';
 import { cn } from '@/lib/utils';
 import { SelectOptions } from './options';
 import { SelectTail } from './tail';
@@ -95,9 +95,9 @@ export const MultipleSelect = <Value = string,>({
 		>
 			<ComboboxInputGroup
 				className={cn(
-					fieldShell(),
+					fieldShell,
+					shellWithin,
 					'group flex cursor-text items-start gap-1',
-					'has-[:focus-visible]:border-(--shell-focus)',
 					controlMinHeight[size],
 					fieldPadding[size],
 					'py-1 pe-1',
