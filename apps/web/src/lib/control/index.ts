@@ -125,7 +125,7 @@ export const toggleMark = cn(
 
 export const caret = cn(
 	'size-[1em] shrink-0',
-	'transition-transform duration-(--duration-turn) ease-(--ease-overlay)',
+	'transition-transform duration-(--duration-state) ease-(--ease-overlay)',
 	'group-data-panel-open:rotate-90',
 );
 

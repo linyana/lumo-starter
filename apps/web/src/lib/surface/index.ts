@@ -40,9 +40,17 @@ export const modalBody = cn(scrollArea, 'flex-1 px-6 pb-1', '[scrollbar-gutter:s
 
 export const modalFooter = 'flex shrink-0 justify-end gap-2 px-6';
 
+export const popupLayout =
+	'origin-(--transform-origin) h-(--popup-height,auto) w-(--popup-width,auto)';
+
+export const dropdownPopupMotion = cn(
+	'transition-[scale,opacity] duration-(--duration-state) ease-(--ease-overlay)',
+	'data-starting-style:scale-[1_0.92] data-starting-style:opacity-0',
+	'data-ending-style:scale-[1_0.92] data-ending-style:opacity-0',
+);
+
 export const popup = cn(
-	'origin-(--transform-origin)',
-	'h-(--popup-height,auto) w-(--popup-width,auto)',
+	popupLayout,
 	'transition-[width,height,opacity,scale]',
 	'duration-(--duration-overlay) ease-(--ease-overlay)',
 	'data-starting-style:scale-90 data-starting-style:opacity-0',

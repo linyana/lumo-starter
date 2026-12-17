@@ -9,7 +9,11 @@ export function PopoverArrow({ className, ...props }: PopoverArrowProps) {
 	return (
 		<BasePopover.Arrow
 			data-slot="popover-arrow"
-			className={cn(arrow, 'before:border before:border-border before:bg-popover', className)}
+			className={cn(
+				arrow,
+				'duration-(--duration-state) before:border before:border-border before:bg-popover',
+				className,
+			)}
 			{...props}
 		/>
 	);

@@ -14,7 +14,7 @@ export function SelectIcon({ className, children, ...props }: SelectIconProps) {
 			data-slot="select-icon"
 			className={cn(
 				'flex shrink-0 items-center text-muted-foreground',
-				'transition-transform duration-(--duration-turn) ease-(--ease-overlay)',
+				'transition-transform duration-(--duration-state) ease-(--ease-overlay)',
 				'data-popup-open:rotate-180',
 				iconSlot,
 				className,

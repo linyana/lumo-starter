@@ -1,6 +1,6 @@
 import { Select as BaseSelect } from '@base-ui/react/select';
 import type { ComponentProps } from 'react';
-import { popup } from '@/lib/surface';
+import { dropdownPopupMotion, popupLayout } from '@/lib/surface';
 import { cn } from '@/lib/utils';
 
 export type SelectPopupProps = Omit<ComponentProps<typeof BaseSelect.Popup>, 'className'> & {
@@ -15,7 +15,9 @@ export function SelectPopup({ className, ...props }: SelectPopupProps) {
 				'relative flex max-h-(--available-height) min-w-(--anchor-width) flex-col',
 				'overflow-clip rounded-lg border bg-popover text-popover-foreground shadow-lg',
 				'outline-none',
-				popup,
+				popupLayout,
+				dropdownPopupMotion,
+				'data-instant:transition-none',
 				className,
 			)}
 			{...props}

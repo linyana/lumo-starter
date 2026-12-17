@@ -10,7 +10,7 @@ export function PopoverPositioner({ className, sideOffset = 8, ...props }: Popov
 		<BasePopover.Positioner
 			data-slot="popover-positioner"
 			sideOffset={sideOffset}
-			className={cn('z-50', positioner, className)}
+			className={cn('z-50', positioner, 'duration-(--duration-state)', className)}
 			{...props}
 		/>
 	);

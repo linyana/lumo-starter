@@ -60,7 +60,7 @@ export function SelectTail({
 							aria-hidden="true"
 							className={cn(
 								'size-4',
-								'transition-transform duration-(--duration-turn) ease-(--ease-overlay)',
+								'transition-transform duration-(--duration-state) ease-(--ease-overlay)',
 								open && 'rotate-180',
 							)}
 						/>

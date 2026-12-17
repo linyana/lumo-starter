@@ -14,6 +14,8 @@ export function PopoverPopup({ className, ...props }: PopoverPopupProps) {
 				'has-[>[data-slot=popover-viewport]]:p-0',
 				'max-w-md',
 				popup,
+				'duration-(--duration-state)',
+				'data-starting-style:scale-80 data-ending-style:scale-80',
 				className,
 			)}
 			{...props}

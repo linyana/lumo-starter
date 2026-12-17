@@ -89,7 +89,7 @@ export function FieldError({ match, className, style, children, ...props }: Fiel
 			className={cn(
 				'overflow-clip text-sm text-destructive',
 				'max-h-(--field-error-height)',
-				'transition-[max-height,opacity] duration-(--duration-turn) ease-(--ease-overlay)',
+				'transition-[max-height,opacity] duration-(--duration-state) ease-(--ease-overlay)',
 				'data-starting-style:max-h-0 data-starting-style:opacity-0',
 				'data-ending-style:max-h-0 data-ending-style:opacity-0',
 				className,

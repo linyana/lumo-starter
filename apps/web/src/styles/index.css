@@ -201,11 +201,10 @@
 	--shift-content: 8px;
 	--blur-inactive: 4px;
 	--ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-	--duration-state: 150ms;
-	--duration-turn: 200ms;
+	--duration-state: 200ms;
 	--duration-press: 80ms;
 	--ease-overlay: cubic-bezier(0.22, 1, 0.36, 1);
-	--duration-overlay: 350ms;
+	--duration-overlay: 300ms;
 	--duration-modal: 250ms;
 	--duration-modal-exit: 100ms;
 }
@@ -264,7 +263,6 @@
 	--duration-modal: var(--duration-modal);
 	--duration-modal-exit: var(--duration-modal-exit);
 	--duration-press: var(--duration-press);
-	--duration-turn: var(--duration-turn);
 	--duration-state: var(--duration-state);
 	--ease-spring: var(--ease-spring);
 	--blur-inactive: var(--blur-inactive);
@@ -384,7 +382,6 @@
 		--blur-inactive: 0px;
 		--ease-spring: linear;
 		--duration-state: 1ms;
-		--duration-turn: 1ms;
 		--duration-press: 1ms;
 		--ease-overlay: linear;
 		--duration-overlay: 1ms;

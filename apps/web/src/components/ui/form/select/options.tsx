@@ -9,6 +9,7 @@ import {
 	ComboboxPortal,
 	ComboboxPositioner,
 } from '@/components/ui/form/combobox/parts';
+import { dropdownPopupMotion } from '@/lib/surface';
 import { cn } from '@/lib/utils';
 import type { SelectOption, SelectSlots } from './types';
 
@@ -30,7 +31,7 @@ export function SelectOptions<Value>({
 	return (
 		<ComboboxPortal>
 			<ComboboxPositioner>
-				<ComboboxPopup className={classNames?.popup}>
+				<ComboboxPopup className={cn(dropdownPopupMotion, classNames?.popup)}>
 					<ComboboxEmpty className={classNames?.empty}>{empty}</ComboboxEmpty>
 					<ComboboxList className={classNames?.list}>
 						{(item: Value) => {

@@ -1,6 +1,6 @@
 import { Menu as BaseMenu } from '@base-ui/react/menu';
 import type { ComponentProps } from 'react';
-import { popup } from '@/lib/surface';
+import { dropdownPopupMotion, popupLayout } from '@/lib/surface';
 import { cn } from '@/lib/utils';
 
 export type MenuPopupProps = ComponentProps<typeof BaseMenu.Popup>;
@@ -12,7 +12,8 @@ export function MenuPopup({ className, ...props }: MenuPopupProps) {
 			className={cn(
 				'relative rounded-lg border bg-popover py-1 text-popover-foreground',
 				'shadow-lg outline-none',
-				popup,
+				popupLayout,
+				dropdownPopupMotion,
 				className,
 			)}
 			{...props}
