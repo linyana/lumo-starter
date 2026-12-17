@@ -11,10 +11,10 @@ export type ComboboxChipProps = Omit<ComponentProps<typeof BaseCombobox.Chip>, '
 	children?: ReactNode;
 };
 
-const chipSize = {
-	sm: 'h-5',
-	md: 'h-5',
-	lg: 'h-6 text-sm',
+export const comboboxChipSize = {
+	sm: 'h-5.5 text-xs/4',
+	md: 'h-6.25 text-xs/4',
+	lg: 'h-7 text-sm/4',
 } as const;
 
 export function ComboboxChip({ className, size = 'md', ...props }: ComboboxChipProps) {
@@ -23,11 +23,10 @@ export function ComboboxChip({ className, size = 'md', ...props }: ComboboxChipP
 			data-slot="combobox-chip"
 			render={
 				<Badge
-					variant="soft"
 					color="neutral"
 					className={cn(
-						'min-w-0 max-w-full gap-0.5 px-0 py-0 pe-0.5 ps-1.5',
-						chipSize[size],
+						'min-w-0 max-w-full gap-0.5 rounded-(--radius-compact) px-0 py-0 pe-0.5 ps-1.5',
+						comboboxChipSize[size],
 						className,
 					)}
 				/>

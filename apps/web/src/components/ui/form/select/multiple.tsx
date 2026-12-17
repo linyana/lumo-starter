@@ -3,6 +3,7 @@ import { Badge } from '@/components/ui/display/badge';
 import {
 	ComboboxChip,
 	ComboboxChipRemove,
+	comboboxChipSize,
 	ComboboxChips,
 	ComboboxClear,
 	ComboboxInputGroup,
@@ -21,6 +22,7 @@ import type { MultipleSelectProps } from './types';
 type Size = 'sm' | 'md' | 'lg';
 
 const chipsMinHeight: Record<Size, string> = { sm: 'min-h-6', md: 'min-h-7', lg: 'min-h-8' };
+const selectedPaddingStart: Record<Size, string> = { sm: 'ps-1', md: 'ps-1.5', lg: 'ps-2' };
 
 export const MultipleSelect = <Value = string,>({
 	options,
@@ -101,7 +103,7 @@ export const MultipleSelect = <Value = string,>({
 					shellWithin,
 					'group flex cursor-text items-start gap-1',
 					controlMinHeight[size],
-					fieldPadding[size],
+					chosen.length > 0 ? selectedPaddingStart[size] : fieldPadding[size],
 					'py-1 pe-1',
 					fieldText[size],
 					className,
@@ -125,7 +127,7 @@ export const MultipleSelect = <Value = string,>({
 										key={String(item)}
 										size={size}
 										aria-label={textOf(item)}
-										className={cn('first:-ms-1.5', classNames?.chip)}
+										className={classNames?.chip}
 									>
 										<span className="min-w-0 truncate">{labelOf(item)}</span>
 										<ComboboxChipRemove
@@ -140,7 +142,10 @@ export const MultipleSelect = <Value = string,>({
 											maxTagPlaceholder?.(omitted) ?? omitted.map((item) => textOf(item)).join(', ')
 										}
 									>
-										<Badge variant="soft" color="neutral" className="first:-ms-1.5">
+										<Badge
+											color="neutral"
+											className={cn(comboboxChipSize[size], 'rounded-(--radius-compact)')}
+										>
 											+{omitted.length}
 										</Badge>
 									</Tooltip>

@@ -63,7 +63,7 @@ export function CheckboxRoot({ className, ref, ...props }: CheckboxRootProps) {
 			data-slot="checkbox"
 			className={cn(
 				toggleBox,
-				'rounded-sm text-primary-foreground',
+				'rounded-(--radius-compact) text-primary-foreground',
 				'data-checked:bg-primary',
 				'data-indeterminate:border-primary data-indeterminate:bg-primary',
 				className,
