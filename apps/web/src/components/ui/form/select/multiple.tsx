@@ -125,7 +125,7 @@ export const MultipleSelect = <Value = string,>({
 										key={String(item)}
 										size={size}
 										aria-label={textOf(item)}
-										className={classNames?.chip}
+										className={cn('first:-ms-1.5', classNames?.chip)}
 									>
 										<span className="min-w-0 truncate">{labelOf(item)}</span>
 										<ComboboxChipRemove
@@ -140,7 +140,7 @@ export const MultipleSelect = <Value = string,>({
 											maxTagPlaceholder?.(omitted) ?? omitted.map((item) => textOf(item)).join(', ')
 										}
 									>
-										<Badge variant="soft" color="neutral">
+										<Badge variant="soft" color="neutral" className="first:-ms-1.5">
 											+{omitted.length}
 										</Badge>
 									</Tooltip>
