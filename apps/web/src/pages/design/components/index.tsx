@@ -44,7 +44,7 @@ export const DesignComponentsPage = () => {
 		<DesignShell wide>
 			<DesignIntro
 				title="Components"
-				description="Try live examples, then open a component to see its usage, props, and tokens."
+				description="Open a component to compare live examples and browse their code, props, and tokens."
 			>
 				<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
 					<div className="relative w-56 max-w-full">

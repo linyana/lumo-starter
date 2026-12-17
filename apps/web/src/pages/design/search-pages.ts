@@ -14,7 +14,7 @@ const pages: DesignSearchPage[] = [
 		path: '/design/components',
 		label: 'Overview',
 		section: 'Workspace',
-		summary: 'Try live examples, then open a component to see its usage, props, and tokens.',
+		summary: 'Open a component to compare live examples and browse their code, props, and tokens.',
 	},
 	{
 		path: '/design',

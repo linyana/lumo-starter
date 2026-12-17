@@ -1,16 +1,11 @@
 import { Fragment, type ReactNode } from 'react';
 
-/**
- * Enough colour to tell a tag from a prop from a string in a snippet of JSX — a document
- * convention, not the theme's: the palette follows light and dark with two custom properties so no
- * stylesheet or highlighter has to carry a second theme.
- */
 const ink = {
-	comment: 'var(--code-comment)',
-	keyword: 'var(--code-keyword)',
-	tag: 'var(--code-tag)',
-	prop: 'var(--code-prop)',
-	string: 'var(--code-string)',
+	comment: 'text-muted-foreground',
+	keyword: 'text-violet-700 dark:text-violet-300',
+	tag: 'text-blue-700 dark:text-blue-300',
+	prop: 'text-slate-700 dark:text-slate-300',
+	string: 'text-emerald-800 dark:text-emerald-300',
 } as const;
 
 type Role = keyof typeof ink;
@@ -61,7 +56,7 @@ export function Code({ code }: { code: string }): ReactNode {
 					{token.role === undefined ? (
 						token.text
 					) : (
-						<span style={{ color: ink[token.role] }}>{token.text}</span>
+						<span className={ink[token.role]}>{token.text}</span>
 					)}
 				</Fragment>
 			))}

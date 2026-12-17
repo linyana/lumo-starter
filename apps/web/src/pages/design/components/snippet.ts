@@ -1,6 +1,19 @@
 /** One line of a snippet, with the identity the animation needs to tell an edit from an insert. */
 export type Row = { id: number; text: string };
 
+export function exampleBody(source: string): string {
+	const body = source.match(
+		/^export default function Example\(\) \{\r?\n([\s\S]*)\r?\n\}\s*$/m,
+	)?.[1];
+	if (body === undefined) return source.trim();
+
+	return body
+		.split(/\r?\n/)
+		.map((line) => line.replace(/^(?:\t| {2})/, ''))
+		.join('\n')
+		.trim();
+}
+
 const prefixOf = ({ rows, lines }: { rows: Row[]; lines: string[] }): number => {
 	const limit = Math.min(rows.length, lines.length);
 	let index = 0;

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Input, Select, Slider, Switch } from '@/components';
 import type { Control } from './control';
-import { splitList } from './demo/util';
+import { splitList } from './examples/util';
 
 const Row = ({ prop, note, children }: { prop: string; note: string; children: ReactNode }) => (
 	<div className="flex items-center gap-3 border-b border-border-soft py-2.5 last:border-b-0">

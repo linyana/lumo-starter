@@ -1,5 +1,31 @@
 import { describe, expect, it } from 'vitest';
-import { rowsOf, type Row } from './snippet';
+import { exampleBody, rowsOf, type Row } from './snippet';
+
+describe('exampleBody', () => {
+	it('keeps the component body without its imports, documentation, or wrapper', () => {
+		const source = [
+			"import { Badge } from '@/components';",
+			"export const title = 'Status';",
+			"export const description = 'Shows a review status.';",
+			'export default function Example() {',
+			"\tconst status = 'In review';",
+			'\treturn (',
+			'\t\t<Badge>{status}</Badge>',
+			'\t);',
+			'}',
+		].join('\r\n');
+
+		expect(exampleBody(source)).toBe(
+			"const status = 'In review';\nreturn (\n\t<Badge>{status}</Badge>\n);",
+		);
+	});
+
+	it('keeps the original source when there is no example wrapper', () => {
+		expect(exampleBody('export default function Preview() { return null; }')).toBe(
+			'export default function Preview() { return null; }',
+		);
+	});
+});
 
 const counter = { current: 0 };
 const rows = (lines: string[]): Row[] => rowsOf({ current: [], lines, counter });

@@ -7,14 +7,13 @@ import { TokenList } from '../tokens/list';
 import { ResetOverrides } from '../tokens/reset-button';
 import { docOf, type ComponentDoc, type PropDoc } from './manifest';
 import { entryOf } from './registry';
-import { scenariosOf } from './scenarios';
 import { Stage } from './stage';
 
 const overviewHref = '/design/components';
 const parent = { label: 'Components', href: overviewHref };
 const sections = [
+	{ id: 'playground', label: 'Playground' },
 	{ id: 'examples', label: 'Examples' },
-	{ id: 'usage', label: 'Usage' },
 	{ id: 'props', label: 'Props' },
 	{ id: 'tokens', label: 'Tokens' },
 ] as const;
@@ -127,12 +126,7 @@ export const DesignComponentPage = () => {
 			) : (
 				<DesignDocBody sections={sections}>
 					<article key={doc.name} className="space-y-9">
-						<Stage
-							name={doc.name}
-							scenarios={scenariosOf(entry.demo)}
-							controls={entry.demo.controls}
-							text={entry.demo.text}
-						/>
+						<Stage entry={entry} />
 
 						<section aria-labelledby="props" className="space-y-3">
 							<h2 id="props" tabIndex={-1} className="scroll-mt-6 text-lg font-semibold">
