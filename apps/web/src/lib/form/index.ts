@@ -105,3 +105,29 @@ export const omit = ({ values, name }: { values: Values; name: string }): Values
 
 export const firstIssueName = (error: ZodError): string | undefined =>
 	error.issues.map(pathOf).find((path) => path !== '' && path !== '(root)');
+
+const hasError = (error: FormErrors[string] | undefined): boolean =>
+	Array.isArray(error) ? error.length > 0 : Boolean(error);
+
+export const hasErrors = (errors: FormErrors): boolean => Object.values(errors).some(hasError);
+
+export const firstErrorName = ({
+	errors,
+	order = [],
+}: {
+	errors: FormErrors;
+	order?: readonly string[];
+}): string | undefined =>
+	order.find((name) => name !== '(root)' && hasError(errors[name])) ??
+	Object.keys(errors).find((name) => name !== '(root)' && hasError(errors[name]));
+
+export const repeatErrorName = ({
+	shown,
+	next,
+	order,
+}: {
+	shown: FormErrors;
+	next: FormErrors;
+	order?: readonly string[];
+}): string | undefined =>
+	hasErrors(shown) && hasErrors(next) ? firstErrorName({ errors: next, order }) : undefined;

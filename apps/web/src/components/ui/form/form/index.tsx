@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef } from 'react';
 import { useAutoSave } from '@/components/ui/form/auto-save/use-auto-save';
 import { FieldWiringProvider } from '@/components/ui/form/field/wiring';
 import { useFormGuard } from './guard';
@@ -38,6 +38,7 @@ export const Form = <Input, Values extends Record<string, unknown> = Record<stri
 	const instance = form ?? own;
 	const element = useRef<HTMLFormElement>(null);
 	const opened = useRef(false);
+	const handed = useRef(false);
 	const latest = useRef(instance);
 	latest.current = instance;
 
@@ -60,6 +61,29 @@ export const Form = <Input, Values extends Record<string, unknown> = Record<stri
 		latest.current.notify();
 	}, []);
 
+	useEffect(() => {
+		const node = element.current;
+		if (node === null) return;
+
+		const capture = (): void => {
+			handed.current = false;
+			if (node.querySelector('[data-slot="field"][data-invalid]') === null) return;
+
+			window.setTimeout(() => {
+				if (handed.current) return;
+
+				const first = node.querySelector<HTMLElement>(
+					'[data-slot="field"][data-invalid][data-field-name]',
+				);
+				const name = first?.dataset.fieldName;
+				if (name !== undefined && name !== '') latest.current.shake(name);
+			}, 0);
+		};
+
+		node.addEventListener('submit', capture, true);
+		return () => node.removeEventListener('submit', capture, true);
+	}, []);
+
 	if (!opened.current) {
 		instance.seed(initial);
 		opened.current = true;
@@ -73,7 +97,10 @@ export const Form = <Input, Values extends Record<string, unknown> = Record<stri
 					{...props}
 					ref={element}
 					errors={instance.errors}
-					onFormSubmit={() => instance.submit()}
+					onFormSubmit={() => {
+						handed.current = true;
+						return latest.current.submit();
+					}}
 				>
 					<Fragment key={instance.epoch}>{children}</Fragment>
 				</FormRoot>

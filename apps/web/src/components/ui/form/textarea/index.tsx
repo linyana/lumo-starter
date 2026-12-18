@@ -2,6 +2,7 @@ import { Field } from '@base-ui/react/field';
 import { useRef, useState, type ChangeEvent, type ComponentProps } from 'react';
 import { tv, type VariantProps } from 'tailwind-variants';
 import { Clear, clearField } from '@/components/ui/form/clear';
+import { useFieldShake } from '@/components/ui/form/field/parts';
 import { ControlSpinner } from '@/components/ui/form/loading';
 import type { SlotClassNames } from '@/components/types';
 import { fieldShell, fieldText } from '@/lib/control';
@@ -47,6 +48,7 @@ export function Textarea({
 	...props
 }: TextareaProps) {
 	const root = useRef<HTMLDivElement>(null);
+	useFieldShake(root);
 	const [typed, setTyped] = useState(
 		() => defaultValue !== undefined && String(defaultValue) !== '',
 	);

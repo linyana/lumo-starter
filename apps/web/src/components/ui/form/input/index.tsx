@@ -2,6 +2,7 @@ import { Input as BaseInput } from '@base-ui/react/input';
 import { useRef, useState, type ComponentProps } from 'react';
 import { tv, type VariantProps } from 'tailwind-variants';
 import { Clear, clearField } from '@/components/ui/form/clear';
+import { useFieldShake } from '@/components/ui/form/field/parts';
 import { ControlSpinner } from '@/components/ui/form/loading';
 import type { SlotClassNames } from '@/components/types';
 import { controlHeight, fieldPadding, fieldShell, fieldText } from '@/lib/control';
@@ -54,6 +55,7 @@ export function Input({
 	...props
 }: InputProps) {
 	const root = useRef<HTMLDivElement>(null);
+	useFieldShake(root);
 	const [typed, setTyped] = useState(
 		() => defaultValue !== undefined && String(defaultValue) !== '',
 	);

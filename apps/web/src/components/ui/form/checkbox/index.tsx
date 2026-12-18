@@ -1,4 +1,5 @@
 import { useId, useRef } from 'react';
+import { useFieldShake } from '@/components/ui/form/field/parts';
 import { ControlSpinner } from '@/components/ui/form/loading';
 import { cn } from '@/lib/utils';
 import { CheckboxIndicator, CheckboxRoot } from './parts';
@@ -18,6 +19,7 @@ export const Checkbox = ({
 	const generated = useId();
 	const inputId = id ?? generated;
 	const box = useRef<HTMLElement | null>(null);
+	useFieldShake(box);
 	const blocked = props.disabled === true || loading;
 
 	return (

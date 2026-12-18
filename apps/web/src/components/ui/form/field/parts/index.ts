@@ -6,4 +6,5 @@ export * from '@/components/ui/form/field/parts/hint';
 export * from '@/components/ui/form/field/parts/item';
 export * from '@/components/ui/form/field/parts/label';
 export * from '@/components/ui/form/field/parts/root';
+export * from '@/components/ui/form/field/parts/shake';
 export * from '@/components/ui/form/field/parts/validity';

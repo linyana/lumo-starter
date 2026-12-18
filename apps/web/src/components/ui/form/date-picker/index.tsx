@@ -2,6 +2,7 @@ import { CalendarDays } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { tv } from 'tailwind-variants';
 import { Clear } from '@/components/ui/form/clear';
+import { useFieldShake } from '@/components/ui/form/field/parts';
 import { PopoverRoot, PopoverTrigger } from '@/components/ui/overlay/popover/parts';
 import type { SlotClassNames } from '@/components/types';
 import { controlHeight, fieldShell, fieldText, shellWithin } from '@/lib/control';
@@ -94,6 +95,8 @@ function TriggerChrome({
 	onOpen,
 	onClear,
 }: TriggerChromeProps) {
+	useFieldShake(triggerRef);
+
 	return (
 		<div
 			ref={triggerRef}

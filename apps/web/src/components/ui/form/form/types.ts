@@ -28,6 +28,7 @@ export type FormInstance = {
 	changed: () => boolean;
 	revision: (name: string) => number;
 	nudge: (name: string) => number;
+	shake: (name: string) => void;
 	get: (name: string) => unknown;
 	set: (update: { name: string; value: unknown }) => void;
 	notify: () => void;

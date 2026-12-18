@@ -9,12 +9,19 @@ import {
 	type ReactNode,
 } from 'react';
 import { ZodError } from 'zod';
-import { errorFields, firstIssueName, omit, prune, sameValues, toFormErrors } from '@/lib';
+import {
+	errorFields,
+	firstErrorName,
+	omit,
+	prune,
+	repeatErrorName,
+	sameValues,
+	toFormErrors,
+} from '@/lib';
 import type {
 	FormArgs,
 	FormConfig,
 	FormContextValue,
-	FormError,
 	FormErrors,
 	FormInstance,
 	FormValues,
@@ -24,10 +31,6 @@ import type {
 const EMPTY: FormValues = {};
 
 const NO_ERRORS: FormErrors = {};
-
-const sameMessage = ({ left, right }: { left: FormError; right: FormError }): boolean =>
-	(Array.isArray(left) ? left.join('\n') : left) ===
-	(Array.isArray(right) ? right.join('\n') : right);
 
 const FormContext = createContext<FormContextValue | null>(null);
 
@@ -73,22 +76,35 @@ export const useForm = (): FormInstance => {
 		[notify],
 	);
 
+	const bump = useCallback((name: string): void => {
+		nudges.current = { ...nudges.current, [name]: (nudges.current[name] ?? 0) + 1 };
+	}, []);
+
+	const shake = useCallback(
+		(name: string): void => {
+			bump(name);
+			notify();
+		},
+		[bump, notify],
+	);
+
+	const fieldOrder = useCallback((): string[] => {
+		const node = config.current.element?.current;
+		if (node === null || node === undefined) return [];
+
+		return Array.from(node.querySelectorAll<HTMLElement>('[data-slot="field"][data-field-name]'))
+			.map((field) => field.dataset.fieldName)
+			.filter((name): name is string => name !== undefined && name !== '');
+	}, []);
+
 	const publish = useCallback(
 		(next: FormErrors): void => {
-			const again = Object.entries(next).find(
-				([name, message]) =>
-					shown.current[name] !== undefined &&
-					sameMessage({ left: shown.current[name], right: message }),
-			);
-
-			if (again !== undefined) {
-				const [name] = again;
-				nudges.current = { ...nudges.current, [name]: (nudges.current[name] ?? 0) + 1 };
-			}
+			const target = repeatErrorName({ shown: shown.current, next, order: fieldOrder() });
+			if (target !== undefined) bump(target);
 
 			show(next);
 		},
-		[show],
+		[bump, fieldOrder, show],
 	);
 
 	const read = useCallback((): FormValues => {
@@ -192,9 +208,10 @@ export const useForm = (): FormInstance => {
 		const parsed = schema === undefined ? null : schema.safeParse(values);
 
 		if (parsed !== null && !parsed.success) {
-			publish(toFormErrors(parsed.error));
+			const errors = toFormErrors(parsed.error);
+			publish(errors);
 
-			const first = firstIssueName(parsed.error);
+			const first = firstErrorName({ errors, order: fieldOrder() });
 			const control =
 				first === undefined
 					? null
@@ -220,13 +237,14 @@ export const useForm = (): FormInstance => {
 		} catch {
 			return Promise.resolve(false);
 		}
-	}, [publish, show]);
+	}, [fieldOrder, publish, show]);
 
 	return {
 		errors,
 		epoch,
 		revision: (name) => revisions.current[name] ?? 0,
 		nudge: (name) => nudges.current[name] ?? 0,
+		shake,
 		get: (name) => held.current[name],
 		values: read,
 		changed,

@@ -6,10 +6,12 @@ export type FieldRootProps = Omit<ComponentProps<typeof BaseField.Root>, 'classN
 	className?: string;
 };
 
-export function FieldRoot({ className, ...props }: FieldRootProps) {
+export function FieldRoot({ className, name, ...props }: FieldRootProps) {
 	return (
 		<BaseField.Root
+			name={name}
 			data-slot="field"
+			data-field-name={name}
 			className={cn('group flex flex-col gap-1.5', className)}
 			{...props}
 		/>
