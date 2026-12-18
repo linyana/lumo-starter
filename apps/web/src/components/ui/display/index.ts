@@ -5,5 +5,6 @@ export * from './card';
 export * from './collapsible';
 export * from './icons';
 export * from './scroll-area';
+export * from './roll';
 export * from './separator';
 export * from './transition';

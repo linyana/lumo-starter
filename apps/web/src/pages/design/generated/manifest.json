@@ -895,6 +895,44 @@
 			"sharedTokens": []
 		},
 		{
+			"name": "Roll",
+			"category": "display",
+			"path": "components/ui/display/roll",
+			"props": [
+				{
+					"name": "children",
+					"type": "ReactNode",
+					"optional": false
+				},
+				{
+					"name": "value",
+					"type": "string | number",
+					"optional": false,
+					"description": "Identity of the content; a new value rolls the old content out and the new one in."
+				},
+				{
+					"name": "className",
+					"type": "string",
+					"optional": true,
+					"description": "Classes for the clipping box."
+				},
+				{
+					"name": "contentClassName",
+					"type": "string",
+					"optional": true,
+					"description": "Classes for the animated content — a flex row or padding belongs here, not on the box."
+				},
+				{
+					"name": "direction",
+					"type": "RollDirection",
+					"optional": true,
+					"description": "Where the new content comes from: `up` lifts it from below, `down` drops it from above."
+				}
+			],
+			"tokens": [],
+			"sharedTokens": []
+		},
+		{
 			"name": "ScrollArea",
 			"category": "display",
 			"path": "components/ui/display/scroll-area",
@@ -1575,7 +1613,6 @@
 				"--border",
 				"--duration-state",
 				"--foreground",
-				"--input-strong",
 				"--muted",
 				"--muted-foreground",
 				"--primary",
@@ -1726,6 +1763,12 @@
 					"optional": true
 				},
 				{
+					"name": "guard",
+					"type": "FormGuard",
+					"optional": true,
+					"description": "Opts this form into the host's unsaved-edits flow (bar, navigation guard, `attempt`). Forms\nwithout it are never watched."
+				},
+				{
 					"name": "initial",
 					"type": "FormValues",
 					"optional": true
@@ -1737,7 +1780,7 @@
 				},
 				{
 					"name": "onSubmit",
-					"type": "((values: Input) => void | Promise<unknown>)",
+					"type": "((values: Input) => boolean | void | Promise<unknown>)",
 					"optional": true
 				},
 				{
@@ -2038,7 +2081,6 @@
 				}
 			],
 			"tokens": [
-				"--accent",
 				"--duration-state",
 				"--ease-overlay",
 				"--muted",

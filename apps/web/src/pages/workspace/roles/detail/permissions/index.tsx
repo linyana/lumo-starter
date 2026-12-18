@@ -9,7 +9,7 @@ import {
 import { Pencil, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { rolesApi } from '@/api';
-import { Button, Field, Form, useForm, useWatch } from '@/components';
+import { Button, Field, Form, RollNumber, useForm, useWatch } from '@/components';
 import { useHttp } from '@/hooks';
 import { useAccess } from '@/providers/access';
 import { Can } from '@/providers/auth';
@@ -101,8 +101,8 @@ export const RolePermissions = ({ role, onSaved, onDeleted }: IPropsType) => {
 				<section className="space-y-2">
 					<div className="flex items-baseline gap-2">
 						<h3 className="text-sm font-medium">Permissions</h3>
-						<p className="text-xs tabular-nums text-muted-foreground">
-							{permissions.length} of {PERMISSION_KEYS.length} granted
+						<p className="text-xs text-muted-foreground">
+							<RollNumber value={permissions.length} /> of {PERMISSION_KEYS.length} granted
 						</p>
 					</div>
 
