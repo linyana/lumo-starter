@@ -84,6 +84,8 @@ const rowRule = cn(
 	'[[data-slot=table-container][data-hoverable=true]>table>tbody>tr:has(+_tr:hover)>&]:after:opacity-0',
 	'[tr[data-selected]>&]:after:opacity-0',
 	'[tr:has(+_tr[data-selected])>&]:after:opacity-0',
+	'[tr[data-menu-open]>&]:after:opacity-0',
+	'[tr:has(+_tr[data-menu-open])>&]:after:opacity-0',
 );
 
 export const tableCellVariants = tv({
