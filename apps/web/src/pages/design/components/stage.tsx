@@ -75,7 +75,9 @@ function ExampleSource({ code, live }: { code: string; live: boolean }) {
 								tabIndex={0}
 								className="col-start-1 row-start-1 overflow-x-auto px-3 py-3 font-mono text-xs leading-5 focus-visible:outline-2 focus-visible:-outline-offset-2"
 							>
-								<code className="block">{live ? <LiveCode code={code} /> : <Code code={code} />}</code>
+								<code className="block">
+									{live ? <LiveCode code={code} /> : <Code code={code} />}
+								</code>
 							</pre>
 						</div>
 						<p

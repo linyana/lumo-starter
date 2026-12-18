@@ -1,6 +1,9 @@
 import type { ComponentEntry, DemoScenario } from './registry';
 
-export function scenariosOf({ demo, scenarios }: ComponentEntry): [DemoScenario, ...DemoScenario[]] {
+export function scenariosOf({
+	demo,
+	scenarios,
+}: ComponentEntry): [DemoScenario, ...DemoScenario[]] {
 	return [
 		{
 			title: demo.title ?? 'Playground',
