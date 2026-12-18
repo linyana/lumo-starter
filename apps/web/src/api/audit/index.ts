@@ -1,9 +1,7 @@
-import type { AuditEvent, ListAuditQuery } from '@lumo/shared';
+import type { AuditEvent, ListAuditQuery, Paginated } from '@lumo/shared';
 import { api } from '@/lib';
 
-const list = (query: ListAuditQuery = {}): Promise<AuditEvent[]> =>
-	api
-		.get<{ events: AuditEvent[] }>({ url: '/audit', params: { ...query } })
-		.then((payload) => payload.events);
+const list = (query: ListAuditQuery): Promise<Paginated<AuditEvent>> =>
+	api.get<Paginated<AuditEvent>>({ url: '/audit', params: { ...query } });
 
 export const auditApi = { list };

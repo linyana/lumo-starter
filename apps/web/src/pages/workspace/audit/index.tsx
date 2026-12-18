@@ -1,8 +1,7 @@
 import { AUDIT_ACTION_META, type AuditAction, type AuditEvent } from '@lumo/shared';
-import { useEffect } from 'react';
 import { auditApi } from '@/api';
-import { Badge, Spinner } from '@/components';
-import { useHttp } from '@/hooks';
+import { Badge, List } from '@/components';
+import { useQuery } from '@/hooks';
 import type { Color } from '@/lib/control';
 
 const COLOR: Record<AuditAction, Color> = {
@@ -44,13 +43,7 @@ const subjectOf = (event: AuditEvent): string => {
 };
 
 export const AuditPage = () => {
-	const { data, initial, fetchData } = useHttp({ endpoint: () => auditApi.list({ limit: 100 }) });
-
-	useEffect(() => {
-		void fetchData();
-	}, [fetchData]);
-
-	const events = data ?? [];
+	const list = useQuery({ fetcher: auditApi.list });
 
 	return (
 		<div className="space-y-3">
@@ -61,37 +54,26 @@ export const AuditPage = () => {
 				</p>
 			</div>
 
-			{initial ? (
-				<div className="flex items-center gap-2 text-sm text-muted-foreground">
-					<Spinner size={1} label="Loading the audit log" />
-					Loading…
-				</div>
-			) : (
-				<div className="divide-y rounded-lg border">
-					{events.map((event) => (
-						<div
-							key={event.id}
-							className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm"
-						>
-							<Badge variant="soft" color={COLOR[event.action]}>
-								{AUDIT_ACTION_META[event.action]}
-							</Badge>
-							<span className="font-medium">{event.actorEmail ?? 'system'}</span>
-							<span className="text-muted-foreground">{subjectOf(event)}</span>
-							<span className="font-mono text-xs">{summaryOf(event)}</span>
-							<span className="ms-auto font-mono text-xs text-muted-foreground">
-								{new Date(event.createdAt).toLocaleString()}
-							</span>
-						</div>
-					))}
-
-					{events.length === 0 && (
-						<p className="px-4 py-6 text-center text-sm text-muted-foreground">
-							Nothing has changed yet.
-						</p>
-					)}
-				</div>
-			)}
+			<List
+				list={list}
+				variant="outlined"
+				rowKey={(event) => event.id}
+				empty={<p>Nothing has changed yet.</p>}
+				pagination={{ items: 'event' }}
+				itemRender={({ item }) => (
+					<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+						<Badge variant="soft" color={COLOR[item.action]}>
+							{AUDIT_ACTION_META[item.action]}
+						</Badge>
+						<span className="font-medium">{item.actorEmail ?? 'system'}</span>
+						<span className="text-muted-foreground">{subjectOf(item)}</span>
+						<span className="font-mono text-xs">{summaryOf(item)}</span>
+						<span className="ms-auto font-mono text-xs text-muted-foreground">
+							{new Date(item.createdAt).toLocaleString()}
+						</span>
+					</div>
+				)}
+			/>
 		</div>
 	);
 };

@@ -18,6 +18,6 @@ export class AuditController {
 		@CurrentActor() actor: AuthActor,
 		@ZodQuery(listAuditQuerySchema) query: ListAuditQuery,
 	) {
-		return { events: await this.audit.list({ workspaceId: actor.workspaceId, query }) };
+		return this.audit.list({ workspaceId: actor.workspaceId, query });
 	}
 }

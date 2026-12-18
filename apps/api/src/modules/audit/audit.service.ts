@@ -1,13 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import type { AuditAction, AuditEvent, ListAuditQuery } from '@lumo/shared';
+import type { AuditAction, AuditEvent, ListAuditQuery, Paginated } from '@lumo/shared';
 import type { OrmSource } from '../../common/db/db.service.js';
 import { DbService } from '../../common/db/db.service.js';
+import { paginate } from '../../common/pagination/index.js';
 import type { AuthActor } from '../../common/types/index.js';
-import { auditWireFields, toWireAuditEvent } from './mapper/index.js';
+import { auditWireFields, toWireAuditEvent, type AuditWireRow } from './mapper/index.js';
 
 type AuditWriter = OrmSource;
-
-const DEFAULT_LIMIT = 50;
 
 @Injectable()
 export class AuditService {
@@ -50,17 +49,27 @@ export class AuditService {
 	}: {
 		workspaceId: string;
 		query: ListAuditQuery;
-	}): Promise<AuditEvent[]> {
+	}): Promise<Paginated<AuditEvent>> {
 		const where: { workspaceId: string; action?: string; targetId?: string } = { workspaceId };
 		if (query.action !== undefined) where.action = query.action;
 		if (query.targetId !== undefined) where.targetId = query.targetId;
 
-		const rows = await this.db.orm.public.AuditEvent.where(where)
-			.orderBy((event) => event.createdAt.desc())
-			.limit(query.limit ?? DEFAULT_LIMIT)
-			.select(...auditWireFields)
-			.all();
+		const page = await paginate<AuditWireRow>({
+			db: this.db,
+			query,
+			find: ({ client, window }) =>
+				client.orm.public.AuditEvent.where(where)
+					.orderBy((event) => event.createdAt.desc())
+					.limit(window.limit)
+					.offset(window.offset)
+					.select(...auditWireFields)
+					.all(),
+			count: ({ client }) =>
+				client.orm.public.AuditEvent.where(where)
+					.aggregate((aggregate) => ({ total: aggregate.count() }))
+					.then(({ total }) => total),
+		});
 
-		return rows.map(toWireAuditEvent);
+		return { ...page, items: page.items.map(toWireAuditEvent) };
 	}
 }
