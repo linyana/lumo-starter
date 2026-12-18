@@ -152,6 +152,9 @@ function LayoutRoot({
 
 export const Layout = Object.assign(LayoutRoot, { Header, Content });
 
+export { LayoutHeaderContext, useLayoutHeader } from './header';
+export type { LayoutHeaderContent } from './header';
+
 export type {
 	LayoutNavEntry,
 	LayoutNavGroup,

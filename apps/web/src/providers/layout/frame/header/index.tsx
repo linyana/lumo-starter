@@ -2,22 +2,36 @@ import type { ComponentProps, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 type IPropsType = Omit<ComponentProps<'header'>, 'title'> & {
+	breadcrumb?: ReactNode;
 	title?: ReactNode;
 	description?: ReactNode;
 	actions?: ReactNode;
 };
 
-export function Header({ title, description, actions, className, children, ...props }: IPropsType) {
+export function Header({
+	breadcrumb,
+	title,
+	description,
+	actions,
+	className,
+	children,
+	...props
+}: IPropsType) {
 	return (
 		<header
 			data-slot="layout-header"
 			className={cn(
-				'sticky top-0 z-10 flex min-h-14 shrink-0 flex-wrap items-center gap-x-4 gap-y-2',
-				'border-b bg-layout-background px-6 py-3 dark:bg-inherit',
+				'sticky top-0 z-30 flex min-h-14 shrink-0 flex-wrap items-center gap-x-4 gap-y-2',
+				'border-b bg-layout-content px-6 py-3',
 				className,
 			)}
 			{...props}
 		>
+			{breadcrumb !== undefined && (
+				<div data-slot="layout-header-breadcrumb" className="flex min-w-0 items-center">
+					{breadcrumb}
+				</div>
+			)}
 			{(title !== undefined || description !== undefined) && (
 				<div data-slot="layout-header-text" className="flex min-w-0 flex-col gap-0.5">
 					{title !== undefined && <h1 className="truncate text-sm font-semibold">{title}</h1>}
@@ -35,3 +49,6 @@ export function Header({ title, description, actions, className, children, ...pr
 		</header>
 	);
 }
+
+export { LayoutHeaderContext, useLayoutHeader } from './context';
+export type { LayoutHeaderContent } from './context';

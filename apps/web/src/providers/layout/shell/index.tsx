@@ -1,5 +1,11 @@
-import { ChevronsUpDown, CircleUserRound, EllipsisVertical, LogOut } from 'lucide-react';
-import { useRef, useState } from 'react';
+import {
+	ChevronRight,
+	ChevronsUpDown,
+	CircleUserRound,
+	EllipsisVertical,
+	LogOut,
+} from 'lucide-react';
+import { Fragment, useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
 import { Avatar, Button, Menu, Spinner } from '@/components';
 import { useGlobal } from '@/hooks';
@@ -8,7 +14,12 @@ import { paths } from '@/paths';
 import { AccountDialog } from '@/pages/account';
 import { useAuth } from '@/providers/auth';
 import { attempt } from '@/providers/edits';
-import { Layout, type LayoutNavEntry } from '../frame';
+import {
+	Layout,
+	LayoutHeaderContext,
+	type LayoutHeaderContent,
+	type LayoutNavEntry,
+} from '../frame';
 
 type IPropsType = {
 	nav: LayoutNavEntry[];
@@ -24,6 +35,80 @@ const keysByHref = (entries: LayoutNavEntry[]): Map<string, string> =>
 		}),
 	);
 
+type Crumb = { key: string; label: string; href: string };
+
+type TrailNode = {
+	type?: 'item' | 'group' | 'separator' | 'skeleton';
+	key?: string;
+	label?: string;
+	href?: string;
+	children?: TrailNode[];
+};
+
+const ancestorsOf = ({
+	entries,
+	pathname,
+}: {
+	entries: TrailNode[];
+	pathname: string;
+}): Crumb[] => {
+	let deepest: Crumb[] = [];
+
+	const walk = ({ nodes, trail }: { nodes: TrailNode[]; trail: Crumb[] }): void => {
+		for (const node of nodes) {
+			if (node.type === 'separator' || node.type === 'skeleton') continue;
+			if (node.type === 'group') {
+				walk({ nodes: node.children ?? [], trail });
+				continue;
+			}
+
+			const next =
+				node.key === undefined || node.label === undefined || node.href === undefined
+					? trail
+					: [...trail, { key: node.key, label: node.label, href: node.href }];
+
+			if (
+				node.href !== undefined &&
+				(node.href === pathname || pathname.startsWith(`${node.href}/`)) &&
+				next.length > deepest.length
+			) {
+				deepest = next;
+			}
+
+			if (node.children !== undefined) walk({ nodes: node.children, trail: next });
+		}
+	};
+
+	walk({ nodes: entries, trail: [] });
+	return deepest;
+};
+
+const Breadcrumb = ({ trail, pathname }: { trail: Crumb[]; pathname: string }) => (
+	<nav
+		aria-label="Breadcrumb"
+		data-slot="layout-breadcrumb"
+		className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground"
+	>
+		{trail.map((crumb, index) => (
+			<Fragment key={crumb.key}>
+				{index > 0 && <ChevronRight aria-hidden="true" className="size-3 shrink-0 opacity-60" />}
+				{crumb.href === pathname ? (
+					<span aria-current="page" className="truncate text-foreground">
+						{crumb.label}
+					</span>
+				) : (
+					<Link
+						to={crumb.href}
+						className="truncate underline-offset-4 hover:text-foreground hover:underline"
+					>
+						{crumb.label}
+					</Link>
+				)}
+			</Fragment>
+		))}
+	</nav>
+);
+
 export const AppShell = ({ nav }: IPropsType) => {
 	const navigate = useNavigate();
 	const location = useLocation();
@@ -31,7 +116,12 @@ export const AppShell = ({ nav }: IPropsType) => {
 	const { collapsed, actions } = useGlobal();
 	const [loggingOut, setLoggingOut] = useState(false);
 	const [accountOpen, setAccountOpen] = useState(false);
+	const [header, setHeader] = useState<LayoutHeaderContent | null>(null);
 	const logoutStarted = useRef(false);
+	const trail = ancestorsOf({
+		entries: nav as TrailNode[],
+		pathname: location.pathname,
+	});
 
 	const brand =
 		workspace === null ? (
@@ -143,9 +233,26 @@ export const AppShell = ({ nav }: IPropsType) => {
 				) : null
 			}
 		>
-			<Layout.Content>
-				<Outlet />
-			</Layout.Content>
+			<Layout.Header
+				breadcrumb={
+					header?.breadcrumb !== undefined ? (
+						header.breadcrumb
+					) : trail.length > 0 ? (
+						<Breadcrumb trail={trail} pathname={location.pathname} />
+					) : undefined
+				}
+				title={header?.title}
+				description={header?.description}
+				actions={header?.actions}
+			>
+				{header?.children}
+			</Layout.Header>
+
+			<LayoutHeaderContext.Provider value={setHeader}>
+				<Layout.Content>
+					<Outlet />
+				</Layout.Content>
+			</LayoutHeaderContext.Provider>
 
 			<AccountDialog open={accountOpen} onOpenChange={setAccountOpen} />
 		</Layout>
