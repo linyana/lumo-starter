@@ -63,7 +63,6 @@ export const RolePermissions = ({ role, onSaved, onDeleted }: IPropsType) => {
 						<div className="flex min-w-0 flex-wrap items-center gap-2">
 							<h2 className="truncate text-lg font-semibold">{role.name}</h2>
 							<RoleOrigin system={role.system} />
-							<span className="font-mono text-xs text-muted-foreground">{role.key}</span>
 							{!locked && (
 								<Button
 									variant="ghost"
@@ -98,16 +97,19 @@ export const RolePermissions = ({ role, onSaved, onDeleted }: IPropsType) => {
 					</p>
 				</header>
 
-				<section className="space-y-2">
-					<div className="flex items-baseline gap-2">
-						<h3 className="text-sm font-medium">Permissions</h3>
-						<p className="text-xs text-muted-foreground">
-							<RollNumber value={permissions.length} /> of {PERMISSION_KEYS.length} granted
-						</p>
-					</div>
-
+				<section>
 					<Field name="permissions">
-						<Capabilities disabled={locked || saving} />
+						<Capabilities
+							disabled={locked || saving}
+							toolbarStart={
+								<div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+									<h3 className="text-sm font-medium">Permissions</h3>
+									<p className="text-xs text-muted-foreground">
+										<RollNumber value={permissions.length} /> of {PERMISSION_KEYS.length} granted
+									</p>
+								</div>
+							}
+						/>
 					</Field>
 				</section>
 			</div>

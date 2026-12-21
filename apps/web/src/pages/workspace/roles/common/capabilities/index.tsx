@@ -10,7 +10,7 @@ import {
 	type PermissionRow,
 } from '@lumo/shared';
 import { ChevronRight, Info } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
 	Button,
 	Card,
@@ -28,6 +28,7 @@ type IPropsType = {
 	defaultValue?: Permission[];
 	onChange?: (next: Permission[]) => void;
 	disabled?: boolean;
+	toolbarStart?: ReactNode;
 };
 
 type CellState = 'all' | 'none' | 'some';
@@ -59,7 +60,7 @@ const matches = ({ row, query }: { row: PermissionRow; query: string }): boolean
 	});
 };
 
-export const Capabilities = ({ defaultValue, onChange, disabled }: IPropsType) => {
+export const Capabilities = ({ defaultValue, onChange, disabled, toolbarStart }: IPropsType) => {
 	// Read once, by design: a reset reaches this control because `Field` remounts it — the form's
 	// epoch for `reset()`, the field's revision for `reset(name)`. Nothing else may move it.
 	const [value, setValue] = useState<Permission[]>(defaultValue ?? []);
@@ -121,9 +122,6 @@ export const Capabilities = ({ defaultValue, onChange, disabled }: IPropsType) =
 		if (on === 0) return 'none';
 		return on === permissions.length ? 'all' : 'some';
 	};
-
-	const tallyOf = (permissions: readonly Permission[]): string =>
-		`${countOn(permissions)}/${permissions.length}`;
 
 	const heading = ({
 		permissions,
@@ -226,9 +224,6 @@ export const Capabilities = ({ defaultValue, onChange, disabled }: IPropsType) =
 			header: (
 				<div className="flex items-center gap-2">
 					{heading({ permissions: shown, label: 'All' })}
-					{value.length > 0 && (
-						<span className="text-xs tabular-nums text-muted-foreground">{tallyOf(shown)}</span>
-					)}
 				</div>
 			),
 			cell: (row) => {
@@ -265,7 +260,10 @@ export const Capabilities = ({ defaultValue, onChange, disabled }: IPropsType) =
 	return (
 		<Card>
 			<div className="space-y-2">
+				{/* <div className="flex flex-wrap items-center gap-2"> */}
+				{toolbarStart}
 				<Input
+					className={toolbarStart === undefined ? 'w-full' : 'w-full'}
 					type="search"
 					aria-label="Search permissions"
 					placeholder="Search permissions"
@@ -276,6 +274,8 @@ export const Capabilities = ({ defaultValue, onChange, disabled }: IPropsType) =
 						if (event.key === 'Enter') event.preventDefault();
 					}}
 				/>
+
+				{/* </div> */}
 				<Table
 					rows={rows}
 					rowKey={(row) => row.resource}
