@@ -1,5 +1,4 @@
 import {
-	ChevronRight,
 	ChevronsUpDown,
 	CircleUserRound,
 	EllipsisVertical,

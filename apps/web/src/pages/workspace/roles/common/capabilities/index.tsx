@@ -13,6 +13,7 @@ import { ChevronRight, Info } from 'lucide-react';
 import { useState } from 'react';
 import {
 	Button,
+	Card,
 	Checkbox,
 	Input,
 	Table,
@@ -220,7 +221,6 @@ export const Capabilities = ({ defaultValue, onChange, disabled }: IPropsType) =
 	const columns: TableColumn<PermissionRow>[] = [
 		{
 			key: 'resource',
-			width: '14rem',
 			fixed: 'start',
 			className: 'align-top',
 			header: (
@@ -263,29 +263,28 @@ export const Capabilities = ({ defaultValue, onChange, disabled }: IPropsType) =
 	];
 
 	return (
-		<div className="space-y-2">
-			<Input
-				type="search"
-				aria-label="Search permissions"
-				placeholder="Search permissions"
-				value={query}
-				disabled={disabled}
-				onChange={(event) => setQuery(event.target.value)}
-				onKeyDown={(event) => {
-					if (event.key === 'Enter') event.preventDefault();
-				}}
-			/>
-
-			<Table
-				rows={rows}
-				rowKey={(row) => row.resource}
-				columns={columns}
-				variant="outlined"
-				size="sm"
-				layout="fixed"
-				hoverable={false}
-				empty={<p className="text-sm text-muted-foreground">Nothing matches “{query}”.</p>}
-			/>
-		</div>
+		<Card>
+			<div className="space-y-2">
+				<Input
+					type="search"
+					aria-label="Search permissions"
+					placeholder="Search permissions"
+					value={query}
+					disabled={disabled}
+					onChange={(event) => setQuery(event.target.value)}
+					onKeyDown={(event) => {
+						if (event.key === 'Enter') event.preventDefault();
+					}}
+				/>
+				<Table
+					rows={rows}
+					rowKey={(row) => row.resource}
+					columns={columns}
+					layout="auto"
+					hoverable={false}
+					empty={<p className="text-sm text-muted-foreground">Nothing matches “{query}”.</p>}
+				/>
+			</div>
+		</Card>
 	);
 };
