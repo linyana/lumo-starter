@@ -7,10 +7,13 @@ import { ACCESS_TOKEN_TTL, REFRESH_TOKEN_TTL_DAYS } from '../../common/config/ru
 import { DbService } from '../../common/db/db.service.js';
 import type { OrmSource } from '../../common/db/db.service.js';
 import { AppException } from '../../common/errors/app.exception.js';
+import { SessionsService } from '../sessions/sessions.service.js';
 
 export type RotatedSession = {
 	userId: string;
 	workspaceId: string;
+	sessionId: string | null;
+	refreshTokenId: string;
 	refreshToken: string;
 	refreshExpiresAt: Date;
 };
@@ -33,17 +36,25 @@ export class TokenService {
 		private readonly jwt: JwtService,
 		private readonly config: ConfigService,
 		private readonly db: DbService,
+		private readonly sessions: SessionsService,
 	) {}
 
 	refreshTtlMs(): number {
 		return REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000;
 	}
 
-	async issue({ claims }: { claims: AccessClaims }): Promise<IssuedTokens> {
+	async issue({
+		claims,
+		sessionId,
+	}: {
+		claims: AccessClaims;
+		sessionId: string;
+	}): Promise<IssuedTokens> {
 		const accessToken = await this.signAccess({ claims });
 		const refresh = await this.createRefresh({
 			userId: claims.sub,
 			workspaceId: claims.wid,
+			sessionId,
 			writer: this.db,
 		});
 
@@ -83,9 +94,17 @@ export class TokenService {
 				Date.now() - existing.revokedAt.getTime() <= REUSE_GRACE_MS;
 
 			if (!lostResponse) {
-				await this.db.orm.public.RefreshToken.where({ userId: existing.userId })
-					.where((token) => token.revokedAt.isNull())
-					.updateAll({ revokedAt: new Date() });
+				const at = new Date();
+				await this.db.transaction(async (tx) => {
+					await tx.orm.public.RefreshToken.where({ userId: existing.userId })
+						.where((token) => token.revokedAt.isNull())
+						.updateAll({ revokedAt: at });
+					await this.sessions.revokeActiveForUser({
+						client: tx,
+						userId: existing.userId,
+						at,
+					});
+				});
 
 				throw new AppException({
 					code: 'UNAUTHORIZED',
@@ -117,6 +136,7 @@ export class TokenService {
 			const created = await this.createRefresh({
 				userId: existing.userId,
 				workspaceId: existing.workspaceId,
+				sessionId: existing.sessionId,
 				writer: tx,
 			});
 
@@ -125,30 +145,60 @@ export class TokenService {
 				replacedBy: created.id,
 			});
 
+			if (existing.sessionId !== null) {
+				await this.sessions.extend({
+					client: tx,
+					sessionId: existing.sessionId,
+					expiresAt: created.expiresAt,
+				});
+			}
+
 			return created;
 		});
 
 		return {
 			userId: existing.userId,
 			workspaceId: existing.workspaceId,
+			sessionId: existing.sessionId,
+			refreshTokenId: rotated.id,
 			refreshToken: rotated.refreshToken,
 			refreshExpiresAt: rotated.expiresAt,
 		};
 	}
 
+	async bindSession({ tokenId, sessionId }: { tokenId: string; sessionId: string }): Promise<void> {
+		await this.db.orm.public.RefreshToken.whereUnique({ id: tokenId }).update({ sessionId });
+	}
+
 	async revoke(rawToken: string): Promise<void> {
-		await this.db.orm.public.RefreshToken.where({ tokenHash: hashToken(rawToken) })
-			.where((token) => token.revokedAt.isNull())
-			.updateAll({ revokedAt: new Date() });
+		const existing = await this.db.orm.public.RefreshToken.whereUnique({
+			tokenHash: hashToken(rawToken),
+		})
+			.select('id', 'sessionId')
+			.first();
+
+		if (!existing) return;
+
+		const at = new Date();
+		await this.db.transaction(async (tx) => {
+			await tx.orm.public.RefreshToken.where({ tokenHash: hashToken(rawToken) })
+				.where((token) => token.revokedAt.isNull())
+				.updateAll({ revokedAt: at });
+			if (existing.sessionId !== null) {
+				await this.sessions.close({ client: tx, sessionId: existing.sessionId, at });
+			}
+		});
 	}
 
 	private async createRefresh({
 		userId,
 		workspaceId,
+		sessionId,
 		writer,
 	}: {
 		userId: string;
 		workspaceId: string;
+		sessionId: string | null;
 		writer: RefreshWriter;
 	}): Promise<{ id: string; refreshToken: string; expiresAt: Date }> {
 		const refreshToken = randomBytes(48).toString('base64url');
@@ -157,6 +207,7 @@ export class TokenService {
 			tokenHash: hashToken(refreshToken),
 			userId,
 			workspaceId,
+			sessionId,
 			expiresAt,
 		});
 		return { id: created.id, refreshToken, expiresAt };

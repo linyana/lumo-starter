@@ -41,7 +41,9 @@ export class AuthorizationService {
 		workspaceId: string;
 	}): Promise<ResolvedActor | null> {
 		const membership = await this.db.orm.public.Membership.whereUnique({ userId, workspaceId })
-			.include('user', (user) => user.select('id', 'email', 'username', 'createdAt'))
+			.include('user', (user) =>
+				user.select('id', 'email', 'username', 'createdAt', 'lastActiveAt'),
+			)
 			.include('assignments', (assignments) =>
 				assignments.include('role', (role) =>
 					role

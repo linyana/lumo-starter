@@ -9,10 +9,12 @@ model User {
   passwordHash String
   createdAt    DateTime @default(now())
   updatedAt    temporal.UpdatedAt
+  lastActiveAt DateTime?
 
   memberships   Membership[]
   refreshTokens RefreshToken[]
   settings      Setting[]
+  loginSessions LoginSession[]
 
   @@index(expression: sql`"email" gin_trgm_ops, "username" gin_trgm_ops`, type: "gin", name: "users_search_trgm")
   @@map("users")
@@ -28,6 +30,7 @@ model Workspace {
   memberships   Membership[]
   roles         Role[]
   refreshTokens RefreshToken[]
+  loginSessions LoginSession[]
 
   @@map("workspaces")
 }
@@ -133,6 +136,31 @@ model Setting {
   @@map("settings")
 }
 
+/// One sign-in chain: created when a token pair is issued, kept alive through refresh rotations,
+/// and ended by logout, expiry or an administrator revoking it. `lastActiveAt` is stamped by the
+/// auth guard (throttled) and is what online presence reads.
+model LoginSession {
+  id           Uuid      @id @onCreate(uuid())
+  userId       Uuid
+  workspaceId  Uuid
+  loginAt      DateTime  @default(now())
+  lastActiveAt DateTime  @default(now())
+  expiresAt    DateTime
+  logoutAt     DateTime?
+  revokedAt    DateTime?
+  ipAddress    String(storage: varchar, length: 64)?
+  userAgent    String(storage: varchar, length: 512)?
+
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace     Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  refreshTokens RefreshToken[]
+
+  @@index([workspaceId, loginAt])
+  @@index([workspaceId, lastActiveAt])
+  @@index([userId])
+  @@map("login_sessions")
+}
+
 model RefreshToken {
   id          Uuid   @id @onCreate(uuid())
   tokenHash   String @unique
@@ -140,6 +168,8 @@ model RefreshToken {
   user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   workspaceId Uuid
   workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  sessionId   Uuid?
+  session     LoginSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
   expiresAt   DateTime
   revokedAt   DateTime?
   replacedBy  Uuid?
@@ -147,6 +177,7 @@ model RefreshToken {
 
   @@index([userId])
   @@index([workspaceId])
+  @@index([sessionId])
   @@index([expiresAt])
   @@map("refresh_tokens")
 }

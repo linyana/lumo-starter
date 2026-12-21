@@ -16,6 +16,7 @@ export const accessClaimsSchema = z.object({
 	sub: z.uuid(),
 	wid: z.uuid(),
 	mid: z.uuid(),
+	sid: z.uuid(),
 	email: z.email(),
 	roles: z.array(roleRefSchema),
 	perms: z.array(permissionSchema),
@@ -23,10 +24,17 @@ export const accessClaimsSchema = z.object({
 
 export type AccessClaims = z.infer<typeof accessClaimsSchema>;
 
-export const claimsOf = ({ actor }: { actor: ResolvedActor }): AccessClaims => ({
+export const claimsOf = ({
+	actor,
+	sessionId,
+}: {
+	actor: ResolvedActor;
+	sessionId: string;
+}): AccessClaims => ({
 	sub: actor.id,
 	wid: actor.workspaceId,
 	mid: actor.membershipId,
+	sid: sessionId,
 	email: actor.email,
 	roles: actor.roles.map(({ key, name }): RoleRef => ({ key, name })),
 	perms: actor.permissions,
@@ -37,6 +45,7 @@ export const actorOf = ({ claims }: { claims: AccessClaims }): AuthActor => ({
 	email: claims.email,
 	workspaceId: claims.wid,
 	membershipId: claims.mid,
+	sessionId: claims.sid,
 	roles: [...claims.roles],
 	permissions: [...claims.perms],
 });

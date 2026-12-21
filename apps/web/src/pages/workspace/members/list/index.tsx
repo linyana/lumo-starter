@@ -1,16 +1,21 @@
-import type { ListMembersQuery, Member, RoleRef } from '@lumo/shared';
-import { Pencil, Trash2 } from 'lucide-react';
+import { isOnlineAt, type ListMembersQuery, type Member, type RoleRef } from '@lumo/shared';
+import { Clock, History, Pencil, Trash2 } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
-import { Badge, Button, Field, Form, Input, Table, type TableColumn } from '@/components';
+import { Badge, Button, Field, Form, Input, Table, Tooltip, type TableColumn } from '@/components';
 import type { SortKeyOf, UseQueryResult } from '@/hooks';
 import type { Color } from '@/lib/control';
+import { formatDateTime, formatRelativeTime } from '@/lib';
 import { Can } from '@/providers/auth';
 import { DeleteMembers } from '../delete';
 import { EditMember } from '../edit';
+import { MemberSessions } from '../sessions';
 
 type MemberSortKey = SortKeyOf<ListMembersQuery>;
 
-type Panel = { kind: 'edit'; member: Member } | { kind: 'delete'; members: readonly Member[] };
+type Panel =
+	| { kind: 'edit'; member: Member }
+	| { kind: 'sessions'; member: Member }
+	| { kind: 'delete'; members: readonly Member[] };
 
 type OverlayArgs = {
 	panel: Panel;
@@ -31,6 +36,8 @@ const renderOverlay = ({ panel, roles, closePanel, reload }: OverlayArgs): React
 			return (
 				<EditMember member={panel.member} roles={roles} closePanel={closePanel} reload={reload} />
 			);
+		case 'sessions':
+			return <MemberSessions member={panel.member} closePanel={closePanel} reload={reload} />;
 		case 'delete':
 			return <DeleteMembers members={panel.members} closePanel={closePanel} reload={reload} />;
 	}
@@ -42,6 +49,48 @@ const ROLE_COLOR: Record<string, Color> = {
 };
 
 const colorOf = (role: RoleRef): Color => ROLE_COLOR[role.key] ?? 'neutral';
+
+/** Past half a day, an offline row shows its exact timestamp instead of a vague relative label. */
+const HALF_DAY_MS = 12 * 60 * 60_000;
+
+const MemberPresence = ({ lastActiveAt }: { lastActiveAt: string | null }) => {
+	const now = Date.now();
+
+	if (lastActiveAt === null) {
+		return (
+			<Tooltip content="This person has not signed in yet, so there is no activity to show.">
+				<span className="inline-flex cursor-default items-center gap-1.5 text-xs font-medium text-yellow-600 dark:text-yellow-400">
+					<Clock aria-hidden className="size-3.5" strokeWidth={2.25} />
+					Hasn't signed in
+				</span>
+			</Tooltip>
+		);
+	}
+
+	if (isOnlineAt({ lastActiveAt, now })) {
+		return (
+			<Tooltip content={formatDateTime(lastActiveAt)}>
+				<span className="inline-flex cursor-default items-center gap-1.5 text-xs font-medium text-success">
+					<span aria-hidden className="size-2 motion-safe:animate-pulse rounded-full bg-current" />
+					Active now
+				</span>
+			</Tooltip>
+		);
+	}
+
+	const stale = now - new Date(lastActiveAt).getTime() > HALF_DAY_MS;
+
+	return (
+		<Tooltip content={formatDateTime(lastActiveAt)}>
+			<span className="inline-flex cursor-default items-center gap-1.5 text-xs text-muted-foreground">
+				<span aria-hidden className="size-2 rounded-full border-2 border-current" />
+				{stale
+					? formatDateTime(lastActiveAt)
+					: `Last seen ${formatRelativeTime({ value: lastActiveAt, now })}`}
+			</span>
+		</Tooltip>
+	);
+};
 
 export const MemberList = ({ list, roles, rolesLoading }: IPropsType) => {
 	const [panel, setPanel] = useState<Panel | null>(null);
@@ -60,6 +109,11 @@ export const MemberList = ({ list, roles, rolesLoading }: IPropsType) => {
 			sortKey: 'email',
 			filter: list.filterOf({ name: 'email', placeholder: 'Filter email' }),
 			cell: (row) => <span className="text-muted-foreground">{row.email}</span>,
+		},
+		{
+			key: 'presence',
+			header: 'Status',
+			cell: (row) => <MemberPresence lastActiveAt={row.lastActiveAt} />,
 		},
 		{
 			key: 'roles',
@@ -104,6 +158,12 @@ export const MemberList = ({ list, roles, rolesLoading }: IPropsType) => {
 							access: { permission: 'member:update' },
 							disabled: rolesLoading,
 							onClick: () => setPanel({ kind: 'edit', member: item }),
+						},
+						{
+							label: 'Login records',
+							icon: <History />,
+							access: { permission: 'session:read' },
+							onClick: () => setPanel({ kind: 'sessions', member: item }),
 						},
 						{
 							label: 'Delete',

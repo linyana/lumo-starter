@@ -13,12 +13,14 @@ import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { PermissionsGuard } from './common/guards/permissions.guard.js';
 import { RouteAccessAudit } from './common/guards/route-access.audit.js';
 import { DelayInterceptor } from './common/interceptors/delay.interceptor.js';
+import { PresenceModule } from './common/presence/module/index.js';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor.js';
 import { AuditModule } from './modules/audit/audit.module.js';
 import { AuthModule } from './modules/auth/auth.module.js';
 import { AuthorizationModule } from './modules/authorization/authorization.module.js';
 import { HealthModule } from './modules/health/health.module.js';
 import { RolesModule } from './modules/roles/roles.module.js';
+import { SessionsModule } from './modules/sessions/sessions.module.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
 import { MembersModule } from './modules/members/members.module.js';
 import { WorkspacesModule } from './modules/workspaces/workspaces.module.js';
@@ -51,12 +53,14 @@ import { WorkspacesModule } from './modules/workspaces/workspaces.module.js';
 
 		DiscoveryModule,
 		DbModule,
+		PresenceModule,
 		AuthorizationModule,
 		AuditModule,
 		AuthModule,
 		MembersModule,
 		WorkspacesModule,
 		RolesModule,
+		SessionsModule,
 		SettingsModule,
 		HealthModule,
 	],

@@ -9,15 +9,17 @@ export type AuthActor = {
 	email: string;
 	workspaceId: string;
 	membershipId: string;
+	sessionId: string;
 	roles: RoleRef[];
 	permissions: Permission[];
 };
 
 /** The database's answer for one principal: the grant an access token will carry, plus the profile
  * fields a session payload shows. Resolved once, where a token is minted or a session is read. */
-export type ResolvedActor = AuthActor & {
+export type ResolvedActor = Omit<AuthActor, 'sessionId'> & {
 	username: string;
 	createdAt: Date;
+	lastActiveAt: Date | null;
 };
 
 export type AuthenticatedRequest = NodeRequest & { actor?: AuthActor };

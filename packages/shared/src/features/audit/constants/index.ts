@@ -7,6 +7,7 @@ export const AUDIT_ACTIONS = [
 	'role.created',
 	'role.updated',
 	'role.deleted',
+	'session.revoked',
 ] as const;
 
 export const AUDIT_ACTION_META = {
@@ -16,4 +17,5 @@ export const AUDIT_ACTION_META = {
 	'role.created': 'Role created',
 	'role.updated': 'Role changed',
 	'role.deleted': 'Role deleted',
+	'session.revoked': 'Session signed out',
 } satisfies Record<AuditAction, string>;

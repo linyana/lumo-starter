@@ -1,12 +1,13 @@
 import type { Member as WireMember, RoleRef } from '@lumo/shared';
 
-export const memberWireFields = ['id', 'email', 'username', 'createdAt'] as const;
+export const memberWireFields = ['id', 'email', 'username', 'createdAt', 'lastActiveAt'] as const;
 
 export type MemberWireRow = {
 	id: string;
 	email: string;
 	username: string;
 	createdAt: Date;
+	lastActiveAt: Date | null;
 };
 
 export const toWireMember = ({
@@ -21,4 +22,5 @@ export const toWireMember = ({
 	username: row.username,
 	roles: [...roles],
 	createdAt: row.createdAt.toISOString(),
+	lastActiveAt: row.lastActiveAt === null ? null : row.lastActiveAt.toISOString(),
 });

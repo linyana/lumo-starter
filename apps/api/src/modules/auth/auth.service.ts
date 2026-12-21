@@ -18,7 +18,9 @@ import { AuthorizationService } from '../authorization/authorization.service.js'
 import { replaceAssignments, roleByKey } from '../roles/assignments/index.js';
 import { toWireMember } from '../members/mapper/index.js';
 import { toWireWorkspace, workspaceWireFields } from '../workspaces/mapper/index.js';
-import { TokenService, type IssuedTokens } from './token.service.js';
+import { SessionsService } from '../sessions/sessions.service.js';
+import type { ClientInfo } from './client/index.js';
+import { TokenService, type IssuedTokens, type RotatedSession } from './token.service.js';
 
 type AuthenticatedResult = AuthResult & { tokens: IssuedTokens };
 
@@ -28,9 +30,16 @@ export class AuthService {
 		private readonly db: DbService,
 		private readonly tokens: TokenService,
 		private readonly authorization: AuthorizationService,
+		private readonly sessions: SessionsService,
 	) {}
 
-	async register(input: RegisterInput): Promise<AuthenticatedResult> {
+	async register({
+		input,
+		client,
+	}: {
+		input: RegisterInput;
+		client: ClientInfo;
+	}): Promise<AuthenticatedResult> {
 		await assertUserFieldFree({ db: this.db, field: 'email', value: input.email });
 		await assertUserFieldFree({ db: this.db, field: 'username', value: input.username });
 		await this.assertWorkspaceSlugFree(input.workspaceSlug);
@@ -65,10 +74,20 @@ export class AuthService {
 			return { user, workspace };
 		});
 
-		return this.authenticate({ userId: created.user.id, workspaceId: created.workspace.id });
+		return this.authenticate({
+			userId: created.user.id,
+			workspaceId: created.workspace.id,
+			client,
+		});
 	}
 
-	async login(input: LoginInput): Promise<AuthenticatedResult> {
+	async login({
+		input,
+		client,
+	}: {
+		input: LoginInput;
+		client: ClientInfo;
+	}): Promise<AuthenticatedResult> {
 		const row = await this.db.orm.public.User.whereUnique({ email: input.email }).first();
 
 		if (!row)
@@ -89,14 +108,23 @@ export class AuthService {
 				message: 'You are not a member of any workspace',
 			});
 
-		return this.authenticate({ userId: row.id, workspaceId: membership.workspaceId });
+		return this.authenticate({ userId: row.id, workspaceId: membership.workspaceId, client });
 	}
 
-	async refresh(rawToken: string): Promise<AuthenticatedResult> {
+	async refresh({
+		rawToken,
+		client,
+	}: {
+		rawToken: string;
+		client: ClientInfo;
+	}): Promise<AuthenticatedResult> {
 		const rotated = await this.tokens.rotate(rawToken);
 		const actor = await this.actorOf({ userId: rotated.userId, workspaceId: rotated.workspaceId });
+		const sessionId = await this.sessionIdOf({ rotated, client });
 
-		const accessToken = await this.tokens.signAccess({ claims: claimsOf({ actor }) });
+		const accessToken = await this.tokens.signAccess({
+			claims: claimsOf({ actor, sessionId }),
+		});
 		const session = await this.sessionOf({ actor });
 
 		return {
@@ -113,9 +141,11 @@ export class AuthService {
 	async switchWorkspace({
 		userId,
 		workspaceId,
+		client,
 	}: {
 		userId: string;
 		workspaceId: string;
+		client: ClientInfo;
 	}): Promise<AuthenticatedResult> {
 		const membership = await this.db.orm.public.Membership.whereUnique({
 			userId,
@@ -126,7 +156,7 @@ export class AuthService {
 
 		if (!membership) throw new AppException('NOT_FOUND');
 
-		return this.authenticate({ userId, workspaceId });
+		return this.authenticate({ userId, workspaceId, client });
 	}
 
 	async logout(rawToken: string): Promise<void> {
@@ -190,15 +220,47 @@ export class AuthService {
 		throw new AppException({ code: 'CONFLICT', message, details });
 	}
 
+	private async sessionIdOf({
+		rotated,
+		client,
+	}: {
+		rotated: RotatedSession;
+		client: ClientInfo;
+	}): Promise<string> {
+		if (rotated.sessionId !== null) return rotated.sessionId;
+
+		const opened = await this.sessions.open({
+			userId: rotated.userId,
+			workspaceId: rotated.workspaceId,
+			expiresAt: rotated.refreshExpiresAt,
+			ipAddress: client.ipAddress,
+			userAgent: client.userAgent,
+		});
+		await this.tokens.bindSession({ tokenId: rotated.refreshTokenId, sessionId: opened.id });
+		return opened.id;
+	}
+
 	private async authenticate({
 		userId,
 		workspaceId,
+		client,
 	}: {
 		userId: string;
 		workspaceId: string;
+		client: ClientInfo;
 	}): Promise<AuthenticatedResult> {
 		const actor = await this.actorOf({ userId, workspaceId });
-		const tokens = await this.tokens.issue({ claims: claimsOf({ actor }) });
+		const opened = await this.sessions.open({
+			userId,
+			workspaceId,
+			expiresAt: new Date(Date.now() + this.tokens.refreshTtlMs()),
+			ipAddress: client.ipAddress,
+			userAgent: client.userAgent,
+		});
+		const tokens = await this.tokens.issue({
+			claims: claimsOf({ actor, sessionId: opened.id }),
+			sessionId: opened.id,
+		});
 		const session = await this.sessionOf({ actor });
 
 		return { ...session, accessToken: tokens.accessToken, tokens };

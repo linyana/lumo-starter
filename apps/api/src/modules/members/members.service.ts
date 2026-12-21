@@ -34,7 +34,13 @@ import { memberWireFields, toWireMember } from './mapper/index.js';
 type MembershipRow = {
 	id: string;
 	userId: string;
-	user: { id: string; email: string; username: string; createdAt: Date } | null;
+	user: {
+		id: string;
+		email: string;
+		username: string;
+		createdAt: Date;
+		lastActiveAt: Date | null;
+	} | null;
 	assignments: { role: { key: string; name: string } | null }[];
 };
 

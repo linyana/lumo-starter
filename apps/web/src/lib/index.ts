@@ -6,5 +6,7 @@ export * from './measure';
 export * from './motion';
 export * from './paths';
 export * from './surface';
+export * from './time';
 export * from './toast';
+export * from './user-agent';
 export * from './utils';

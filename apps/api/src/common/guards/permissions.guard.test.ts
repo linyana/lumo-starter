@@ -15,6 +15,7 @@ const actorWith = (permissions: Permission[]): AuthActor => ({
 	email: 'owner@lumo.dev',
 	workspaceId: 'workspace-1',
 	membershipId: 'membership-1',
+	sessionId: 'session-1',
 	roles: [{ key: 'OWNER', name: 'Owner' }],
 	permissions,
 });

@@ -1,4 +1,14 @@
-import { Controller, Cookies, Get, HttpCode, HttpStatus, Patch, Post, Res } from '@nestjs/common';
+import {
+	Controller,
+	Cookies,
+	Get,
+	HttpCode,
+	HttpStatus,
+	Patch,
+	Post,
+	Req,
+	Res,
+} from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
 	loginSchema,
@@ -11,7 +21,7 @@ import {
 	type RegisterInput,
 	type SwitchWorkspaceInput,
 } from '@lumo/shared';
-import type { NodeResponse } from '@nestjs/platform-node';
+import type { NodeRequest, NodeResponse } from '@nestjs/platform-node';
 import { AuthenticatedOnly } from '../../common/decorators/authenticated-only.decorator.js';
 import { CurrentActor } from '../../common/decorators/current-user.decorator.js';
 import { Public } from '../../common/decorators/public.decorator.js';
@@ -21,6 +31,7 @@ import { ZodBody } from '../../common/pipes/zod-validation.pipe.js';
 import { ApiZodBody } from '../../common/swagger/zod-openapi/index.js';
 import type { AuthActor } from '../../common/types/index.js';
 import { AuthService } from './auth.service.js';
+import { clientOf } from './client/index.js';
 import { REFRESH_COOKIE, clearRefreshCookie, setRefreshCookie } from './refresh-cookie/index.js';
 import type { IssuedTokens } from './token.service.js';
 
@@ -34,9 +45,10 @@ export class AuthController {
 	@ApiZodBody(registerSchema)
 	async register(
 		@ZodBody(registerSchema) input: RegisterInput,
+		@Req() request: NodeRequest,
 		@Res({ passthrough: true }) res: NodeResponse,
 	) {
-		const result = await this.auth.register(input);
+		const result = await this.auth.register({ input, client: clientOf({ request }) });
 		this.attachRefreshCookie({ res, tokens: result.tokens });
 		return this.toWireResult(result);
 	}
@@ -47,9 +59,10 @@ export class AuthController {
 	@ApiZodBody(loginSchema)
 	async login(
 		@ZodBody(loginSchema) input: LoginInput,
+		@Req() request: NodeRequest,
 		@Res({ passthrough: true }) res: NodeResponse,
 	) {
-		const result = await this.auth.login(input);
+		const result = await this.auth.login({ input, client: clientOf({ request }) });
 		this.attachRefreshCookie({ res, tokens: result.tokens });
 		return this.toWireResult(result);
 	}
@@ -59,11 +72,12 @@ export class AuthController {
 	@HttpCode(HttpStatus.OK)
 	async refresh(
 		@Cookies(REFRESH_COOKIE) raw: string | undefined,
+		@Req() request: NodeRequest,
 		@Res({ passthrough: true }) res: NodeResponse,
 	) {
 		if (!raw) throw new AppException('UNAUTHORIZED');
 
-		const result = await this.auth.refresh(raw);
+		const result = await this.auth.refresh({ rawToken: raw, client: clientOf({ request }) });
 		this.attachRefreshCookie({ res, tokens: result.tokens });
 		return this.toWireResult(result);
 	}
@@ -75,11 +89,13 @@ export class AuthController {
 	async switchWorkspace(
 		@CurrentActor() actor: AuthActor,
 		@ZodBody(switchWorkspaceSchema) input: SwitchWorkspaceInput,
+		@Req() request: NodeRequest,
 		@Res({ passthrough: true }) res: NodeResponse,
 	) {
 		const result = await this.auth.switchWorkspace({
 			userId: actor.id,
 			workspaceId: input.workspaceId,
+			client: clientOf({ request }),
 		});
 		this.attachRefreshCookie({ res, tokens: result.tokens });
 		return this.toWireResult(result);

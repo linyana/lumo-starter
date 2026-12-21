@@ -7,4 +7,5 @@ export const memberSchema = z.object({
 	username: z.string(),
 	roles: z.array(roleRefSchema),
 	createdAt: z.iso.datetime(),
+	lastActiveAt: z.iso.datetime().nullable(),
 });

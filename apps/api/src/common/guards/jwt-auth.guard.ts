@@ -6,6 +6,7 @@ import type { NodeRequest } from '@nestjs/platform-node';
 import { accessClaimsSchema, actorOf } from '../auth/claims/index.js';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
 import { AppException } from '../errors/app.exception.js';
+import { PresenceService } from '../presence/index.js';
 import type { AuthenticatedRequest } from '../types/index.js';
 
 const bearerToken = (request: NodeRequest): string | undefined => {
@@ -26,6 +27,7 @@ export class JwtAuthGuard implements CanActivate {
 		private readonly reflector: Reflector,
 		private readonly jwt: JwtService,
 		private readonly config: ConfigService,
+		private readonly presence: PresenceService,
 	) {}
 
 	async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -44,7 +46,9 @@ export class JwtAuthGuard implements CanActivate {
 				secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'),
 			});
 
-			request.actor = actorOf({ claims: accessClaimsSchema.parse(payload) });
+			const actor = actorOf({ claims: accessClaimsSchema.parse(payload) });
+			request.actor = actor;
+			this.presence.touch({ sessionId: actor.sessionId, userId: actor.id });
 			return true;
 		} catch (error) {
 			const expired = error instanceof Error && error.name === 'TokenExpiredError';

@@ -11,9 +11,16 @@ const COLOR: Record<AuditAction, Color> = {
 	'role.created': 'success',
 	'role.updated': 'info',
 	'role.deleted': 'destructive',
+	'session.revoked': 'warning',
 };
 
-type Snapshot = { user?: string; roles?: string[]; name?: string; permissions?: string[] };
+type Snapshot = {
+	user?: string;
+	roles?: string[];
+	name?: string;
+	permissions?: string[];
+	revoked?: boolean;
+};
 
 const snapshotOf = (value: unknown): Snapshot | null =>
 	typeof value === 'object' && value !== null ? (value as Snapshot) : null;
@@ -21,6 +28,8 @@ const snapshotOf = (value: unknown): Snapshot | null =>
 const summaryOf = (event: AuditEvent): string => {
 	const before = snapshotOf(event.before);
 	const after = snapshotOf(event.after);
+
+	if (after?.revoked === true) return 'signed out';
 
 	if (after?.roles !== undefined || before?.roles !== undefined) {
 		const from = before?.roles?.join(', ') ?? '—';

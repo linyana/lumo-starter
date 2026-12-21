@@ -4,6 +4,7 @@ export const PERMISSION_RESOURCES = [
 	{ key: 'member', label: 'Members', hint: 'Who can sign in to this workspace' },
 	{ key: 'role', label: 'Roles', hint: 'Named sets of permissions' },
 	{ key: 'audit', label: 'Audit log', hint: 'Every privilege change, appended' },
+	{ key: 'session', label: 'Login records', hint: 'Who signed in and who is online' },
 ] as const;
 
 /** Only a grouping: a column says where a capability is filed, never what holding it implies. */
@@ -25,6 +26,8 @@ export const PERMISSION_KEYS = [
 	'role:update',
 	'role:delete',
 	'audit:read',
+	'session:read',
+	'session:revoke',
 ] as const;
 
 /**
@@ -54,5 +57,15 @@ export const PERMISSION_CATALOG = {
 		group: 'read',
 		label: 'Read the audit log',
 		hint: 'See every privilege change',
+	},
+	'session:read': {
+		group: 'read',
+		label: 'View login records',
+		hint: 'See who signed in and who is online',
+	},
+	'session:revoke': {
+		group: 'delete',
+		label: 'Sign out sessions',
+		hint: 'End an active session',
 	},
 } satisfies Record<Permission, PermissionEntry>;
