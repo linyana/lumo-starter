@@ -1,5 +1,5 @@
 import { isOnlineAt, type ListMembersQuery, type Member, type RoleRef } from '@lumo/shared';
-import { Clock, History, Pencil, Trash2 } from 'lucide-react';
+import { Clock, Pencil, Trash2 } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
 import { Badge, Button, Field, Form, Input, Table, Tooltip, type TableColumn } from '@/components';
 import type { SortKeyOf, UseQueryResult } from '@/hooks';
@@ -8,14 +8,10 @@ import { formatDateTime, formatRelativeTime } from '@/lib';
 import { Can } from '@/providers/auth';
 import { DeleteMembers } from '../delete';
 import { EditMember } from '../edit';
-import { MemberSessions } from '../sessions';
 
 type MemberSortKey = SortKeyOf<ListMembersQuery>;
 
-type Panel =
-	| { kind: 'edit'; member: Member }
-	| { kind: 'sessions'; member: Member }
-	| { kind: 'delete'; members: readonly Member[] };
+type Panel = { kind: 'edit'; member: Member } | { kind: 'delete'; members: readonly Member[] };
 
 type OverlayArgs = {
 	panel: Panel;
@@ -36,8 +32,6 @@ const renderOverlay = ({ panel, roles, closePanel, reload }: OverlayArgs): React
 			return (
 				<EditMember member={panel.member} roles={roles} closePanel={closePanel} reload={reload} />
 			);
-		case 'sessions':
-			return <MemberSessions member={panel.member} closePanel={closePanel} reload={reload} />;
 		case 'delete':
 			return <DeleteMembers members={panel.members} closePanel={closePanel} reload={reload} />;
 	}
@@ -158,12 +152,6 @@ export const MemberList = ({ list, roles, rolesLoading }: IPropsType) => {
 							access: { permission: 'member:update' },
 							disabled: rolesLoading,
 							onClick: () => setPanel({ kind: 'edit', member: item }),
-						},
-						{
-							label: 'Login records',
-							icon: <History />,
-							access: { permission: 'session:read' },
-							onClick: () => setPanel({ kind: 'sessions', member: item }),
 						},
 						{
 							label: 'Delete',
