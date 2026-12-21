@@ -1,7 +1,7 @@
 import { createRoleSchema, type CreateRoleInput } from '@lumo/shared';
 import { Link, useNavigate } from 'react-router';
 import { rolesApi } from '@/api';
-import { Button, Field, Form, Page, useForm } from '@/components';
+import { Breadcrumb, Button, Field, Form, Page, useForm } from '@/components';
 import { useHttp } from '@/hooks';
 import { paths } from '@/paths';
 import { useWorkspaceHref } from '@/providers/auth';
@@ -29,11 +29,7 @@ export const RoleCreatePage = () => {
 
 	return (
 		<Page
-			breadcrumb={
-				<Link to={listHref} className="underline-offset-4 hover:underline">
-					Roles
-				</Link>
-			}
+			breadcrumb={<Breadcrumb items={[{ label: 'Roles', render: <Link to={listHref} /> }]} />}
 			title="Add role"
 			description="A role is a named set of permissions. Changes reach everyone holding it on their next request."
 			actions={

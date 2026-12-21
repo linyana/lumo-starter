@@ -1,6 +1,8 @@
 import { createContext, useContext, useLayoutEffect, useRef, type ReactNode } from 'react';
 
 export type LayoutHeaderContent = {
+	/** Hides the header bar outright, breadcrumb and actions included. */
+	hidden?: boolean;
 	/** Replaces the route-derived breadcrumb; pass `null` to hide it. */
 	breadcrumb?: ReactNode;
 	title?: ReactNode;

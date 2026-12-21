@@ -5,9 +5,9 @@ import {
 	EllipsisVertical,
 	LogOut,
 } from 'lucide-react';
-import { Fragment, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link, Outlet, useLocation, useNavigate } from 'react-router';
-import { Avatar, Button, Menu, Spinner } from '@/components';
+import { Avatar, Breadcrumb, Button, Menu, Spinner, type BreadcrumbEntry } from '@/components';
 import { useGlobal } from '@/hooks';
 import { workspaceHref } from '@/lib';
 import { paths } from '@/paths';
@@ -83,31 +83,19 @@ const ancestorsOf = ({
 	return deepest;
 };
 
-const Breadcrumb = ({ trail, pathname }: { trail: Crumb[]; pathname: string }) => (
-	<nav
-		aria-label="Breadcrumb"
-		data-slot="layout-breadcrumb"
-		className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground/95"
-	>
-		{trail.map((crumb, index) => (
-			<Fragment key={crumb.key}>
-				{index > 0 && '/'}
-				{crumb.href === pathname ? (
-					<span aria-current="page" className="truncate text-foreground">
-						{crumb.label}
-					</span>
-				) : (
-					<Link
-						to={crumb.href}
-						className="truncate underline-offset-4 hover:text-foreground hover:underline"
-					>
-						{crumb.label}
-					</Link>
-				)}
-			</Fragment>
-		))}
-	</nav>
-);
+const breadcrumbItems = ({
+	trail,
+	pathname,
+}: {
+	trail: Crumb[];
+	pathname: string;
+}): BreadcrumbEntry[] =>
+	trail.map((crumb): BreadcrumbEntry => ({
+		key: crumb.key,
+		label: crumb.label,
+		active: crumb.href === pathname,
+		render: crumb.href === pathname ? undefined : <Link to={crumb.href} />,
+	}));
 
 export const AppShell = ({ nav }: IPropsType) => {
 	const navigate = useNavigate();
@@ -122,6 +110,8 @@ export const AppShell = ({ nav }: IPropsType) => {
 		entries: nav as TrailNode[],
 		pathname: location.pathname,
 	});
+	const items = breadcrumbItems({ trail, pathname: location.pathname });
+	const headerHidden = header?.hidden === true;
 
 	const brand =
 		workspace === null ? (
@@ -233,20 +223,22 @@ export const AppShell = ({ nav }: IPropsType) => {
 				) : null
 			}
 		>
-			<Layout.Header
-				breadcrumb={
-					header?.breadcrumb !== undefined ? (
-						header.breadcrumb
-					) : trail.length > 0 ? (
-						<Breadcrumb trail={trail} pathname={location.pathname} />
-					) : undefined
-				}
-				title={header?.title}
-				description={header?.description}
-				actions={header?.actions}
-			>
-				{header?.children}
-			</Layout.Header>
+			{!headerHidden && (
+				<Layout.Header
+					breadcrumb={
+						header?.breadcrumb !== undefined ? (
+							header.breadcrumb
+						) : items.length > 0 ? (
+							<Breadcrumb items={items} />
+						) : undefined
+					}
+					title={header?.title}
+					description={header?.description}
+					actions={header?.actions}
+				>
+					{header?.children}
+				</Layout.Header>
+			)}
 
 			<LayoutHeaderContext.Provider value={setHeader}>
 				<Layout.Content>

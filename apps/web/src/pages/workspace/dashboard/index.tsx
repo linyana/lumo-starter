@@ -2,9 +2,11 @@ import { labelOf } from '@lumo/shared';
 import { Badge, Card } from '@/components';
 import { workspaceHref } from '@/lib';
 import { useAuth } from '@/providers/auth';
+import { useLayoutHeader } from '@/providers/layout';
 
 export const DashboardPage = () => {
 	const { user, workspace, permissions } = useAuth();
+	useLayoutHeader({ hidden: true });
 	if (!user) return null;
 
 	return (
