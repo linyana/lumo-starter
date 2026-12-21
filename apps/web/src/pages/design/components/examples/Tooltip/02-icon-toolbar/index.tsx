@@ -14,7 +14,7 @@ export default function Example() {
 			<Tooltip content="Zoom out">
 				<Button
 					variant="outline"
-					size="icon-sm"
+					size="sm"
 					aria-label="Zoom out"
 					icon={<Minus />}
 					disabled={zoom === 50}
@@ -27,7 +27,7 @@ export default function Example() {
 			<Tooltip content="Zoom in">
 				<Button
 					variant="outline"
-					size="icon-sm"
+					size="sm"
 					aria-label="Zoom in"
 					icon={<Plus />}
 					disabled={zoom === 200}

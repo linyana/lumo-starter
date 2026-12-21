@@ -12,7 +12,7 @@ const Stage = () => (
 			<Button variant="outline" color="destructive" icon={<CircleX />}>
 				Failed
 			</Button>
-			<Button variant="ghost" size="icon-sm" aria-label="Delete" icon={<Trash2 />} />
+			<Button variant="ghost" size="sm" aria-label="Delete" icon={<Trash2 />} />
 			<FillIcon name="circle-exclamation" className="size-5 text-warning" />
 		</div>
 		<p className="font-mono text-[11px] text-muted-foreground">
@@ -36,7 +36,7 @@ const demo: Demo = {
 			'return (',
 			'  <>',
 			'    <FillIcon name="circle-exclamation" className="size-5 text-warning" />',
-			'    <Button variant="ghost" size="icon-sm" aria-label="Delete" icon={<Trash2 />} />',
+			'    <Button variant="ghost" size="sm" aria-label="Delete" icon={<Trash2 />} />',
 			'  </>',
 			');',
 		),

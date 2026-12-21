@@ -10,7 +10,7 @@ export const ThemeToggle = () => {
 		<Button
 			type="button"
 			variant="ghost"
-			size="icon-sm"
+			size="sm"
 			aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
 			aria-pressed={dark}
 			icon={dark ? <Sun /> : <Moon />}

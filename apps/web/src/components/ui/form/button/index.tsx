@@ -43,22 +43,44 @@ export const buttonVariants = tv({
 			link: 'text-primary underline-offset-4 hover:underline after:hidden',
 		},
 		size: {
-			default: `${controlMinHeight.md} px-4 ${fieldText.md} has-data-[icon=start]:ps-3 has-data-[icon=end]:pe-3`,
-			md: `${controlMinHeight.md} px-4 ${fieldText.md} has-data-[icon=start]:ps-3 has-data-[icon=end]:pe-3`,
-			xs: `${controlMinHeight.xs} gap-1 px-2 ${fieldText.xs} has-data-[icon=start]:ps-1.5 has-data-[icon=end]:pe-1.5`,
-			sm: `${controlMinHeight.sm} gap-1.5 px-3 ${fieldText.sm} has-data-[icon=start]:ps-2 has-data-[icon=end]:pe-2`,
-			lg: `${controlMinHeight.lg} px-6 ${fieldText.lg} has-data-[icon=start]:ps-5 has-data-[icon=end]:pe-5`,
-			icon: `${controlBox.md} ${fieldText.md}`,
-			'icon-md': `${controlBox.md} ${fieldText.md}`,
-			'icon-xs': `${controlBox.xs} ${fieldText.xs}`,
-			'icon-sm': `${controlBox.sm} ${fieldText.sm}`,
-			'icon-lg': `${controlBox.lg} ${fieldText.lg}`,
+			xs: `gap-1 ${fieldText.xs}`,
+			sm: `gap-1.5 ${fieldText.sm}`,
+			md: fieldText.md,
+			lg: fieldText.lg,
+		},
+		iconOnly: {
+			true: '',
+			false: '',
 		},
 		color: {
 			destructive: '',
 		},
 	},
 	compoundVariants: [
+		{
+			iconOnly: false,
+			size: 'xs',
+			class: `${controlMinHeight.xs} px-2 has-data-[icon=start]:ps-1.5 has-data-[icon=end]:pe-1.5`,
+		},
+		{
+			iconOnly: false,
+			size: 'sm',
+			class: `${controlMinHeight.sm} px-3 has-data-[icon=start]:ps-2 has-data-[icon=end]:pe-2`,
+		},
+		{
+			iconOnly: false,
+			size: 'md',
+			class: `${controlMinHeight.md} px-4 has-data-[icon=start]:ps-3 has-data-[icon=end]:pe-3`,
+		},
+		{
+			iconOnly: false,
+			size: 'lg',
+			class: `${controlMinHeight.lg} px-6 has-data-[icon=start]:ps-5 has-data-[icon=end]:pe-5`,
+		},
+		{ iconOnly: true, size: 'xs', class: `${controlBox.xs} p-0` },
+		{ iconOnly: true, size: 'sm', class: `${controlBox.sm} p-0` },
+		{ iconOnly: true, size: 'md', class: `${controlBox.md} p-0` },
+		{ iconOnly: true, size: 'lg', class: `${controlBox.lg} p-0` },
 		{
 			variant: 'default',
 			class: [
@@ -79,6 +101,7 @@ export const buttonVariants = tv({
 	defaultVariants: {
 		variant: 'default',
 		size: 'md',
+		iconOnly: false,
 		pressable: true,
 	},
 });
@@ -90,17 +113,7 @@ export type ButtonProps = Omit<ComponentProps<typeof BaseButton>, 'className'> &
 	loading?: boolean;
 	pressable?: boolean;
 	variant?: 'default' | 'secondary' | 'outline' | 'ghost' | 'link';
-	size?:
-		| 'default'
-		| 'xs'
-		| 'sm'
-		| 'md'
-		| 'lg'
-		| 'icon'
-		| 'icon-xs'
-		| 'icon-sm'
-		| 'icon-md'
-		| 'icon-lg';
+	size?: 'default' | 'xs' | 'sm' | 'md' | 'lg';
 	color?: 'destructive';
 };
 
@@ -123,6 +136,10 @@ export function Button({
 	...props
 }: ButtonProps) {
 	const spinner = loadingIcon ?? <Spinner size={1} label={null} />;
+	const hasChildren =
+		children !== undefined && children !== null && children !== false && children !== '';
+	const iconOnly = !hasChildren && (Boolean(icon) || loading);
+	const resolvedSize = size === 'default' ? 'md' : size;
 
 	return (
 		<BaseButton
@@ -135,7 +152,10 @@ export function Button({
 			aria-busy={loading || undefined}
 			disabled={disabled || loading}
 			focusableWhenDisabled={loading || undefined}
-			className={cn(buttonVariants({ variant, size, color, pressable }), className)}
+			className={cn(
+				buttonVariants({ variant, size: resolvedSize, iconOnly, color, pressable }),
+				className,
+			)}
 			{...props}
 		>
 			{icon ? (

@@ -186,7 +186,7 @@ export const Capabilities = ({ defaultValue, onChange, disabled, toolbarStart }:
 								{root.children.length > 0 && (
 									<Button
 										variant="ghost"
-										size="icon-xs"
+										size="xs"
 										icon={
 											<ChevronRight aria-hidden="true" className={cn(caret, open && 'rotate-90')} />
 										}
@@ -235,7 +235,7 @@ export const Capabilities = ({ defaultValue, onChange, disabled, toolbarStart }:
 						<Tooltip content={resource.hint}>
 							<Button
 								variant="ghost"
-								size="icon-xs"
+								size="xs"
 								icon={<Info aria-hidden="true" />}
 								aria-label={`About ${resource.label}`}
 								className="text-muted-foreground"

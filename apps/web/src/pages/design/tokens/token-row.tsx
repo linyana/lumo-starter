@@ -56,7 +56,7 @@ const ValueEditor = ({ name, color }: { name: string; color: string | undefined 
 				<Button
 					type="button"
 					variant="ghost"
-					size="icon-sm"
+					size="sm"
 					aria-label={`Reset ${name}`}
 					icon={<RotateCcw />}
 					disabled={!editor.overridden(name)}

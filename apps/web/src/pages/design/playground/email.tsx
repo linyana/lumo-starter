@@ -287,7 +287,7 @@ export function Email() {
 							<>
 								<Button
 									variant="ghost"
-									size="icon-sm"
+									size="sm"
 									icon={<Star className={selected.starred ? 'fill-current' : undefined} />}
 									aria-label="Star message"
 									aria-pressed={selected.starred === true}

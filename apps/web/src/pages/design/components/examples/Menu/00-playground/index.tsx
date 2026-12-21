@@ -8,7 +8,7 @@ const Stage = ({ props }: { props: DemoProps }) => {
 
 	return (
 		<Menu
-			trigger={<Button variant="outline" size="icon-sm" aria-label="Actions" icon={<Ellipsis />} />}
+			trigger={<Button variant="outline" size="sm" aria-label="Actions" icon={<Ellipsis />} />}
 			items={[
 				{ label: 'Rename', onClick: () => {} },
 				{ label: 'Duplicate', onClick: () => {} },
@@ -32,7 +32,7 @@ const demo: Demo = {
 			'',
 			'return (',
 			'  <Menu',
-			'    trigger={<Button variant="outline" size="icon-sm" aria-label="Actions" icon={<Ellipsis />} />}',
+			'    trigger={<Button variant="outline" size="sm" aria-label="Actions" icon={<Ellipsis />} />}',
 			'    items={[',
 			"      { label: 'Rename', onClick: () => select('Rename') },",
 			"      { label: 'Duplicate', onClick: () => select('Duplicate') },",

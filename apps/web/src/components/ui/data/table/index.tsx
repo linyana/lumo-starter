@@ -498,7 +498,7 @@ export const Table = <Row, Key extends string = string>({
 											>
 												<Button
 													variant="ghost"
-													size="icon-sm"
+													size="sm"
 													icon={<Ellipsis />}
 													aria-labelledby={
 														rowActionsLabel === undefined && headed.length > 0

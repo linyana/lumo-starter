@@ -89,7 +89,7 @@ export const RolePermissions = ({ role, onSaved, onDeleted }: IPropsType) => {
 							<div className="flex shrink-0 items-center gap-2">
 								<Button
 									variant="ghost"
-									size="icon"
+									size="md"
 									icon={<PencilLine />}
 									aria-label={`Edit ${role.name}`}
 									onClick={() => setRenaming(true)}
@@ -98,7 +98,7 @@ export const RolePermissions = ({ role, onSaved, onDeleted }: IPropsType) => {
 									<Button
 										variant="ghost"
 										color="destructive"
-										size="icon"
+										size="md"
 										icon={<Trash2 />}
 										aria-label={`Delete ${role.name}`}
 										onClick={() => setDeleting(true)}

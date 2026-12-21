@@ -63,7 +63,7 @@ function ExampleSource({ code, live }: { code: string; live: boolean }) {
 								<Tooltip content={status === 'copied' ? 'Copied' : 'Copy code'}>
 									<Button
 										variant="ghost"
-										size="icon-sm"
+										size="sm"
 										aria-label="Copy code"
 										icon={status === 'copied' ? <Check /> : <Copy />}
 										onClick={() => void copy(code)}

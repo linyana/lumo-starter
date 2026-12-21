@@ -5,7 +5,7 @@ import { buttonVariants } from '@/components/ui/form/button';
 import { cn } from '@/lib/utils';
 
 const closeClasses = cn(
-	buttonVariants({ variant: 'ghost', size: 'icon-sm' }),
+	buttonVariants({ variant: 'ghost', size: 'sm', iconOnly: true }),
 	'-my-1 -me-1 size-7 self-start text-muted-foreground [grid-area:close]',
 );
 

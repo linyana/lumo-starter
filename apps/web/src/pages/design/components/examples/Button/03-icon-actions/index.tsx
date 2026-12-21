@@ -14,7 +14,7 @@ export default function Example() {
 			<Tooltip content="More export options">
 				<Button
 					variant="ghost"
-					size="icon"
+					size="md"
 					aria-label="More export options"
 					icon={<MoreHorizontal />}
 				/>

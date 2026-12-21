@@ -33,7 +33,7 @@ export default function Example() {
 					<Button
 						ref={trigger}
 						variant="ghost"
-						size="icon-sm"
+						size="sm"
 						icon={<Ellipsis />}
 						aria-label="Maintenance notes actions"
 						aria-haspopup="menu"

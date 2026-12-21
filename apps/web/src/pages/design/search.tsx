@@ -40,7 +40,7 @@ function Preview({ page, onOpen }: { page: DesignSearchPage; onOpen: () => void 
 				</div>
 				<Button
 					variant="ghost"
-					size="icon-sm"
+					size="sm"
 					icon={<ArrowUpRight />}
 					aria-label={`Open ${page.label}`}
 					onClick={onOpen}
@@ -141,7 +141,7 @@ export const DesignSearch = ({ open, onOpenChange }: DesignSearchProps) => {
 				content: 'gap-0 p-0',
 				body: 'flex flex-col gap-0 overflow-hidden p-0',
 				footer: 'items-center justify-start gap-4 border-t px-4 py-3 text-xs text-muted-foreground',
-				// `icon-sm` puts the close centre 4px above the `lg` input's; 36px at top-3.5 lines them up.
+				// `sm` icon button puts the close centre 4px above the `lg` input's; 36px at top-3.5 lines them up.
 				close: 'top-3.5 size-9 [&_svg]:size-4',
 			}}
 			footer={<Hints />}

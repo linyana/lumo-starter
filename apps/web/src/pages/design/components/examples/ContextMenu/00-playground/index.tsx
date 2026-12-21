@@ -21,7 +21,7 @@ const Specimen = ({ props }: { props: DemoProps }) => {
 			</div>
 			<Button
 				variant="ghost"
-				size="icon-sm"
+				size="sm"
 				aria-label="Row actions"
 				icon={<Ellipsis />}
 				onClick={(event) => setAnchor(event.currentTarget)}
@@ -75,7 +75,7 @@ const demo: Demo = {
 			'    </div>',
 			'    <Button',
 			'      variant="ghost"',
-			'      size="icon-sm"',
+			'      size="sm"',
 			'      aria-label="Row actions"',
 			'      icon={<Ellipsis />}',
 			'      onClick={(event) => setAnchor(event.currentTarget)}',

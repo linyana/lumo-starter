@@ -91,7 +91,7 @@ export const MemberList = ({ list, roles, rolesLoading }: IPropsType) => {
 						<Can access={{ permission: 'member:delete' }}>
 							<Button
 								color="destructive"
-								size="icon-md"
+								size="md"
 								icon={<Trash2 />}
 								onClick={() => setPanel({ kind: 'delete', members: rows })}
 							/>
