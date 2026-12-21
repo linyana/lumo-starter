@@ -27,17 +27,11 @@ const ENTRIES = [
 export const SettingsPage = () => {
 	const href = useWorkspaceHref();
 	const { workspace } = useAuth();
+
 	if (workspace === null) return null;
 
 	return (
 		<div className="space-y-3">
-			<div>
-				<h1 className="text-xl font-semibold">Administration</h1>
-				<p className="text-sm text-muted-foreground">
-					Who is here, what they may do, and what has already happened in {workspace.name}.
-				</p>
-			</div>
-
 			<div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
 				{ENTRIES.map((entry) => (
 					<Can key={entry.path} access={entry.access}>

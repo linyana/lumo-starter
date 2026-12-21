@@ -1,7 +1,7 @@
 import type { ListMembersQuery, Member, RoleRef } from '@lumo/shared';
 import { Pencil, Trash2 } from 'lucide-react';
 import { useState, type ReactElement } from 'react';
-import { Badge, Button, Card, Field, Form, Input, Table, type TableColumn } from '@/components';
+import { Badge, Button, Field, Form, Input, Table, type TableColumn } from '@/components';
 import type { SortKeyOf, UseQueryResult } from '@/hooks';
 import type { Color } from '@/lib/control';
 import { Can } from '@/providers/auth';

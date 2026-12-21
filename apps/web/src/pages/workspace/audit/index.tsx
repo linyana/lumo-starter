@@ -1,6 +1,6 @@
 import { AUDIT_ACTION_META, type AuditAction, type AuditEvent } from '@lumo/shared';
 import { auditApi } from '@/api';
-import { Badge, Card, List } from '@/components';
+import { Badge, List } from '@/components';
 import { useQuery } from '@/hooks';
 import type { Color } from '@/lib/control';
 
@@ -47,13 +47,6 @@ export const AuditPage = () => {
 
 	return (
 		<div className="space-y-3">
-			<div>
-				<h1 className="text-xl font-semibold">Audit log</h1>
-				<p className="text-sm text-muted-foreground">
-					Every privilege change in this workspace. Rows are appended and never edited.
-				</p>
-			</div>
-
 			<List
 				list={list}
 				rowKey={(event) => event.id}

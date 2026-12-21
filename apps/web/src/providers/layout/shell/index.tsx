@@ -210,7 +210,7 @@ export const AppShell = ({ nav }: IPropsType) => {
 					title={
 						<span className="flex min-w-0 items-center gap-2">
 							{icon !== undefined && (
-								<span className="flex shrink-0 items-center text-foreground/75 [&_svg]:size-4">
+								<span className="flex shrink-0 items-center text-foreground/70 [&_svg]:size-4">
 									{icon}
 								</span>
 							)}

@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import { paths } from '@/paths';
 import { Can, useWorkspaceHref } from '@/providers/auth';
 import { attempt } from '@/providers/edits';
+import { useLayoutHeader } from '@/providers/layout';
 import { RoleDetail } from './detail';
 import { RoleList } from './list';
 
@@ -19,6 +20,21 @@ export const RolesPage = () => {
 	const [opened, setOpened] = useState<Role | null>(null);
 
 	const shown = opened ?? query.items[0] ?? null;
+
+	useLayoutHeader({
+		actions: (
+			<Can access={{ permission: 'role:create' }}>
+				<Button
+					size="sm"
+					icon={<Plus />}
+					nativeButton={false}
+					render={<Link to={href(paths.roleCreate)} />}
+				>
+					New role
+				</Button>
+			</Can>
+		),
+	});
 
 	useEffect(() => {
 		if (opened === null) return;
@@ -36,26 +52,6 @@ export const RolesPage = () => {
 	return (
 		<div className="flex h-full min-h-0 flex-col gap-4 contain-[size] lg:flex-row">
 			<aside className="flex h-3/5 min-h-0 w-full shrink-0 flex-col gap-3 lg:h-auto lg:w-88">
-				<header className="space-y-1">
-					<div className="flex items-start justify-between gap-2">
-						<h1 className="min-w-0 truncate text-xl font-semibold">Roles</h1>
-
-						<Can access={{ permission: 'role:create' }}>
-							<Button
-								size="sm"
-								icon={<Plus />}
-								nativeButton={false}
-								render={<Link to={href(paths.roleCreate)} />}
-							>
-								New role
-							</Button>
-						</Can>
-					</div>
-					<p className="text-sm text-muted-foreground">
-						A role is a named set of permissions. Everyone holds at least one.
-					</p>
-				</header>
-
 				<RoleList
 					query={query}
 					selectedKey={shown?.id}

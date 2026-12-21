@@ -1,10 +1,11 @@
 import { createRoleSchema, type CreateRoleInput } from '@lumo/shared';
 import { Link, useNavigate } from 'react-router';
 import { rolesApi } from '@/api';
-import { Breadcrumb, Button, Field, Form, Page, useForm } from '@/components';
+import { Breadcrumb, Button, Field, Form, useForm } from '@/components';
 import { useHttp } from '@/hooks';
 import { paths } from '@/paths';
 import { useWorkspaceHref } from '@/providers/auth';
+import { useLayoutHeader } from '@/providers/layout';
 import { Capabilities } from '../common/capabilities';
 import { RoleIdentityFields } from '../common/identity-fields';
 
@@ -27,17 +28,18 @@ export const RoleCreatePage = () => {
 		onSuccess: leave,
 	});
 
+	useLayoutHeader({
+		breadcrumb: <Breadcrumb items={[{ label: 'Roles', render: <Link to={listHref} /> }]} />,
+		title: 'Add role',
+		actions: (
+			<Button variant="outline" disabled={saving} onClick={leave}>
+				Cancel
+			</Button>
+		),
+	});
+
 	return (
-		<Page
-			breadcrumb={<Breadcrumb items={[{ label: 'Roles', render: <Link to={listHref} /> }]} />}
-			title="Add role"
-			description="A role is a named set of permissions. Changes reach everyone holding it on their next request."
-			actions={
-				<Button variant="outline" disabled={saving} onClick={leave}>
-					Cancel
-				</Button>
-			}
-		>
+		<div className="space-y-3">
 			<Form
 				form={form}
 				schema={createRoleSchema}
@@ -62,6 +64,6 @@ export const RoleCreatePage = () => {
 					</Field>
 				</section>
 			</Form>
-		</Page>
+		</div>
 	);
 };
