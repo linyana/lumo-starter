@@ -21,6 +21,7 @@ import { HealthModule } from './modules/health/health.module.js';
 import { RolesModule } from './modules/roles/roles.module.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
 import { MembersModule } from './modules/members/members.module.js';
+import { WorkspacesModule } from './modules/workspaces/workspaces.module.js';
 
 @Module({
 	imports: [
@@ -54,6 +55,7 @@ import { MembersModule } from './modules/members/members.module.js';
 		AuditModule,
 		AuthModule,
 		MembersModule,
+		WorkspacesModule,
 		RolesModule,
 		SettingsModule,
 		HealthModule,

@@ -140,7 +140,12 @@ export const DesignShell = ({
 			<Layout
 				nav={nav}
 				selectedKey={selectedKeys.get(pathname)}
-				logo={<img src="/logo.svg" alt="" className="size-5 shrink-0" />}
+				logo={
+					<span className="flex items-center gap-2">
+						<img src="/logo.svg" alt="" className="size-5 shrink-0" />
+						<span className="text-base font-semibold tracking-tight">Lumo</span>
+					</span>
+				}
 				title="Design"
 				brandActions={<ThemeToggle />}
 				toolbar={<SearchRow onOpen={() => setSearchOpen(true)} shortcut={shortcut} />}

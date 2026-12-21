@@ -7,7 +7,7 @@ export const BreadcrumbRoot = ({ className, ...props }: BreadcrumbRootProps) => 
 	<nav
 		data-slot="breadcrumb"
 		aria-label="breadcrumb"
-		className={cn('w-fit text-sm font-medium text-muted-foreground/95', className)}
+		className={cn('w-fit font-medium text-muted-foreground/95', className)}
 		{...props}
 	/>
 );

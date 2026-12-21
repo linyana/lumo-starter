@@ -1,0 +1,54 @@
+import { Injectable } from '@nestjs/common';
+import type { CreateWorkspaceInput, FieldError, Workspace as WireWorkspace } from '@lumo/shared';
+import { DbService } from '../../common/db/db.service.js';
+import { AppException } from '../../common/errors/app.exception.js';
+import type { AuthActor } from '../../common/types/index.js';
+import { replaceAssignments, roleByKey } from '../roles/assignments/index.js';
+import { toWireWorkspace } from './mapper/index.js';
+
+@Injectable()
+export class WorkspacesService {
+	constructor(private readonly db: DbService) {}
+
+	async create({
+		actor,
+		input,
+	}: {
+		actor: AuthActor;
+		input: CreateWorkspaceInput;
+	}): Promise<WireWorkspace> {
+		const taken = await this.db.orm.public.Workspace.whereUnique({ slug: input.slug })
+			.select('id')
+			.first();
+
+		if (taken) {
+			const message = 'That workspace URL is taken';
+			const details: FieldError[] = [{ path: 'slug', message }];
+			throw new AppException({ code: 'CONFLICT', message, details });
+		}
+
+		const row = await this.db.transaction(async (tx) => {
+			const workspace = await tx.orm.public.Workspace.create({
+				name: input.name,
+				slug: input.slug,
+			});
+
+			const membership = await tx.orm.public.Membership.create({
+				userId: actor.id,
+				workspaceId: workspace.id,
+			});
+
+			const owner = await roleByKey({ client: tx, workspaceId: workspace.id, key: 'OWNER' });
+
+			await replaceAssignments({
+				client: tx,
+				membershipId: membership.id,
+				roleIds: [owner.id],
+			});
+
+			return workspace;
+		});
+
+		return toWireWorkspace(row);
+	}
+}

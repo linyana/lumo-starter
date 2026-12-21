@@ -13,7 +13,7 @@ export const BreadcrumbSeparator = ({
 		aria-hidden="true"
 		data-slot="breadcrumb-separator"
 		className={cn(
-			'flex min-w-3.5 items-center justify-center text-center',
+			'flex min-w-2.5 items-center justify-center text-center',
 			"[&_svg:not([class*='size-'])]:size-3.5",
 			className,
 		)}

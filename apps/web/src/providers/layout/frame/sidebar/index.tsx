@@ -25,8 +25,12 @@ const rowColor = cn(
 	'text-foreground/70 hover:text-foreground',
 	'dark:text-foreground/60 dark:hover:text-foreground dark:data-active:text-accent-foreground',
 );
-const row = cn('h-9 [&_svg]:size-4', rowColor);
-const subRow = cn('h-8 [&_svg]:size-4', rowColor);
+const row = cn(
+	'h-(--sb-row) gap-(--sb-gap) rounded-(--sb-radius) px-(--sb-inset) py-0',
+	'[&_svg]:size-(--sb-icon) [&_svg:not([class*="stroke-"])]:stroke-[1.5]',
+	rowColor,
+);
+const subRow = row;
 
 function RailSlot({
 	slot,
@@ -38,7 +42,7 @@ function RailSlot({
 	children: ReactNode;
 }) {
 	return (
-		<div data-slot={slot} className="shrink-0 p-2">
+		<div data-slot={slot} className="shrink-0 p-(--sb-pad)">
 			<Nav compact={compact}>{children}</Nav>
 		</div>
 	);
@@ -50,9 +54,9 @@ export function Sidebar({ className, collapsed = false, ...props }: SidebarProps
 			data-slot="layout-sidebar"
 			data-collapsed={collapsed ? '' : undefined}
 			className={cn(
-				'hidden h-full shrink-0 flex-col overflow-hidden bg-sidebar text-sidebar-foreground md:flex',
-				'transition-[width] duration-(--duration-state) ease-linear',
-				collapsed ? 'w-12' : 'w-64',
+				'hidden h-full shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex',
+				'transition-[width] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
+				collapsed ? 'w-(--sidebar-width-icon)' : 'w-(--sidebar-width)',
 				className,
 			)}
 		>
@@ -65,7 +69,6 @@ export function SidebarContent({
 	nav = noNav,
 	selectedKey,
 	onSelect,
-	logo,
 	title,
 	brandActions,
 	toolbar,
@@ -80,52 +83,63 @@ export function SidebarContent({
 			data-slot="layout-sidebar-content"
 			className={cn('flex h-full min-h-0 w-full flex-col', className)}
 		>
-			{(logo !== undefined || title !== undefined || brandActions !== undefined || collapsible) && (
-				<div
-					data-slot="layout-brand"
-					className={cn(
-						'flex shrink-0 items-center gap-2 px-2 text-sm font-semibold [&_svg]:shrink-0',
-						collapsed ? 'flex-col py-2' : 'h-14',
-					)}
-				>
-					{!collapsed && (logo !== undefined || title !== undefined) && (
-						<div className="flex min-w-0 flex-1 items-center gap-2 ps-2">
-							{logo}
-							{title !== undefined && <div className="min-w-0 truncate">{title}</div>}
-						</div>
-					)}
-					{(brandActions !== undefined || collapsible) && (
-						<div
-							data-slot="layout-brand-actions"
-							className={cn('ms-auto flex shrink-0 items-center gap-1', collapsed && 'flex-col')}
-						>
-							{brandActions}
-							{collapsible && (
-								<Button
-									variant="ghost"
-									size="sm"
-									aria-label={collapsed ? 'expand sidebar' : 'collapse sidebar'}
-									aria-expanded={!collapsed}
-									onClick={onToggle}
-									icon={<PanelLeft />}
-								/>
-							)}
-						</div>
-					)}
-				</div>
-			)}
+			<div
+				data-slot="layout-sidebar-header"
+				className="relative flex h-(--sb-band) shrink-0 items-center gap-(--sb-gap) px-(--sb-pad)"
+			>
+				{title !== undefined && (
+					<div
+						data-slot="layout-sidebar-title"
+						className={cn(
+							'flex min-w-0 flex-1 items-center overflow-hidden',
+							collapsible && 'pe-(--sb-row)',
+							collapsed && 'justify-center',
+						)}
+					>
+						{!collapsed && title}
+					</div>
+				)}
+				{brandActions !== undefined && (
+					<div data-slot="layout-brand-actions" className="flex shrink-0 items-center gap-1">
+						{brandActions}
+					</div>
+				)}
+				{collapsible && (
+					<Button
+						variant="ghost"
+						size="sm"
+						className="absolute top-(--sb-pad) size-(--sb-row) rounded-(--sb-radius) p-0 text-muted-foreground hover:text-foreground [&_svg]:size-(--sb-icon)"
+						style={{ left: 'calc(100% - var(--sb-pad) - var(--sb-row))' }}
+						aria-label={collapsed ? 'expand sidebar' : 'collapse sidebar'}
+						aria-expanded={!collapsed}
+						onClick={onToggle}
+						icon={<PanelLeft />}
+					/>
+				)}
+			</div>
 			{toolbar !== undefined && (
 				<RailSlot slot="layout-toolbar" compact={collapsed}>
 					{toolbar}
 				</RailSlot>
 			)}
-			<ScrollArea className="flex-1" classNames={{ viewport: 'p-1' }}>
+			<ScrollArea className="flex-1" classNames={{ viewport: 'overflow-x-clip p-(--sb-pad)' }}>
 				<Nav
 					items={nav}
 					compact={collapsed}
 					selectedKey={selectedKey}
 					onSelect={onSelect}
-					classNames={{ button: row, subButton: subRow, badge: 'text-muted-foreground' }}
+					classNames={{
+						root: 'gap-(--sb-section) [&_[data-slot=nav-sub-list]]:mt-0.5 [&_[data-slot=nav-sub-list]]:gap-0.5',
+						group: 'gap-0 p-0',
+						list: 'gap-0.5',
+						item: 'w-full',
+						button: row,
+						subButton: subRow,
+						subList: 'ms-4 me-2 mt-0.5 gap-0.5',
+						groupLabel:
+							'h-(--sb-label) pe-(--sb-inset) ps-[calc(var(--sb-inset)_+_var(--sb-nudge))]',
+						badge: 'inset-e-(--sb-inset) text-muted-foreground',
+					}}
 				/>
 			</ScrollArea>
 			{footer !== undefined && (

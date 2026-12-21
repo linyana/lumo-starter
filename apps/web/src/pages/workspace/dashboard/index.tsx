@@ -6,7 +6,7 @@ import { useLayoutHeader } from '@/providers/layout';
 
 export const DashboardPage = () => {
 	const { user, workspace, permissions } = useAuth();
-	useLayoutHeader({ hidden: true });
+	useLayoutHeader(null);
 	if (!user) return null;
 
 	return (

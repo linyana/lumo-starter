@@ -21,8 +21,8 @@ export function Header({
 		<header
 			data-slot="layout-header"
 			className={cn(
-				'sticky top-0 z-30 flex min-h-14 shrink-0 flex-wrap items-center gap-x-4 gap-y-2',
-				'border-b bg-layout-content px-6 py-3',
+				'sticky top-0 z-30 flex shrink-0 flex-wrap items-center gap-x-4 gap-y-2 text-[13px]',
+				'border-b bg-layout-content px-5 py-3 md:rounded-t-xl',
 				className,
 			)}
 			{...props}
@@ -34,9 +34,11 @@ export function Header({
 			)}
 			{(title !== undefined || description !== undefined) && (
 				<div data-slot="layout-header-text" className="flex min-w-0 flex-col gap-0.5">
-					{title !== undefined && <h1 className="truncate text-sm font-semibold">{title}</h1>}
+					{title !== undefined && (
+						<h1 className="truncate font-medium text-foreground/75">{title}</h1>
+					)}
 					{description !== undefined && (
-						<p className="truncate text-xs text-muted-foreground">{description}</p>
+						<p className="truncate text-muted-foreground">{description}</p>
 					)}
 				</div>
 			)}

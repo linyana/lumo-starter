@@ -1,24 +1,17 @@
-import {
-	ChevronsUpDown,
-	CircleUserRound,
-	EllipsisVertical,
-	LogOut,
-} from 'lucide-react';
-import { useRef, useState } from 'react';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router';
-import { Avatar, Breadcrumb, Button, Menu, Spinner, type BreadcrumbEntry } from '@/components';
+import { CircleUserRound, EllipsisVertical, LogOut } from 'lucide-react';
+import { useRef, useState, type ReactNode } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router';
+import { Avatar, Button, Menu, Spinner } from '@/components';
 import { useGlobal } from '@/hooks';
-import { workspaceHref } from '@/lib';
-import { paths } from '@/paths';
 import { AccountDialog } from '@/pages/account';
 import { useAuth } from '@/providers/auth';
-import { attempt } from '@/providers/edits';
 import {
 	Layout,
 	LayoutHeaderContext,
 	type LayoutHeaderContent,
 	type LayoutNavEntry,
 } from '../frame';
+import { WorkspaceSwitcher } from './workspace';
 
 type IPropsType = {
 	nav: LayoutNavEntry[];
@@ -34,13 +27,14 @@ const keysByHref = (entries: LayoutNavEntry[]): Map<string, string> =>
 		}),
 	);
 
-type Crumb = { key: string; label: string; href: string };
+type Crumb = { key: string; label: string; href: string; icon?: ReactNode };
 
 type TrailNode = {
 	type?: 'item' | 'group' | 'separator' | 'skeleton';
 	key?: string;
 	label?: string;
 	href?: string;
+	icon?: ReactNode;
 	children?: TrailNode[];
 };
 
@@ -64,7 +58,7 @@ const ancestorsOf = ({
 			const next =
 				node.key === undefined || node.label === undefined || node.href === undefined
 					? trail
-					: [...trail, { key: node.key, label: node.label, href: node.href }];
+					: [...trail, { key: node.key, label: node.label, href: node.href, icon: node.icon }];
 
 			if (
 				node.href !== undefined &&
@@ -82,72 +76,22 @@ const ancestorsOf = ({
 	return deepest;
 };
 
-const breadcrumbItems = ({
-	trail,
-	pathname,
-}: {
-	trail: Crumb[];
-	pathname: string;
-}): BreadcrumbEntry[] =>
-	trail.map((crumb): BreadcrumbEntry => ({
-		key: crumb.key,
-		label: crumb.label,
-		active: crumb.href === pathname,
-		render: crumb.href === pathname ? undefined : <Link to={crumb.href} />,
-	}));
-
 export const AppShell = ({ nav }: IPropsType) => {
 	const navigate = useNavigate();
 	const location = useLocation();
-	const { user, workspace, workspaces, switchWorkspace, logout } = useAuth();
+	const { user, logout } = useAuth();
 	const { collapsed, actions } = useGlobal();
 	const [loggingOut, setLoggingOut] = useState(false);
 	const [accountOpen, setAccountOpen] = useState(false);
-	const [header, setHeader] = useState<LayoutHeaderContent | null>(null);
+	const [header, setHeader] = useState<LayoutHeaderContent | null | undefined>(undefined);
 	const logoutStarted = useRef(false);
 	const trail = ancestorsOf({
 		entries: nav as TrailNode[],
 		pathname: location.pathname,
 	});
-	const items = breadcrumbItems({ trail, pathname: location.pathname });
-	const headerHidden = header?.hidden === true;
-
-	const brand =
-		workspace === null ? (
-			'Lumo Starter'
-		) : workspaces.length > 1 ? (
-			<Menu
-				side="bottom"
-				align="start"
-				className="min-w-56"
-				trigger={
-					<Button
-						variant="ghost"
-						size="sm"
-						className="-ms-2 max-w-full"
-						aria-label="Switch workspace"
-					>
-						<span className="truncate">{workspace.name}</span>
-						<ChevronsUpDown className="size-3.5 shrink-0 text-muted-foreground" />
-					</Button>
-				}
-				items={workspaces.map((entry) => ({
-					label: entry.name,
-					disabled: entry.id === workspace.id,
-					onClick: () => {
-						attempt(() => {
-							void switchWorkspace(entry.id).then(() => {
-								navigate(workspaceHref({ slug: entry.slug, path: paths.overview }));
-							});
-						});
-					},
-				}))}
-			/>
-		) : (
-			<Link to={workspaceHref({ slug: workspace.slug, path: paths.overview })} className="truncate">
-				{workspace.name}
-			</Link>
-		);
+	const current = trail.at(-1);
+	const icon = header?.icon ?? current?.icon;
+	const headerHidden = header === null || header?.hidden === true;
 
 	const handleLogout = async () => {
 		if (logoutStarted.current) return;
@@ -161,8 +105,7 @@ export const AppShell = ({ nav }: IPropsType) => {
 		<Layout
 			nav={nav}
 			selectedKey={keysByHref(nav).get(location.pathname)}
-			logo={<img src="/logo.svg" alt="" className="size-5 shrink-0" />}
-			title={brand}
+			title={<WorkspaceSwitcher />}
 			collapsible
 			collapsed={collapsed}
 			onCollapsedChange={(next) => actions.set({ collapsed: next })}
@@ -171,13 +114,18 @@ export const AppShell = ({ nav }: IPropsType) => {
 				user ? (
 					<Menu
 						side="right"
+						align="end"
 						className="min-w-64"
 						items={[
 							{
 								type: 'content',
 								content: (
 									<div className="flex items-center gap-3 px-3 py-2">
-										<Avatar alt={user.username} shape="square" />
+										<Avatar
+											alt={user.username}
+											shape="square"
+											className="bg-neutral-500 text-white"
+										/>
 										<div className="flex flex-col items-start">
 											<p className="text-sm font-medium">{user.username}</p>
 											<p className="text-xs text-muted-foreground">{user.email}</p>
@@ -199,8 +147,9 @@ export const AppShell = ({ nav }: IPropsType) => {
 								disabled: loggingOut,
 								closeOnClick: false,
 								separatorBefore: true,
+								destructive: true,
 								onClick: () => {
-									handleLogout();
+									void handleLogout();
 								},
 							},
 						]}
@@ -210,7 +159,7 @@ export const AppShell = ({ nav }: IPropsType) => {
 								aria-label="Account menu"
 								className="gap-3 p-2 group-data-compact:p-0"
 							>
-								<Avatar alt={user.username} shape="square" />
+								<Avatar alt={user.username} shape="square" className="bg-neutral-500 text-white" />
 								<div className="flex min-w-0 flex-1 flex-col text-left group-data-compact:hidden">
 									<p className="truncate text-sm font-medium">{user.username}</p>
 									<p className="truncate text-xs text-muted-foreground">{user.email}</p>
@@ -224,21 +173,22 @@ export const AppShell = ({ nav }: IPropsType) => {
 		>
 			{!headerHidden && (
 				<Layout.Header
-					breadcrumb={
-						header?.breadcrumb !== undefined ? (
-							header.breadcrumb
-						) : items.length > 0 ? (
-							<Breadcrumb items={items} />
-						) : undefined
+					title={
+						<span className="flex min-w-0 items-center gap-2">
+							{icon !== undefined && (
+								<span className="flex shrink-0 items-center text-foreground/75 [&_svg]:size-4">
+									{icon}
+								</span>
+							)}
+							<span className="truncate">{header?.title ?? current?.label}</span>
+						</span>
 					}
-					title={header?.title}
 					description={header?.description}
 					actions={header?.actions}
 				>
 					{header?.children}
 				</Layout.Header>
 			)}
-
 			<LayoutHeaderContext.Provider value={setHeader}>
 				<Layout.Content>
 					<Outlet />

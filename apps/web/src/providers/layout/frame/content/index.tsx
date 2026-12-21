@@ -7,7 +7,7 @@ export function Content({ className, ...props }: IPropsType) {
 	return (
 		<div
 			data-slot="layout-content"
-			className={cn('flex-1 bg-layout-content p-6', className)}
+			className={cn('flex-1 bg-layout-content px-5 py-4', className)}
 			{...props}
 		/>
 	);

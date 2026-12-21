@@ -390,3 +390,21 @@
 		--duration-modal-exit: 1ms;
 	}
 }
+
+/* Sidebar geometry: five base knobs, everything else derived so the rail scales from --sb-row.
+ * Defined on :root so portal-rendered menus and collapsed submenus inherit the same tokens. */
+:root {
+	--sidebar-width: 16rem;
+	--sb-pad: 0.5rem;
+	--sb-icon: 1rem;
+	--sb-gap: 0.5rem;
+	--sb-row: 2rem;
+	--sb-radius: 0.5rem;
+	--sb-inset: calc((var(--sb-row) - var(--sb-icon)) / 2);
+	--sb-spine: calc(var(--sb-pad) + var(--sb-row) / 2);
+	--sb-band: calc(var(--sb-row) + 2 * var(--sb-pad));
+	--sb-nudge: calc(var(--sb-icon) / 16);
+	--sb-section: calc(var(--sb-row) / 2);
+	--sb-label: calc(var(--sb-row) - var(--sb-pad));
+	--sidebar-width-icon: calc(var(--sb-row) + 2 * var(--sb-pad));
+}

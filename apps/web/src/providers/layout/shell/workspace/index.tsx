@@ -1,0 +1,273 @@
+import { createWorkspaceSchema, type CreateWorkspaceInput, type Workspace } from '@lumo/shared';
+import { Check, ChevronDown, Ellipsis, Plus } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
+import { workspacesApi } from '@/api';
+import {
+	Avatar,
+	Badge,
+	Button,
+	Dialog,
+	Field,
+	Form,
+	Input,
+	Menu,
+	useForm,
+	type MenuEntry,
+} from '@/components';
+import { useHttp } from '@/hooks';
+import { workspaceHref } from '@/lib';
+import { paths } from '@/paths';
+import { useAuth } from '@/providers/auth';
+import { attempt } from '@/providers/edits';
+
+const RECENTS_PREFIX = 'lumo:workspace-recents:';
+
+const darkAvatar = 'bg-neutral-500 text-white';
+
+const readRecents = (userId: string): string[] => {
+	try {
+		const raw = window.localStorage.getItem(`${RECENTS_PREFIX}${userId}`);
+		const parsed: unknown = raw === null ? [] : JSON.parse(raw);
+		return Array.isArray(parsed)
+			? parsed.filter((value): value is string => typeof value === 'string')
+			: [];
+	} catch {
+		return [];
+	}
+};
+
+const writeRecents = ({ userId, ids }: { userId: string; ids: string[] }): void => {
+	try {
+		window.localStorage.setItem(`${RECENTS_PREFIX}${userId}`, JSON.stringify(ids));
+	} catch {
+		// Storage can be unavailable in private or sandboxed contexts; recency is a convenience only.
+	}
+};
+
+export const WorkspaceSwitcher = () => {
+	const navigate = useNavigate();
+	const { user, workspace, workspaces, switchWorkspace } = useAuth();
+	const [recents, setRecents] = useState<string[]>([]);
+	const [allOpen, setAllOpen] = useState(false);
+	const [createOpen, setCreateOpen] = useState(false);
+	const form = useForm();
+
+	useEffect(() => {
+		if (user === null) {
+			setRecents([]);
+			return;
+		}
+
+		const stored = readRecents(user.id);
+		const current = workspace?.id;
+		if (current === undefined || stored[0] === current) {
+			setRecents(stored);
+			return;
+		}
+
+		const next = [current, ...stored.filter((id) => id !== current)].slice(0, 12);
+		writeRecents({ userId: user.id, ids: next });
+		setRecents(next);
+	}, [user, workspace?.id]);
+
+	const recent = useMemo(() => {
+		if (workspace === null) return [];
+
+		const byId = new Map(workspaces.map((entry) => [entry.id, entry]));
+		const seen = new Set([workspace.id]);
+		const ordered: Workspace[] = [];
+
+		for (const id of [...recents, ...workspaces.map((entry) => entry.id)]) {
+			if (seen.has(id)) continue;
+
+			const entry = byId.get(id);
+			if (entry === undefined) continue;
+
+			seen.add(id);
+			ordered.push(entry);
+			if (ordered.length === 3) break;
+		}
+
+		return ordered;
+	}, [recents, workspace, workspaces]);
+
+	const switchTo = (entry: Workspace) => {
+		if (workspace === null || entry.id === workspace.id) return;
+
+		attempt(() => {
+			void switchWorkspace(entry.id).then(() => {
+				setAllOpen(false);
+				navigate(workspaceHref({ slug: entry.slug, path: paths.overview }));
+			});
+		});
+	};
+
+	const create = useHttp({
+		form,
+		endpoint: async (input: CreateWorkspaceInput) => {
+			const created = await workspacesApi.create(input);
+			await switchWorkspace(created.id);
+			return created;
+		},
+		successMessage: 'Workspace created',
+		onSuccess: (created) => {
+			form.reset();
+			setCreateOpen(false);
+			setAllOpen(false);
+			navigate(workspaceHref({ slug: created.slug, path: paths.overview }));
+		},
+	});
+
+	if (workspace === null) return null;
+
+	const items: MenuEntry[] = [
+		{
+			type: 'content',
+			content: (
+				<div
+					data-slot="workspace-switcher-current"
+					className="mx-1 my-0.5 flex items-center gap-2 rounded-md bg-accent px-3 py-1"
+				>
+					<Avatar alt={workspace.name} size="sm" shape="square" className={darkAvatar} />
+					<span className="min-w-0 flex-1 truncate text-sm font-medium">{workspace.name}</span>
+					<Check className="size-4 shrink-0 text-foreground" />
+				</div>
+			),
+		},
+		...(recent.length === 0
+			? []
+			: [
+					{
+						type: 'content',
+						separatorBefore: true,
+						content: (
+							<div className="px-4 py-2 text-xs leading-4 font-medium text-muted-foreground select-none">
+								Recent
+							</div>
+						),
+					} satisfies MenuEntry,
+					...recent.map((entry): MenuEntry => ({
+						label: entry.name,
+						icon: <Avatar alt={entry.name} size="sm" shape="square" className={darkAvatar} />,
+						onClick: () => {
+							switchTo(entry);
+						},
+					})),
+				]),
+		{
+			label: 'View all',
+			icon: <Ellipsis />,
+			separatorBefore: recent.length === 0,
+			onClick: () => {
+				setAllOpen(true);
+			},
+		},
+	];
+
+	return (
+		<>
+			<Menu
+				side="bottom"
+				align="start"
+				className="min-w-64"
+				trigger={
+					<Button
+						variant="ghost"
+						size="sm"
+						className="h-(--sb-row) min-w-0 max-w-full gap-(--sb-gap) px-(--sb-inset)"
+						aria-label={`Switch workspace (${workspace.name})`}
+					>
+						<Avatar alt={workspace.name} size="sm" shape="square" className={darkAvatar} />
+						<span className="min-w-0 truncate text-left">{workspace.name}</span>
+						<ChevronDown className="size-(--sb-icon) shrink-0 text-muted-foreground" />
+					</Button>
+				}
+				items={items}
+			/>
+
+			<Dialog
+				open={allOpen}
+				onOpenChange={(next) => {
+					setAllOpen(next);
+					if (!next) {
+						setCreateOpen(false);
+						form.reset();
+					}
+				}}
+				title="Workspaces"
+				description="Switch between your workspaces or create a new one."
+				className="w-[32rem] max-w-[calc(100dvw-2rem)]"
+				footer={
+					<Button icon={<Plus />} onClick={() => setCreateOpen(true)}>
+						Create workspace
+					</Button>
+				}
+			>
+				<div className="flex flex-col gap-2">
+					{workspaces.map((entry) => (
+						<Button
+							key={entry.id}
+							variant="ghost"
+							pressable={false}
+							disabled={entry.id === workspace.id}
+							className="h-auto w-full justify-start gap-3 px-2 py-2 whitespace-normal"
+							onClick={() => {
+								switchTo(entry);
+							}}
+						>
+							<Avatar alt={entry.name} size="sm" shape="square" className={darkAvatar} />
+							<span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
+								<span className="truncate text-sm font-medium">{entry.name}</span>
+								<span className="truncate text-xs text-muted-foreground">{entry.slug}</span>
+							</span>
+							{entry.id === workspace.id && <Badge variant="secondary">Current</Badge>}
+						</Button>
+					))}
+				</div>
+			</Dialog>
+			<Dialog
+				open={createOpen}
+				onOpenChange={(next) => {
+					setCreateOpen(next);
+					if (!next) form.reset();
+				}}
+				backdropProps={{ className: 'z-[55]' }}
+				viewportProps={{ className: 'z-[60]' }}
+				title="Create workspace"
+				description="You will be its owner. Its handle cannot be changed later."
+				footer={
+					<>
+						<Button
+							variant="outline"
+							disabled={create.loading}
+							onClick={() => setCreateOpen(false)}
+						>
+							Cancel
+						</Button>
+						<Button loading={create.loading} onClick={form.submit}>
+							Create workspace
+						</Button>
+					</>
+				}
+			>
+				<Form
+					form={form}
+					schema={createWorkspaceSchema}
+					onSubmit={async (values) => (await create.fetchData(values))?.ok === true}
+				>
+					<Field name="name" label="Name">
+						<Input autoComplete="off" placeholder="Acme" />
+					</Field>
+					<Field
+						name="slug"
+						label="Workspace handle"
+						description="Lowercase letters, numbers and hyphens. This cannot be changed later."
+					>
+						<Input autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="acme" />
+					</Field>
+				</Form>
+			</Dialog>
+		</>
+	);
+};

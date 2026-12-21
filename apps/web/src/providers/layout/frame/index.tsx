@@ -18,14 +18,15 @@ import type { LayoutNavEntry } from './types';
 
 export const layoutVariants = tv({
 	slots: {
-		root: 'flex h-svh w-full overflow-hidden bg-layout-background',
+		root: 'layout-shell flex h-svh w-full overflow-hidden bg-layout-background',
 		main: 'flex min-h-0 min-w-0 flex-1 flex-col',
+		frame: 'flex min-h-0 min-w-0 flex-1 flex-col',
 		surface: cn('relative flex min-w-0 flex-1 flex-col', scrollArea),
 	},
 	variants: {
 		variant: {
 			default: {
-				main: 'md:p-2 md:ps-0',
+				frame: 'md:p-2 md:ps-0',
 				surface:
 					'bg-layout-content text-card-foreground [--surface:var(--layout-content)] md:rounded-xl',
 			},
@@ -54,6 +55,7 @@ type IPropsType = Omit<ComponentProps<'div'>, 'title' | 'onSelect'> & {
 	collapsed?: boolean;
 	onCollapsedChange?: (collapsed: boolean) => void;
 	resetScrollKey?: string;
+	header?: ReactNode;
 };
 
 function LayoutRoot({
@@ -71,15 +73,17 @@ function LayoutRoot({
 	collapsed,
 	onCollapsedChange,
 	resetScrollKey,
+	header,
 	className,
 	children,
 	...props
 }: IPropsType) {
-	const { root, main, surface } = layoutVariants({ variant });
+	const { root, main, frame, surface } = layoutVariants({ variant });
 	const [uncontrolled, setUncontrolled] = useState(defaultCollapsed);
 	const isCollapsed = collapsed ?? uncontrolled;
 	const surfaceRef = useRef<HTMLElement>(null);
 	const shownKey = useRef(resetScrollKey);
+	const hasHeader = header !== undefined && header !== null && header !== false;
 
 	useLayoutEffect(() => {
 		if (shownKey.current === resetScrollKey) return;
@@ -129,6 +133,7 @@ function LayoutRoot({
 				onToggle={toggle}
 			/>
 			<div data-slot="layout-main" className={main()}>
+				{header}
 				{nav !== undefined && (
 					<MobileNavigation
 						nav={nav}
@@ -142,9 +147,11 @@ function LayoutRoot({
 						resetScrollKey={resetScrollKey}
 					/>
 				)}
-				<main ref={surfaceRef} data-slot="layout-surface" className={surface()}>
-					{children}
-				</main>
+				<div data-slot="layout-frame" className={cn(frame(), hasHeader && 'md:pt-0')}>
+					<main ref={surfaceRef} data-slot="layout-surface" className={surface()}>
+						{children}
+					</main>
+				</div>
 			</div>
 		</div>
 	);
