@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Input } from '@/components';
+import { Input, type InputVariant } from '@/components';
 import type { Demo, DemoProps } from '../../../registry';
 import { lines, offOf, onOf } from '../../util';
 
@@ -9,6 +9,7 @@ const Specimen = ({ props }: { props: DemoProps }) => {
 
 	return (
 		<Input
+			variant={(props.variant as InputVariant | undefined) ?? 'outline'}
 			value={value}
 			onChange={(event) => setValue(event.target.value)}
 			placeholder="name@company.com"
@@ -30,13 +31,18 @@ const Stage = ({ props }: { props: DemoProps }) => (
 const demo: Demo = {
 	overview: 'compact',
 	controls: {
+		variant: {
+			kind: 'choice',
+			options: ['outline', 'filled', 'soft', 'ghost', 'underline'],
+			hint: 'outline is the framed field; filled tints it; soft is a muted fill with a hover edge; ghost drops the frame; underline keeps only the bottom rule',
+		},
 		clearable: { label: 'clearable', hint: 'a clear button, once there is text' },
 		invalid: { label: 'invalid', hint: 'aria-invalid: the edge turns destructive' },
 		loading: { label: 'loading', hint: 'a spinner in the clear slot; the value holds' },
 		disabled: { label: 'disabled', hint: 'half opacity, out of the tab order' },
 		readOnly: { label: 'readOnly', hint: 'tinted, focusable, not editable' },
 	},
-	props: { clearable: true },
+	props: { variant: 'outline', clearable: true },
 	Stage,
 	usage: (props) =>
 		lines(
@@ -44,6 +50,9 @@ const demo: Demo = {
 			'',
 			'return (',
 			'  <Input',
+			typeof props.variant === 'string' &&
+				props.variant !== 'outline' &&
+				`    variant=${JSON.stringify(props.variant)}`,
 			'    value={name}',
 			'    onChange={(event) => setName(event.target.value)}',
 			'    placeholder="name@company.com"',

@@ -1,12 +1,12 @@
-import { Boxes, FlaskConical, LayoutGrid, Palette, Ruler, Search } from 'lucide-react';
+import { Boxes, FlaskConical, LayoutGrid, Palette, Ruler } from 'lucide-react';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router';
-import { Button, inputVariants } from '@/components';
 import { cn } from '@/lib/utils';
 import { Layout, type LayoutNavEntry } from '@/providers/layout';
+import { SearchTrigger } from '@/providers/search';
 import { ThemeToggle } from '@/providers/theme';
 import { components } from './components/manifest';
-import { DesignSearch, SearchShortcut } from './search';
+import { DesignSearch } from './search';
 import { TokenEditorProvider } from './tokens/editor';
 
 const componentHref = (name: string): string => `/design/components/${name}`;
@@ -81,24 +81,6 @@ const keysByHref = (entries: LayoutNavEntry[]): Map<string, string> =>
 
 const selectedKeys = keysByHref(nav);
 
-const SearchRow = ({ onOpen, shortcut }: { onOpen: () => void; shortcut: string }) => (
-	<Button
-		variant="ghost"
-		pressable={false}
-		className={cn(
-			inputVariants({ size: 'md' }),
-			'w-full justify-start font-normal text-muted-foreground hover:text-foreground [&_svg]:size-4',
-		)}
-		icon={<Search />}
-		aria-haspopup="dialog"
-		aria-keyshortcuts="Control+k Meta+k"
-		onClick={onOpen}
-	>
-		<span className="truncate">Search</span>
-		<SearchShortcut>{shortcut}</SearchShortcut>
-	</Button>
-);
-
 export const DesignShell = ({
 	children,
 	wide = false,
@@ -140,15 +122,14 @@ export const DesignShell = ({
 			<Layout
 				nav={nav}
 				selectedKey={selectedKeys.get(pathname)}
-				logo={
-					<span className="flex items-center gap-2">
-						<img src="/logo.svg" alt="" className="size-5 shrink-0" />
-						<span className="text-base font-semibold tracking-tight">Lumo</span>
-					</span>
-				}
+				logo={<img src="/logo.svg" alt="" className="size-5 shrink-0" />}
 				title="Design"
-				brandActions={<ThemeToggle />}
-				toolbar={<SearchRow onOpen={() => setSearchOpen(true)} shortcut={shortcut} />}
+				brandActions={
+					<>
+						<SearchTrigger onOpen={() => setSearchOpen(true)} shortcut={shortcut} />
+						<ThemeToggle />
+					</>
+				}
 				resetScrollKey={pathname}
 				footer={<span className="text-xs text-muted-foreground">dev only</span>}
 			>

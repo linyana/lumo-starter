@@ -178,6 +178,8 @@
 
 	--border-soft: oklch(0.972 0 0);
 	--input-strong: oklch(0.78 0 0);
+	--input-fill: color-mix(in oklab, var(--foreground) 5%, transparent);
+	--input-fill-hover: color-mix(in oklab, var(--foreground) 8%, transparent);
 
 	--layout-background: oklch(0.952 0 0);
 	--layout-content: oklch(0.979 0 0);

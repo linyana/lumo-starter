@@ -69,6 +69,7 @@ export function SidebarContent({
 	nav = noNav,
 	selectedKey,
 	onSelect,
+	logo,
 	title,
 	brandActions,
 	toolbar,
@@ -87,20 +88,29 @@ export function SidebarContent({
 				data-slot="layout-sidebar-header"
 				className="relative flex h-(--sb-band) shrink-0 items-center gap-(--sb-gap) px-(--sb-pad)"
 			>
-				{title !== undefined && (
+				{(title !== undefined || logo !== undefined) && (
 					<div
 						data-slot="layout-sidebar-title"
 						className={cn(
-							'flex min-w-0 flex-1 items-center overflow-hidden',
+							'flex min-w-0 flex-1 items-center gap-(--sb-gap) overflow-hidden',
+							logo !== undefined && 'text-base font-semibold tracking-tight',
 							collapsible && 'pe-(--sb-row)',
 							collapsed && 'justify-center',
 						)}
 					>
+						{!collapsed && logo !== undefined && (
+							<span data-slot="layout-sidebar-logo" className="flex shrink-0 items-center">
+								{logo}
+							</span>
+						)}
 						{!collapsed && title}
 					</div>
 				)}
 				{brandActions !== undefined && (
-					<div data-slot="layout-brand-actions" className="flex shrink-0 items-center gap-1">
+					<div
+						data-slot="layout-brand-actions"
+						className={cn('flex shrink-0 items-center gap-0', collapsible && 'me-(--sb-row)')}
+					>
 						{brandActions}
 					</div>
 				)}

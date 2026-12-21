@@ -65,7 +65,7 @@ export const clearButton = cn(
 	stateLayer,
 );
 
-const shellRing = cn(
+export const shellRing = cn(
 	'focus-visible:border-transparent focus-visible:ring-3 focus-visible:ring-(--shell-focus) focus-visible:outline-none',
 	'data-popup-open:border-transparent data-popup-open:ring-3 data-popup-open:ring-(--shell-focus)',
 	'data-pressed:border-transparent data-pressed:ring-3 data-pressed:ring-(--shell-focus)',
@@ -77,7 +77,7 @@ export const shellWithin = cn(
 	'has-data-popup-open:border-transparent has-data-popup-open:ring-3 has-data-popup-open:ring-(--shell-focus)',
 );
 
-const shellFocus = cn(
+export const shellFocus = cn(
 	'[--shell-focus:var(--input)]',
 	shellRing,
 	'failed:border-destructive',
@@ -88,7 +88,7 @@ const shellFocus = cn(
 	'failed:[--shell-focus:var(--destructive-soft)]',
 );
 
-const shellEdge = cn(
+export const shellEdge = cn(
 	'[--shell-hover:var(--input-strong)]',
 	'hover:not-focus-visible:not-data-popup-open:not-data-pressed:not-disabled:not-data-disabled:border-(--shell-hover)',
 	shellFocus,

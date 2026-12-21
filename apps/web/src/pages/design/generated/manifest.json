@@ -1166,7 +1166,7 @@
 				},
 				{
 					"name": "size",
-					"type": "\"sm\" | \"md\" | \"xs\" | \"lg\" | \"icon\" | \"default\" | \"icon-xs\" | \"icon-sm\" | \"icon-md\" | \"icon-lg\"",
+					"type": "\"sm\" | \"md\" | \"xs\" | \"lg\" | \"default\"",
 					"optional": true
 				},
 				{
@@ -1839,7 +1839,19 @@
 					"optional": true
 				}
 			],
-			"tokens": ["--foreground", "--muted", "--muted-foreground"],
+			"tokens": [
+				"--background",
+				"--border",
+				"--card",
+				"--duration-state",
+				"--foreground",
+				"--input",
+				"--input-strong",
+				"--muted",
+				"--muted-foreground",
+				"--radius",
+				"--secondary"
+			],
 			"sharedTokens": [
 				"--accent",
 				"--accent-foreground",
@@ -2380,6 +2392,42 @@
 				}
 			],
 			"tokens": ["--muted", "--muted-foreground"],
+			"sharedTokens": []
+		},
+		{
+			"name": "Breadcrumb",
+			"category": "navigation",
+			"path": "components/ui/navigation/breadcrumb",
+			"props": [
+				{
+					"name": "items",
+					"type": "BreadcrumbEntry[]",
+					"optional": false
+				},
+				{
+					"name": "className",
+					"type": "string",
+					"optional": true
+				},
+				{
+					"name": "classNames",
+					"type": "Partial<Record<BreadcrumbSlots, string>>",
+					"optional": true
+				},
+				{
+					"name": "separator",
+					"type": "ReactNode",
+					"optional": true
+				}
+			],
+			"tokens": [
+				"--duration-press",
+				"--duration-state",
+				"--ease-spring",
+				"--foreground",
+				"--muted",
+				"--muted-foreground"
+			],
 			"sharedTokens": []
 		},
 		{

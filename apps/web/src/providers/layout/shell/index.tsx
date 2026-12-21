@@ -1,10 +1,11 @@
 import { CircleUserRound, EllipsisVertical, LogOut } from 'lucide-react';
-import { useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { Avatar, Button, Menu, Spinner } from '@/components';
 import { useGlobal } from '@/hooks';
 import { AccountDialog } from '@/pages/account';
 import { useAuth } from '@/providers/auth';
+import { SearchDialog, SearchTrigger } from '@/providers/search';
 import {
 	Layout,
 	LayoutHeaderContext,
@@ -83,6 +84,11 @@ export const AppShell = ({ nav }: IPropsType) => {
 	const { collapsed, actions } = useGlobal();
 	const [loggingOut, setLoggingOut] = useState(false);
 	const [accountOpen, setAccountOpen] = useState(false);
+	const [searchOpen, setSearchOpen] = useState(false);
+	const searchShortcut = useMemo(
+		() => (/Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K'),
+		[],
+	);
 	const [header, setHeader] = useState<LayoutHeaderContent | null | undefined>(undefined);
 	const logoutStarted = useRef(false);
 	const trail = ancestorsOf({
@@ -92,6 +98,32 @@ export const AppShell = ({ nav }: IPropsType) => {
 	const current = trail.at(-1);
 	const icon = header?.icon ?? current?.icon;
 	const headerHidden = header === null || header?.hidden === true;
+
+	useEffect(() => {
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (
+				event.defaultPrevented ||
+				event.isComposing ||
+				event.repeat ||
+				event.altKey ||
+				event.shiftKey ||
+				!(event.metaKey || event.ctrlKey) ||
+				event.key.toLowerCase() !== 'k'
+			) {
+				return;
+			}
+			if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return;
+			event.preventDefault();
+			setSearchOpen(true);
+		};
+
+		window.addEventListener('keydown', onKeyDown);
+		return () => window.removeEventListener('keydown', onKeyDown);
+	}, []);
+
+	const searchTrigger = (
+		<SearchTrigger onOpen={() => setSearchOpen(true)} shortcut={searchShortcut} />
+	);
 
 	const handleLogout = async () => {
 		if (logoutStarted.current) return;
@@ -110,6 +142,8 @@ export const AppShell = ({ nav }: IPropsType) => {
 			collapsed={collapsed}
 			onCollapsedChange={(next) => actions.set({ collapsed: next })}
 			resetScrollKey={location.pathname}
+			brandActions={collapsed ? undefined : searchTrigger}
+			toolbar={collapsed ? searchTrigger : undefined}
 			footer={
 				user ? (
 					<Menu
@@ -196,6 +230,7 @@ export const AppShell = ({ nav }: IPropsType) => {
 			</LayoutHeaderContext.Provider>
 
 			<AccountDialog open={accountOpen} onOpenChange={setAccountOpen} />
+			<SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
 		</Layout>
 	);
 };

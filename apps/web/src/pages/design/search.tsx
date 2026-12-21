@@ -1,6 +1,6 @@
 import { ArrowDown, ArrowUp, ArrowUpRight, CornerDownLeft, FileText, Search } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import type { KeyboardEvent, ReactNode } from 'react';
+import type { KeyboardEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { Button, Dialog, Input } from '@/components';
 import { row } from '@/lib';
@@ -236,15 +236,3 @@ export const DesignSearch = ({ open, onOpenChange }: DesignSearchProps) => {
 		</Dialog>
 	);
 };
-
-export const SearchShortcut = ({ children }: { children: ReactNode }) => (
-	<kbd
-		aria-hidden="true"
-		className={cn(
-			'ms-auto inline-flex h-5 shrink-0 items-center rounded-sm border bg-muted/60 px-1',
-			'font-sans text-xs leading-none text-muted-foreground',
-		)}
-	>
-		{children}
-	</kbd>
-);

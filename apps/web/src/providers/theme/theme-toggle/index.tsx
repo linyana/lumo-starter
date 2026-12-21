@@ -11,6 +11,7 @@ export const ThemeToggle = () => {
 			type="button"
 			variant="ghost"
 			size="sm"
+			className="size-(--sb-row) rounded-(--sb-radius) p-0 text-muted-foreground hover:text-foreground [&_svg]:size-(--sb-icon)"
 			aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
 			aria-pressed={dark}
 			icon={dark ? <Sun /> : <Moon />}
