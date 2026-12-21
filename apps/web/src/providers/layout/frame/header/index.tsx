@@ -35,7 +35,9 @@ export function Header({
 			{(title !== undefined || description !== undefined) && (
 				<div data-slot="layout-header-text" className="flex min-w-0 flex-col gap-0.5">
 					{title !== undefined && (
-						<h1 className="truncate text-sm font-semibold tracking-tight text-foreground/70">{title}</h1>
+						<h1 className="truncate text-sm font-semibold tracking-tight text-foreground/70">
+							{title}
+						</h1>
 					)}
 					{description !== undefined && (
 						<p className="truncate text-xs text-muted-foreground">{description}</p>

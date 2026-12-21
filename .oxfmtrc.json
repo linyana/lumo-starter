@@ -20,6 +20,7 @@
 		"pnpm-lock.yaml",
 		"apps/api/migrations/",
 		"apps/api/src/prisma/contract.json",
-		"apps/api/src/prisma/contract.d.ts"
+		"apps/api/src/prisma/contract.d.ts",
+		"apps/web/src/pages/design/generated/"
 	]
 }

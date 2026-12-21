@@ -49,7 +49,7 @@ export class DbPool {
 		this.#max = poolConfig.max;
 		this.#gate = new AcquireGate({ max: poolConfig.max, acquireTimeoutMillis });
 		this.pool = createPgPool(poolConfig, {
-			...(postgresTarget.sessionSettings ?? {}),
+			...postgresTarget.sessionSettings,
 			...sessionSettings,
 		});
 		this.#gatePool();
