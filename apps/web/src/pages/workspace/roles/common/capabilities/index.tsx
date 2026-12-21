@@ -259,23 +259,23 @@ export const Capabilities = ({ defaultValue, onChange, disabled, toolbarStart }:
 
 	return (
 		<Card>
-			<div className="space-y-2">
-				{/* <div className="flex flex-wrap items-center gap-2"> */}
-				{toolbarStart}
-				<Input
-					className={toolbarStart === undefined ? 'w-full' : 'w-full'}
-					type="search"
-					aria-label="Search permissions"
-					placeholder="Search permissions"
-					value={query}
-					disabled={disabled}
-					onChange={(event) => setQuery(event.target.value)}
-					onKeyDown={(event) => {
-						if (event.key === 'Enter') event.preventDefault();
-					}}
-				/>
+			<div className="space-y-4">
+				<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+					<div className="min-w-0">{toolbarStart}</div>
+					<Input
+						className="w-full sm:max-w-xs"
+						type="search"
+						aria-label="Search permissions"
+						placeholder="Search permissions"
+						value={query}
+						disabled={disabled}
+						onChange={(event) => setQuery(event.target.value)}
+						onKeyDown={(event) => {
+							if (event.key === 'Enter') event.preventDefault();
+						}}
+					/>
+				</div>
 
-				{/* </div> */}
 				<Table
 					rows={rows}
 					rowKey={(row) => row.resource}

@@ -6,10 +6,20 @@ import {
 	type Role,
 	type UpdateRoleInput,
 } from '@lumo/shared';
-import { Pencil, Trash2 } from 'lucide-react';
+import { PencilLine, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { rolesApi } from '@/api';
-import { Button, Field, Form, RollNumber, useForm, useWatch } from '@/components';
+import {
+	ActionBar,
+	Button,
+	Card,
+	Field,
+	Form,
+	RollNumber,
+	useChanged,
+	useForm,
+	useWatch,
+} from '@/components';
 import { useHttp } from '@/hooks';
 import { useAccess } from '@/providers/access';
 import { Can } from '@/providers/auth';
@@ -33,6 +43,7 @@ export const RolePermissions = ({ role, onSaved, onDeleted }: IPropsType) => {
 	const [deleting, setDeleting] = useState(false);
 
 	const permissions = useWatch<Permission[]>({ form, name: 'permissions' }) ?? [];
+	const changed = useChanged({ form });
 
 	// A system role belongs to the code, and a reader without `role:update` gets the same page.
 	const locked = role.system || !allows({ condition: { permission: 'role:update' }, grant });
@@ -57,54 +68,55 @@ export const RolePermissions = ({ role, onSaved, onDeleted }: IPropsType) => {
 			guard={{ hint: `Role “${role.name}”`, success: 'Permissions saved' }}
 			onSubmit={async (values) => (await fetchData(values))?.ok === true}
 		>
-			<div className="space-y-4">
-				<header className="space-y-1">
-					<div className="flex flex-wrap items-start justify-between gap-3">
-						<div className="flex min-w-0 flex-wrap items-center gap-2">
-							<h2 className="truncate text-lg font-semibold">{role.name}</h2>
-							<RoleOrigin system={role.system} />
-							{!locked && (
-								<Button
-									variant="ghost"
-									size="icon-xs"
-									icon={<Pencil />}
-									aria-label={`Edit ${role.name}`}
-									onClick={() => setRenaming(true)}
-								/>
-							)}
+			<div className="space-y-5">
+				<Card>
+					<div className="flex flex-wrap items-start justify-between gap-4">
+						<div className="min-w-0 space-y-2">
+							<div className="flex min-w-0 flex-wrap items-center gap-2">
+								<h2 className="truncate text-xl font-semibold tracking-tight">{role.name}</h2>
+								<RoleOrigin system={role.system} />
+							</div>
+							<p className="max-w-2xl text-sm text-muted-foreground">
+								{locked
+									? 'Defined in code, so it can only be read here.'
+									: role.description === ''
+										? 'No description added yet.'
+										: role.description}
+							</p>
 						</div>
 
 						{!locked && (
-							<Can access={{ permission: 'role:delete' }}>
+							<div className="flex shrink-0 items-center gap-2">
 								<Button
 									variant="ghost"
-									color="destructive"
-									size="icon-sm"
-									icon={<Trash2 />}
-									aria-label={`Delete ${role.name}`}
-									onClick={() => setDeleting(true)}
+									size="icon"
+									icon={<PencilLine />}
+									aria-label={`Edit ${role.name}`}
+									onClick={() => setRenaming(true)}
 								/>
-							</Can>
+								<Can access={{ permission: 'role:delete' }}>
+									<Button
+										variant="ghost"
+										color="destructive"
+										size="icon"
+										icon={<Trash2 />}
+										aria-label={`Delete ${role.name}`}
+										onClick={() => setDeleting(true)}
+									/>
+								</Can>
+							</div>
 						)}
 					</div>
-
-					<p className="text-sm text-muted-foreground">
-						{locked
-							? 'Defined in code, so it can only be read here.'
-							: role.description === ''
-								? 'No description yet.'
-								: role.description}
-					</p>
-				</header>
+				</Card>
 
 				<section>
 					<Field name="permissions">
 						<Capabilities
 							disabled={locked || saving}
 							toolbarStart={
-								<div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-									<h3 className="text-sm font-medium">Permissions</h3>
-									<p className="text-xs text-muted-foreground">
+								<div className="space-y-0.5">
+									<h3 className="text-sm font-semibold">Permissions</h3>
+									<p className="text-xs text-muted-foreground" aria-live="polite">
 										<RollNumber value={permissions.length} /> of {PERMISSION_KEYS.length} granted
 									</p>
 								</div>
@@ -113,6 +125,20 @@ export const RolePermissions = ({ role, onSaved, onDeleted }: IPropsType) => {
 					</Field>
 				</section>
 			</div>
+
+			<ActionBar visible={changed}>
+				<p className="min-w-0 truncate text-sm">
+					Unsaved changes <span className="text-muted-foreground">· Role permissions</span>
+				</p>
+				<div className="ms-auto flex items-center gap-2">
+					<Button variant="ghost" size="sm" disabled={saving} onClick={() => form.reset()}>
+						Discard
+					</Button>
+					<Button size="sm" loading={saving} onClick={form.submit}>
+						Save changes
+					</Button>
+				</div>
+			</ActionBar>
 
 			{renaming && (
 				<RoleIdentityDialog role={role} open onOpenChange={setRenaming} onSaved={onSaved} />
