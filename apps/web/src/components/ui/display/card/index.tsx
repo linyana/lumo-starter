@@ -8,7 +8,10 @@ import {
 	CardRoot,
 	CardTitle,
 } from './parts';
+import type { CardSize } from './parts';
 import type { CardProps } from './types';
+
+const PAD: Record<CardSize, string> = { sm: 'px-4', md: 'px-6' };
 
 export const Card = ({
 	title,
@@ -34,7 +37,7 @@ export const Card = ({
 			className={cn(className, classNames?.root)}
 		>
 			{header && (
-				<CardHeader className={classNames?.header}>
+				<CardHeader className={cn(PAD[size], classNames?.header)}>
 					{title !== undefined && <CardTitle className={classNames?.title}>{title}</CardTitle>}
 					{description !== undefined && (
 						<CardDescription className={classNames?.description}>{description}</CardDescription>
@@ -43,9 +46,11 @@ export const Card = ({
 				</CardHeader>
 			)}
 			{children !== undefined && (
-				<CardContent className={classNames?.content}>{children}</CardContent>
+				<CardContent className={cn(PAD[size], classNames?.content)}>{children}</CardContent>
 			)}
-			{footer !== undefined && <CardFooter className={classNames?.footer}>{footer}</CardFooter>}
+			{footer !== undefined && (
+				<CardFooter className={cn(PAD[size], classNames?.footer)}>{footer}</CardFooter>
+			)}
 		</CardRoot>
 	);
 };

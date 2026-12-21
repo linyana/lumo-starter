@@ -1,6 +1,6 @@
 import { AUDIT_ACTION_META, type AuditAction, type AuditEvent } from '@lumo/shared';
 import { auditApi } from '@/api';
-import { Badge, List } from '@/components';
+import { Badge, Card, List } from '@/components';
 import { useQuery } from '@/hooks';
 import type { Color } from '@/lib/control';
 
@@ -54,26 +54,27 @@ export const AuditPage = () => {
 				</p>
 			</div>
 
-			<List
-				list={list}
-				variant="outlined"
-				rowKey={(event) => event.id}
-				empty={<p>Nothing has changed yet.</p>}
-				pagination={{ items: 'event' }}
-				itemRender={({ item }) => (
-					<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-						<Badge variant="soft" color={COLOR[item.action]}>
-							{AUDIT_ACTION_META[item.action]}
-						</Badge>
-						<span className="font-medium">{item.actorEmail ?? 'system'}</span>
-						<span className="text-muted-foreground">{subjectOf(item)}</span>
-						<span className="font-mono text-xs">{summaryOf(item)}</span>
-						<span className="ms-auto font-mono text-xs text-muted-foreground">
-							{new Date(item.createdAt).toLocaleString()}
-						</span>
-					</div>
-				)}
-			/>
+			<Card className="py-0" classNames={{ content: 'px-0' }}>
+				<List
+					list={list}
+					rowKey={(event) => event.id}
+					empty={<p>Nothing has changed yet.</p>}
+					pagination={{ items: 'event' }}
+					itemRender={({ item }) => (
+						<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+							<Badge variant="soft" color={COLOR[item.action]}>
+								{AUDIT_ACTION_META[item.action]}
+							</Badge>
+							<span className="font-medium">{item.actorEmail ?? 'system'}</span>
+							<span className="text-muted-foreground">{subjectOf(item)}</span>
+							<span className="font-mono text-xs">{summaryOf(item)}</span>
+							<span className="ms-auto font-mono text-xs text-muted-foreground">
+								{new Date(item.createdAt).toLocaleString()}
+							</span>
+						</div>
+					)}
+				/>
+			</Card>
 		</div>
 	);
 };

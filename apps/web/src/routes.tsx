@@ -1,4 +1,4 @@
-import { LayoutDashboard, ScrollText, Settings, ShieldCheck, Users } from 'lucide-react';
+import { LayoutDashboard, ClipboardClock, Settings, UserShield, Users } from 'lucide-react';
 import {
 	AuditPage,
 	DashboardPage,
@@ -65,13 +65,13 @@ export const routes: AppRoute[] = [
 				{
 					label: 'Roles',
 					path: paths.roles,
-					icon: ShieldCheck,
+					icon: UserShield,
 					access: { permission: 'role:read' },
 				},
 				{
 					label: 'Audit log',
 					path: paths.audit,
-					icon: ScrollText,
+					icon: ClipboardClock,
 					access: { permission: 'audit:read' },
 				},
 			],

@@ -77,7 +77,7 @@ export const ActionBar = ({
 						size="sm"
 						transition={{ layout: resize }}
 						className={cn(
-							'pointer-events-auto min-w-0 max-w-3xl overflow-clip px-(--card-pad) shadow-lg',
+							'pointer-events-auto min-w-0 max-w-3xl overflow-clip px-4 shadow-lg',
 							compact ? 'w-fit' : 'w-full',
 							className,
 						)}

@@ -7,7 +7,7 @@ export function CardFooter({ className, ...props }: CardFooterProps) {
 	return (
 		<div
 			data-slot="card-footer"
-			className={cn('flex items-center gap-2 px-(--card-pad)', className)}
+			className={cn('flex items-center gap-2 px-6', className)}
 			{...props}
 		/>
 	);

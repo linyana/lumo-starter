@@ -5,6 +5,6 @@ export type CardContentProps = ComponentProps<'div'>;
 
 export function CardContent({ className, ...props }: CardContentProps) {
 	return (
-		<div data-slot="card-content" className={cn('flex-1 px-(--card-pad)', className)} {...props} />
+		<div data-slot="card-content" className={cn('flex-1 px-6', className)} {...props} />
 	);
 }
