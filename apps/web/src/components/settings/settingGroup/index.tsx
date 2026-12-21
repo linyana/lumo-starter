@@ -10,12 +10,7 @@ import type { SettingsGroupProps } from './types';
 
 export type { SettingsGroupItem, SettingsGroupProps, SettingsGroupWidth } from './types';
 
-export const SettingsGroup = ({
-	title,
-	items,
-	surface = 'white',
-	className,
-}: SettingsGroupProps) => {
+export const SettingsGroup = ({ title, items, className }: SettingsGroupProps) => {
 	const titleId = useId();
 	const [rowKeyPrefix] = useState(() => nanoid());
 
@@ -27,7 +22,7 @@ export const SettingsGroup = ({
 			className={className}
 		>
 			{title !== undefined && <SettingsGroupTitle id={titleId}>{title}</SettingsGroupTitle>}
-			<SettingsGroupList surface={surface}>
+			<SettingsGroupList>
 				{items.map((item, index) => (
 					<SettingsGroupRow key={`${rowKeyPrefix}-${index}`} {...item} />
 				))}

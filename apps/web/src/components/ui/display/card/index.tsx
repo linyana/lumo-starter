@@ -20,7 +20,6 @@ export const Card = ({
 	footer,
 	children,
 	size = 'md',
-	surface = 'gray',
 	hoverable = false,
 	selected = false,
 	className,
@@ -31,7 +30,6 @@ export const Card = ({
 	return (
 		<CardRoot
 			size={size}
-			surface={surface}
 			hoverable={hoverable}
 			selected={selected}
 			className={cn(className, classNames?.root)}

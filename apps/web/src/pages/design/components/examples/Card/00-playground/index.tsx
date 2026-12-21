@@ -1,6 +1,5 @@
 import { Card } from '@/components';
 import type { Demo, DemoProps } from '../../../registry';
-import { choices } from '../../choice';
 import { lines, offOf, onOf, textOf } from '../../util';
 
 const Specimen = ({ props }: { props: DemoProps }) => {
@@ -8,7 +7,6 @@ const Specimen = ({ props }: { props: DemoProps }) => {
 
 	return (
 		<Card
-			surface={props.surface as 'gray'}
 			hoverable={on('hoverable')}
 			title={textOf({ props, own: 'Billing' })}
 			description={on('description') ? 'Invoices, seats and plan.' : undefined}
@@ -35,22 +33,18 @@ const Stage = ({ props }: { props: DemoProps }) => (
 const demo: Demo = {
 	overview: 'tall',
 	controls: {
-		surface: choices(['gray', 'white'], 'white when the card sits on a white panel'),
 		hoverable: { label: 'hoverable', hint: 'the edge deepens under the pointer' },
 		description: { label: 'description', hint: 'one line of why, under the title' },
 		action: { label: 'action', hint: 'a slot in the corner of the header' },
 		footer: { label: 'footer', hint: 'the meta under the body' },
 	},
-	props: { surface: 'gray', description: true, action: true, footer: true },
+	props: { description: true, action: true, footer: true },
 	text: { title: 'Title', placeholder: 'Billing' },
 	Stage,
 	usage: (props) =>
 		lines(
 			'return (',
 			'  <Card',
-			props.surface !== undefined &&
-				props.surface !== 'gray' &&
-				`    surface=${JSON.stringify(props.surface)}`,
 			`    title={${JSON.stringify(textOf({ props, own: 'Billing' }))}}`,
 			onOf({ props, key: 'description' }) && '    description="Invoices, seats and plan."',
 			onOf({ props, key: 'hoverable' }) && '    hoverable',

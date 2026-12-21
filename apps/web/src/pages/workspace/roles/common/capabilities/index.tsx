@@ -13,7 +13,6 @@ import { ChevronRight, Info } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import {
 	Button,
-	Card,
 	Checkbox,
 	Input,
 	Table,
@@ -258,7 +257,7 @@ export const Capabilities = ({ defaultValue, onChange, disabled, toolbarStart }:
 	];
 
 	return (
-		<Card>
+		<>
 			<div className="space-y-4">
 				<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 					<div className="min-w-0">{toolbarStart}</div>
@@ -285,6 +284,6 @@ export const Capabilities = ({ defaultValue, onChange, disabled, toolbarStart }:
 					empty={<p className="text-sm text-muted-foreground">Nothing matches “{query}”.</p>}
 				/>
 			</div>
-		</Card>
+		</>
 	);
 };

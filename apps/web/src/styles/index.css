@@ -34,7 +34,7 @@
 	--chart-3: oklch(0.623 0.158 262);
 	--chart-4: oklch(0.531 0.161 262);
 	--chart-5: oklch(0.446 0.139 262);
-	--sidebar: oklch(0.952 0 0);
+	--sidebar: oklch(0.965 0 0);
 	--sidebar-foreground: oklch(0.145 0 0);
 	--sidebar-primary: oklch(0.31 0.0026 282);
 	--sidebar-primary-foreground: oklch(0.985 0 0);
@@ -181,8 +181,8 @@
 	--input-fill: color-mix(in oklab, var(--foreground) 5%, transparent);
 	--input-fill-hover: color-mix(in oklab, var(--foreground) 8%, transparent);
 
-	--layout-background: oklch(0.952 0 0);
-	--layout-content: oklch(0.979 0 0);
+	--layout-background: oklch(0.965 0 0);
+	--layout-content: oklch(1 0 0);
 	--overlay: oklch(0 0 0 / 50%);
 
 	--radius-compact: 0.375rem;

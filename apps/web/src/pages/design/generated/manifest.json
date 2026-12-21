@@ -251,7 +251,13 @@
 					"optional": true
 				}
 			],
-			"tokens": ["--duration-state", "--foreground", "--muted", "--muted-foreground", "--radius"],
+			"tokens": [
+				"--duration-state",
+				"--foreground",
+				"--muted",
+				"--muted-foreground",
+				"--radius"
+			],
 			"sharedTokens": [
 				"--accent",
 				"--accent-foreground",
@@ -657,7 +663,13 @@
 					"optional": true
 				}
 			],
-			"tokens": ["--background", "--duration-state", "--muted", "--muted-foreground", "--radius"],
+			"tokens": [
+				"--background",
+				"--duration-state",
+				"--muted",
+				"--muted-foreground",
+				"--radius"
+			],
 			"sharedTokens": [
 				"--accent",
 				"--accent-foreground",
@@ -705,7 +717,9 @@
 					"optional": true
 				}
 			],
-			"tokens": ["--radius"],
+			"tokens": [
+				"--radius"
+			],
 			"sharedTokens": [
 				"--accent",
 				"--accent-foreground",
@@ -788,11 +802,6 @@
 					"optional": true
 				},
 				{
-					"name": "surface",
-					"type": "CardSurface",
-					"optional": true
-				},
-				{
 					"name": "title",
 					"type": "ReactNode",
 					"optional": true
@@ -800,7 +809,6 @@
 			],
 			"tokens": [
 				"--border",
-				"--border-soft",
 				"--card",
 				"--card-foreground",
 				"--duration-state",
@@ -848,7 +856,9 @@
 					"optional": true
 				}
 			],
-			"tokens": ["--radius"],
+			"tokens": [
+				"--radius"
+			],
 			"sharedTokens": [
 				"--accent",
 				"--accent-foreground",
@@ -963,7 +973,13 @@
 					"optional": true
 				}
 			],
-			"tokens": ["--duration-state", "--muted", "--muted-foreground", "--radius", "--ring"],
+			"tokens": [
+				"--duration-state",
+				"--muted",
+				"--muted-foreground",
+				"--radius",
+				"--ring"
+			],
 			"sharedTokens": []
 		},
 		{
@@ -971,7 +987,9 @@
 			"category": "display",
 			"path": "components/ui/display/separator",
 			"props": [],
-			"tokens": ["--border"],
+			"tokens": [
+				"--border"
+			],
 			"sharedTokens": []
 		},
 		{
@@ -1051,7 +1069,10 @@
 					"optional": true
 				}
 			],
-			"tokens": ["--muted", "--radius"],
+			"tokens": [
+				"--muted",
+				"--radius"
+			],
 			"sharedTokens": []
 		},
 		{
@@ -1080,7 +1101,10 @@
 					"optional": true
 				}
 			],
-			"tokens": ["--duration", "--radius"],
+			"tokens": [
+				"--duration",
+				"--radius"
+			],
 			"sharedTokens": []
 		},
 		{
@@ -1266,7 +1290,11 @@
 					"optional": true
 				}
 			],
-			"tokens": ["--primary", "--primary-foreground", "--radius"],
+			"tokens": [
+				"--primary",
+				"--primary-foreground",
+				"--radius"
+			],
 			"sharedTokens": [
 				"--accent",
 				"--accent-foreground",
@@ -1938,7 +1966,10 @@
 					"optional": true
 				}
 			],
-			"tokens": ["--primary", "--radius"],
+			"tokens": [
+				"--primary",
+				"--radius"
+			],
 			"sharedTokens": [
 				"--accent",
 				"--accent-foreground",
@@ -2270,7 +2301,10 @@
 					"optional": true
 				}
 			],
-			"tokens": ["--muted", "--muted-foreground"],
+			"tokens": [
+				"--muted",
+				"--muted-foreground"
+			],
 			"sharedTokens": [
 				"--accent",
 				"--accent-foreground",
@@ -2318,7 +2352,12 @@
 					"optional": true
 				}
 			],
-			"tokens": ["--background", "--duration-state", "--ease-spring", "--radius"],
+			"tokens": [
+				"--background",
+				"--duration-state",
+				"--ease-spring",
+				"--radius"
+			],
 			"sharedTokens": [
 				"--accent",
 				"--accent-foreground",
@@ -2391,7 +2430,10 @@
 					"optional": true
 				}
 			],
-			"tokens": ["--muted", "--muted-foreground"],
+			"tokens": [
+				"--muted",
+				"--muted-foreground"
+			],
 			"sharedTokens": []
 		},
 		{
@@ -2654,7 +2696,9 @@
 					"description": "Shrink the bar to its content instead of spanning the full width."
 				}
 			],
-			"tokens": ["--shadow-lg"],
+			"tokens": [
+				"--shadow-lg"
+			],
 			"sharedTokens": []
 		},
 		{
@@ -2926,7 +2970,12 @@
 					"optional": true
 				}
 			],
-			"tokens": ["--popover", "--popover-foreground", "--radius", "--shadow-lg"],
+			"tokens": [
+				"--popover",
+				"--popover-foreground",
+				"--radius",
+				"--shadow-lg"
+			],
 			"sharedTokens": [
 				"--accent",
 				"--accent-foreground",
@@ -3045,7 +3094,13 @@
 					"optional": true
 				}
 			],
-			"tokens": ["--border", "--popover", "--popover-foreground", "--radius", "--shadow-lg"],
+			"tokens": [
+				"--border",
+				"--popover",
+				"--popover-foreground",
+				"--radius",
+				"--shadow-lg"
+			],
 			"sharedTokens": []
 		},
 		{
@@ -3089,7 +3144,12 @@
 					"optional": true
 				}
 			],
-			"tokens": ["--primary", "--primary-foreground", "--radius", "--shadow-lg"],
+			"tokens": [
+				"--primary",
+				"--primary-foreground",
+				"--radius",
+				"--shadow-lg"
+			],
 			"sharedTokens": []
 		}
 	]

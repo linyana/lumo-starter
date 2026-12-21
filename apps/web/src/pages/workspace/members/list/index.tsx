@@ -77,7 +77,7 @@ export const MemberList = ({ list, roles, rolesLoading }: IPropsType) => {
 	];
 
 	return (
-		<Card>
+		<>
 			<Form form={list.form} initial={list.opened} onChange={list.write} settle={300}>
 				<Field name="search">
 					<Input placeholder="Search username or email" clearable />
@@ -118,6 +118,6 @@ export const MemberList = ({ list, roles, rolesLoading }: IPropsType) => {
 			</Form>
 
 			{panel !== null && renderOverlay({ panel, roles, closePanel, reload: list.reload })}
-		</Card>
+		</>
 	);
 };

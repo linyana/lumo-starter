@@ -12,7 +12,6 @@ import { rolesApi } from '@/api';
 import {
 	ActionBar,
 	Button,
-	Card,
 	Field,
 	Form,
 	RollNumber,
@@ -69,45 +68,43 @@ export const RolePermissions = ({ role, onSaved, onDeleted }: IPropsType) => {
 			onSubmit={async (values) => (await fetchData(values))?.ok === true}
 		>
 			<div className="space-y-5">
-				<Card>
-					<div className="flex flex-wrap items-start justify-between gap-4">
-						<div className="min-w-0 space-y-2">
-							<div className="flex min-w-0 flex-wrap items-center gap-2">
-								<h2 className="truncate text-xl font-semibold tracking-tight">{role.name}</h2>
-								<RoleOrigin system={role.system} />
-							</div>
-							<p className="max-w-2xl text-sm text-muted-foreground">
-								{locked
-									? 'Defined in code, so it can only be read here.'
-									: role.description === ''
-										? 'No description added yet.'
-										: role.description}
-							</p>
+				<div className="flex flex-wrap items-start justify-between gap-4">
+					<div className="min-w-0 space-y-2">
+						<div className="flex min-w-0 flex-wrap items-center gap-2">
+							<h2 className="truncate text-xl font-semibold tracking-tight">{role.name}</h2>
+							<RoleOrigin system={role.system} />
 						</div>
+						<p className="max-w-2xl text-sm text-muted-foreground">
+							{locked
+								? 'Defined in code, so it can only be read here.'
+								: role.description === ''
+									? 'No description added yet.'
+									: role.description}
+						</p>
+					</div>
 
-						{!locked && (
-							<div className="flex shrink-0 items-center gap-2">
+					{!locked && (
+						<div className="flex shrink-0 items-center gap-2">
+							<Button
+								variant="ghost"
+								size="md"
+								icon={<PencilLine />}
+								aria-label={`Edit ${role.name}`}
+								onClick={() => setRenaming(true)}
+							/>
+							<Can access={{ permission: 'role:delete' }}>
 								<Button
 									variant="ghost"
+									color="destructive"
 									size="md"
-									icon={<PencilLine />}
-									aria-label={`Edit ${role.name}`}
-									onClick={() => setRenaming(true)}
+									icon={<Trash2 />}
+									aria-label={`Delete ${role.name}`}
+									onClick={() => setDeleting(true)}
 								/>
-								<Can access={{ permission: 'role:delete' }}>
-									<Button
-										variant="ghost"
-										color="destructive"
-										size="md"
-										icon={<Trash2 />}
-										aria-label={`Delete ${role.name}`}
-										onClick={() => setDeleting(true)}
-									/>
-								</Can>
-							</div>
-						)}
-					</div>
-				</Card>
+							</Can>
+						</div>
+					)}
+				</div>
 
 				<section>
 					<Field name="permissions">

@@ -5,18 +5,10 @@ import { cn } from '@/lib/utils';
 export const cardVariants = tv({
 	base: [
 		'group/card flex flex-col',
-		'rounded-xl bg-card text-card-foreground [--surface:var(--card)]',
+		'rounded-xl border border-border bg-card text-card-foreground [--surface:var(--card)]',
 		'transition-[border-color,background-color,box-shadow] duration-(--duration-state)',
 	],
 	variants: {
-		surface: {
-			// Backdrop is the gray page surface (`--layout-content`): its lightness already
-			// separates the card, so a pale edge is enough.
-			gray: 'border border-border-soft',
-			// Backdrop is a white panel (dialog, popover) - same color as the card, so the edge
-			// has to carry the separation alone.
-			white: 'border border-border',
-		},
 		size: {
 			sm: 'gap-4 py-4',
 			md: 'gap-6 py-6',
@@ -24,14 +16,13 @@ export const cardVariants = tv({
 		hoverable: {
 			true: 'hover:border-foreground/15',
 		},
-		/** A ring rather than a border: the surface already spends its border on the theme edge. */
+		/** A ring rather than a border: the card already spends its border on the theme edge. */
 		selected: {
 			true: 'bg-row-selected ring-2 ring-primary/40',
 			false: '',
 		},
 	},
 	defaultVariants: {
-		surface: 'gray',
 		size: 'md',
 		hoverable: false,
 		selected: false,
@@ -42,7 +33,6 @@ export type CardRootProps = ComponentProps<'div'> & VariantProps<typeof cardVari
 
 export function CardRoot({
 	className,
-	surface = 'gray',
 	size = 'md',
 	hoverable = false,
 	selected = false,
@@ -51,11 +41,10 @@ export function CardRoot({
 	return (
 		<div
 			data-slot="card"
-			data-surface={surface}
 			data-size={size}
 			data-hoverable={hoverable ? '' : undefined}
 			data-selected={selected ? '' : undefined}
-			className={cn(cardVariants({ surface, size, hoverable, selected }), className)}
+			className={cn(cardVariants({ size, hoverable, selected }), className)}
 			{...props}
 		/>
 	);
