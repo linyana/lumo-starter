@@ -1,12 +1,12 @@
 import { CircleUserRound, SlidersHorizontal } from 'lucide-react';
 import { useState } from 'react';
-import { Dialog, Nav } from '@/components';
+import { Dialog, Nav, Separator } from '@/components';
 import { PreferenceSection } from '../preference';
 import { ProfileSection } from '../profile';
 
 const SECTIONS = [
-	{ type: 'item', key: 'profile', label: 'Profile', icon: <CircleUserRound /> },
-	{ type: 'item', key: 'preference', label: 'Preference', icon: <SlidersHorizontal /> },
+	{ key: 'profile', label: 'Profile', icon: <CircleUserRound /> },
+	{ key: 'preference', label: 'Preference', icon: <SlidersHorizontal /> },
 ] as const;
 
 type Section = (typeof SECTIONS)[number]['key'];
@@ -28,16 +28,19 @@ export const AccountDialog = ({
 			description="Your own settings. They follow you across workspaces."
 			className="h-[36rem] max-h-[calc(100dvh-2rem)] w-[56rem] max-w-[calc(100dvw-2rem)]"
 		>
-			<div className="grid gap-6 sm:grid-cols-[10rem_minmax(0,1fr)]">
-				<Nav
-					items={[...SECTIONS]}
-					selectedKey={section}
-					onSelect={(key) => {
-						setSection(key as Section);
-					}}
-					classNames={{ button: 'h-8 text-sm' }}
-				/>
-				<div className="min-w-0">
+			<div className="flex flex-col gap-6 sm:flex-row">
+				<nav aria-label="Account sections" className="sm:w-40 sm:shrink-0">
+					<Nav
+						items={[...SECTIONS]}
+						selectedKey={section}
+						onSelect={(key) => {
+							setSection(key as Section);
+						}}
+						classNames={{ group: 'p-0' }}
+					/>
+				</nav>
+				<Separator orientation="vertical" className="hidden self-stretch sm:block" />
+				<div className="min-w-0 flex-1">
 					{section === 'profile' ? <ProfileSection /> : <PreferenceSection />}
 				</div>
 			</div>
