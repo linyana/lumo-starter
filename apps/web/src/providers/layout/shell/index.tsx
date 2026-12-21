@@ -87,11 +87,11 @@ const Breadcrumb = ({ trail, pathname }: { trail: Crumb[]; pathname: string }) =
 	<nav
 		aria-label="Breadcrumb"
 		data-slot="layout-breadcrumb"
-		className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground"
+		className="flex min-w-0 items-center gap-1.5 text-sm text-muted-foreground/95"
 	>
 		{trail.map((crumb, index) => (
 			<Fragment key={crumb.key}>
-				{index > 0 && <ChevronRight aria-hidden="true" className="size-3 shrink-0 opacity-60" />}
+				{index > 0 && '/'}
 				{crumb.href === pathname ? (
 					<span aria-current="page" className="truncate text-foreground">
 						{crumb.label}
