@@ -1,4 +1,5 @@
 import {
+	Building2,
 	CircleUserRound,
 	ClipboardClock,
 	LayoutDashboard,
@@ -23,6 +24,7 @@ import {
 	RoleCreatePage,
 	RolesPage,
 	SettingsPage,
+	WorkspaceGeneralPage,
 } from '@/pages';
 import { paths } from '@/paths';
 import type { AppRoute } from '@/providers/routes';
@@ -80,6 +82,13 @@ export const routes: AppRoute[] = [
 				},
 				{
 					group: 'Workspace',
+					label: 'General',
+					path: paths.general,
+					icon: Building2,
+					access: { permission: 'workspace:update' },
+				},
+				{
+					group: 'Workspace',
 					label: 'Members',
 					path: paths.members,
 					icon: Users,
@@ -111,6 +120,12 @@ export const routes: AppRoute[] = [
 		path: paths.preference,
 		layout: 'shell',
 		page: PreferencePage,
+	},
+	{
+		path: paths.general,
+		layout: 'shell',
+		page: WorkspaceGeneralPage,
+		access: { permission: 'workspace:update' },
 	},
 	{
 		path: paths.members,

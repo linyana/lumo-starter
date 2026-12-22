@@ -1,4 +1,4 @@
-import type { CreateWorkspaceInput, Workspace } from '@lumo/shared';
+import type { CreateWorkspaceInput, UpdateWorkspaceInput, Workspace } from '@lumo/shared';
 import { api } from '@/lib';
 
 const create = (input: CreateWorkspaceInput): Promise<Workspace> =>
@@ -6,4 +6,9 @@ const create = (input: CreateWorkspaceInput): Promise<Workspace> =>
 		.post<{ workspace: Workspace }>({ url: '/workspaces', body: input })
 		.then((payload) => payload.workspace);
 
-export const workspacesApi = { create };
+const update = ({ id, ...input }: UpdateWorkspaceInput & { id: string }): Promise<Workspace> =>
+	api
+		.patch<{ workspace: Workspace }>({ url: `/workspaces/${id}`, body: input })
+		.then((payload) => payload.workspace);
+
+export const workspacesApi = { create, update };

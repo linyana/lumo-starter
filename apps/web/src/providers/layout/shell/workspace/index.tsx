@@ -1,10 +1,17 @@
-import { createWorkspaceSchema, type CreateWorkspaceInput, type Workspace } from '@lumo/shared';
+import {
+	createWorkspaceSchema,
+	randomAvatarDescriptor,
+	WORKSPACE_AVATAR_STYLES,
+	type CreateWorkspaceInput,
+	type Workspace,
+} from '@lumo/shared';
 import { Check, ChevronDown, Ellipsis, LogOut, Plus, UserRound } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { workspacesApi } from '@/api';
 import {
 	Avatar,
+	AvatarPicker,
 	Badge,
 	Button,
 	Dialog,
@@ -17,15 +24,13 @@ import {
 	type MenuEntry,
 } from '@/components';
 import { useHttp } from '@/hooks';
-import { workspaceHref } from '@/lib';
+import { avatarImageUrl, workspaceHref } from '@/lib';
 import { paths } from '@/paths';
 import { useAuth } from '@/providers/auth';
 import { attempt } from '@/providers/edits';
 import { ThemeToggle } from '@/providers/theme';
 
 const RECENTS_PREFIX = 'lumo:workspace-recents:';
-
-const darkAvatar = 'bg-neutral-500 text-white';
 
 const readRecents = (userId: string): string[] => {
 	try {
@@ -53,6 +58,9 @@ export const WorkspaceSwitcher = () => {
 	const [recents, setRecents] = useState<string[]>([]);
 	const [allOpen, setAllOpen] = useState(false);
 	const [createOpen, setCreateOpen] = useState(false);
+	const [createAvatar, setCreateAvatar] = useState(() =>
+		randomAvatarDescriptor({ styles: WORKSPACE_AVATAR_STYLES }),
+	);
 	const [loggingOut, setLoggingOut] = useState(false);
 	const logoutStarted = useRef(false);
 	const form = useForm();
@@ -110,7 +118,7 @@ export const WorkspaceSwitcher = () => {
 	const create = useHttp({
 		form,
 		endpoint: async (input: CreateWorkspaceInput) => {
-			const created = await workspacesApi.create(input);
+			const created = await workspacesApi.create({ ...input, avatar: createAvatar });
 			await switchWorkspace(created.id);
 			return created;
 		},
@@ -122,6 +130,11 @@ export const WorkspaceSwitcher = () => {
 			navigate(workspaceHref({ slug: created.slug, path: paths.overview }));
 		},
 	});
+
+	const openCreate = () => {
+		setCreateAvatar(randomAvatarDescriptor({ styles: WORKSPACE_AVATAR_STYLES }));
+		setCreateOpen(true);
+	};
 
 	const handleLogout = async () => {
 		if (logoutStarted.current) return;
@@ -137,11 +150,8 @@ export const WorkspaceSwitcher = () => {
 	const role = user?.roles[0];
 	const accountHeader =
 		user === null ? null : (
-			<div
-				data-slot="account-summary"
-				className="flex min-w-0 items-center gap-3 px-3 py-2"
-			>
-				<Avatar alt={user.username} size="lg" shape="square" className={darkAvatar} />
+			<div data-slot="account-summary" className="flex min-w-0 items-center gap-3 px-3 py-2">
+				<Avatar alt={user.username} size="lg" shape="square" src={avatarImageUrl(user.avatar)} />
 				<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 					<div className="flex min-w-0 items-center gap-2">
 						<span className="min-w-0 truncate text-sm font-semibold">{user.username}</span>
@@ -154,9 +164,7 @@ export const WorkspaceSwitcher = () => {
 							<ThemeToggle />
 						</div>
 					</div>
-					<span className="min-w-0 truncate text-xs text-muted-foreground">
-						{user.email}
-					</span>
+					<span className="min-w-0 truncate text-xs text-muted-foreground">{user.email}</span>
 				</div>
 			</div>
 		);
@@ -173,7 +181,12 @@ export const WorkspaceSwitcher = () => {
 					data-slot="workspace-switcher-current"
 					className="flex min-w-0 items-center gap-2 px-4 py-2 text-sm leading-4 select-none"
 				>
-					<Avatar alt={workspace.name} size="sm" shape="square" className={darkAvatar} />
+					<Avatar
+						alt={workspace.name}
+						size="sm"
+						shape="square"
+						src={avatarImageUrl(workspace.avatar)}
+					/>
 					<span className="min-w-0 flex-1 truncate">{workspace.name}</span>
 					<Check className="size-4 shrink-0 text-foreground" />
 				</div>
@@ -193,7 +206,14 @@ export const WorkspaceSwitcher = () => {
 					} satisfies MenuEntry,
 					...recent.map((entry): MenuEntry => ({
 						label: entry.name,
-						icon: <Avatar alt={entry.name} size="sm" shape="square" className={darkAvatar} />,
+						icon: (
+							<Avatar
+								alt={entry.name}
+								size="sm"
+								shape="square"
+								src={avatarImageUrl(entry.avatar)}
+							/>
+						),
 						onClick: () => {
 							switchTo(entry);
 						},
@@ -202,9 +222,7 @@ export const WorkspaceSwitcher = () => {
 		{
 			label: 'New workspace',
 			icon: <Plus />,
-			onClick: () => {
-				setCreateOpen(true);
-			},
+			onClick: openCreate,
 		},
 		...(hasMore
 			? [
@@ -253,7 +271,12 @@ export const WorkspaceSwitcher = () => {
 						className="h-(--sb-row) min-w-0 max-w-full gap-(--sb-gap) px-(--sb-inset)"
 						aria-label={`Switch workspace (${workspace.name})`}
 					>
-						<Avatar alt={workspace.name} size="sm" shape="square" className={darkAvatar} />
+						<Avatar
+							alt={workspace.name}
+							size="sm"
+							shape="square"
+							src={avatarImageUrl(workspace.avatar)}
+						/>
 						<span className="min-w-0 truncate text-left">{workspace.name}</span>
 						<ChevronDown className="size-(--sb-icon) shrink-0 text-muted-foreground" />
 					</Button>
@@ -274,7 +297,7 @@ export const WorkspaceSwitcher = () => {
 				description="Switch between your workspaces or create a new one."
 				className="w-[32rem] max-w-[calc(100dvw-2rem)]"
 				footer={
-					<Button icon={<Plus />} onClick={() => setCreateOpen(true)}>
+					<Button icon={<Plus />} onClick={openCreate}>
 						Create workspace
 					</Button>
 				}
@@ -291,7 +314,12 @@ export const WorkspaceSwitcher = () => {
 								switchTo(entry);
 							}}
 						>
-							<Avatar alt={entry.name} size="sm" shape="square" className={darkAvatar} />
+							<Avatar
+								alt={entry.name}
+								size="sm"
+								shape="square"
+								src={avatarImageUrl(entry.avatar)}
+							/>
 							<span className="flex min-w-0 flex-1 flex-col items-start gap-0.5 text-left">
 								<span className="truncate text-sm font-medium">{entry.name}</span>
 								<span className="truncate text-xs text-muted-foreground">{entry.slug}</span>
@@ -341,6 +369,15 @@ export const WorkspaceSwitcher = () => {
 					>
 						<Input autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="acme" />
 					</Field>
+					<div className="grid gap-2">
+						<span className="text-sm font-medium">Avatar</span>
+						<AvatarPicker
+							styles={WORKSPACE_AVATAR_STYLES}
+							shape="square"
+							value={createAvatar}
+							onChange={setCreateAvatar}
+						/>
+					</div>
 				</Form>
 			</Dialog>
 		</>

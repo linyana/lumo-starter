@@ -1079,6 +1079,16 @@
           },
           "User": {
             "fields": {
+              "avatar": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 96
+                  }
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -1208,6 +1218,9 @@
             },
             "storage": {
               "fields": {
+                "avatar": {
+                  "column": "avatar"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -1236,6 +1249,16 @@
           },
           "Workspace": {
             "fields": {
+              "avatar": {
+                "nullable": true,
+                "type": {
+                  "codecId": "sql/varchar@1",
+                  "kind": "scalar",
+                  "typeParams": {
+                    "length": 96
+                  }
+                }
+              },
               "createdAt": {
                 "nullable": false,
                 "type": {
@@ -1348,6 +1371,9 @@
             },
             "storage": {
               "fields": {
+                "avatar": {
+                  "column": "avatar"
+                },
                 "createdAt": {
                   "column": "createdAt"
                 },
@@ -2352,6 +2378,14 @@
             },
             "users": {
               "columns": {
+                "avatar": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 96
+                  }
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -2437,6 +2471,14 @@
             },
             "workspaces": {
               "columns": {
+                "avatar": {
+                  "codecId": "sql/varchar@1",
+                  "dataType": "pg/varchar",
+                  "nullable": true,
+                  "typeParams": {
+                    "length": 96
+                  }
+                },
                 "createdAt": {
                   "codecId": "pg/timestamptz-date@1",
                   "dataType": "pg/timestamptz",
@@ -2500,7 +2542,7 @@
         "kind": "postgres-schema"
       }
     },
-    "storageHash": "92d5be09a4979c266d6a890c3cf9a9867cdfb7a0b9784101a583bfc0195e2344"
+    "storageHash": "9d0fcaf0cae22a0654affcfcc43dc8242a084d26370effd4073bbe7296a5c0a7"
   },
   "execution": {
     "executionHash": "dd9e4383cc95e1070e4778b9f2a88bc831a03c9589dd141f6bc04666b4b4f18b",

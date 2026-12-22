@@ -1,5 +1,7 @@
 export * from './accordion';
 export * from './avatar';
+export * from './avatar-dialog';
+export * from './avatar-picker';
 export * from './badge';
 export * from './card';
 export * from './collapsible';

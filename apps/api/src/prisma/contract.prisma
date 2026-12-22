@@ -7,6 +7,7 @@ model User {
   email        String(storage: varchar, length: 254) @unique
   username     String(storage: varchar, length: 32) @unique
   passwordHash String
+  avatar       String(storage: varchar, length: 96)?
   createdAt    DateTime @default(now())
   updatedAt    temporal.UpdatedAt
   lastActiveAt DateTime?
@@ -24,6 +25,7 @@ model Workspace {
   id        Uuid   @id @onCreate(uuid())
   slug      String(storage: varchar, length: 32) @unique
   name      String(storage: varchar, length: 80)
+  avatar    String(storage: varchar, length: 96)?
   createdAt DateTime @default(now())
   updatedAt temporal.UpdatedAt
 

@@ -1,15 +1,32 @@
 import { updateProfileSchema } from '@lumo/shared';
-import { Avatar, Field, Form, Input, SettingsGroup, useForm } from '@/components';
+import { useEffect, useState } from 'react';
+import { AvatarDialog, Field, Form, Input, SettingsGroup, useForm } from '@/components';
 import { useHttp } from '@/hooks';
+import { USER_AVATAR_STYLES } from '@/lib';
 import { useAuth } from '@/providers/auth';
 
 export const ProfilePage = () => {
 	const { user, updateProfile } = useAuth();
 	const form = useForm();
+	const [avatar, setAvatar] = useState<string | undefined>(user?.avatar);
 
 	const autosave = useHttp({ endpoint: updateProfile, successMessage: 'Profile saved', form });
+	const saveAvatar = useHttp({ endpoint: (next: string) => updateProfile({ avatar: next }) });
+
+	useEffect(() => {
+		if (user !== null) setAvatar(user.avatar);
+	}, [user?.avatar]);
 
 	if (user === null) return null;
+
+	const changeAvatar = (next: string) => {
+		const previous = avatar;
+		setAvatar(next);
+
+		void saveAvatar.fetchData(next).then((result) => {
+			if (result !== null && !result.ok) setAvatar(previous);
+		});
+	};
 
 	return (
 		<Form
@@ -23,9 +40,18 @@ export const ProfilePage = () => {
 				items={[
 					{
 						title: 'Avatar',
-						description: 'Drawn from your username. It cannot be changed.',
+						description: 'Pick a preset or shuffle for a new set.',
 						width: 'auto',
-						content: <Avatar alt={user.username} size="lg" />,
+						content: (
+							<AvatarDialog
+								styles={USER_AVATAR_STYLES}
+								value={avatar}
+								loading={saveAvatar.loading}
+								title="Profile avatar"
+								description="Pick a preset or shuffle for a new set."
+								onChange={changeAvatar}
+							/>
+						),
 					},
 					{
 						title: 'Username',

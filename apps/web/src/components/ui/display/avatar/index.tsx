@@ -2,6 +2,8 @@ import { cn } from '@/lib/utils';
 import { AvatarFallback, AvatarImage, AvatarRoot } from './parts';
 import type { AvatarProps, AvatarShape } from './types';
 
+export type { AvatarProps, AvatarShape, AvatarSlots } from './types';
+
 const initials = (name: string): string =>
 	name
 		.trim()

@@ -1,3 +1,4 @@
+export * from './avatar';
 export * from './control';
 export * from './download';
 export * from './form';

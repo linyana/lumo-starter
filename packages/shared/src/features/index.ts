@@ -1,4 +1,5 @@
 export * from './audit';
+export * from './avatar';
 export * from './member';
 export * from './profile';
 export * from './role';

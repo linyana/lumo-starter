@@ -18,7 +18,7 @@ import type {
 } from '@prisma/orm-postgres/contract-types';
 
 export type StorageHash =
-  StorageHashBase<'92d5be09a4979c266d6a890c3cf9a9867cdfb7a0b9784101a583bfc0195e2344'>;
+  StorageHashBase<'9d0fcaf0cae22a0654affcfcc43dc8242a084d26370effd4073bbe7296a5c0a7'>;
 export type ExecutionHash =
   ExecutionHashBase<'dd9e4383cc95e1070e4778b9f2a88bc831a03c9589dd141f6bc04666b4b4f18b'>;
 export type ProfileHash =
@@ -405,6 +405,7 @@ export namespace Models {
     readonly [RelationKeys]?: 'owner';
   };
   export type public_User = {
+    avatar: FieldOutputTypes['public']['User']['avatar'];
     createdAt: FieldOutputTypes['public']['User']['createdAt'];
     email: FieldOutputTypes['public']['User']['email'];
     id: FieldOutputTypes['public']['User']['id'];
@@ -419,6 +420,7 @@ export namespace Models {
     readonly [RelationKeys]?: 'loginSessions' | 'memberships' | 'refreshTokens' | 'settings';
   };
   export type public_Workspace = {
+    avatar: FieldOutputTypes['public']['Workspace']['avatar'];
     createdAt: FieldOutputTypes['public']['Workspace']['createdAt'];
     id: FieldOutputTypes['public']['Workspace']['id'];
     name: FieldOutputTypes['public']['Workspace']['name'];
@@ -1199,6 +1201,13 @@ type ContractBase = Omit<
             };
             readonly users: {
               columns: {
+                readonly avatar: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 96 };
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -1266,6 +1275,13 @@ type ContractBase = Omit<
             };
             readonly workspaces: {
               columns: {
+                readonly avatar: {
+                  readonly dataType: 'pg/varchar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly nullable: true;
+                  readonly typeParams: { readonly length: 96 };
+                  readonly many: false;
+                };
                 readonly createdAt: {
                   readonly dataType: 'pg/timestamptz';
                   readonly codecId: 'pg/timestamptz-date@1';
@@ -2047,6 +2063,14 @@ type ContractBase = Omit<
           };
           readonly User: {
             readonly fields: {
+              readonly avatar: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 96 };
+                };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -2146,6 +2170,7 @@ type ContractBase = Omit<
               readonly table: 'users';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly avatar: { readonly column: 'avatar' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly email: { readonly column: 'email' };
                 readonly id: { readonly column: 'id' };
@@ -2158,6 +2183,14 @@ type ContractBase = Omit<
           };
           readonly Workspace: {
             readonly fields: {
+              readonly avatar: {
+                readonly nullable: true;
+                readonly type: {
+                  readonly kind: 'scalar';
+                  readonly codecId: 'sql/varchar@1';
+                  readonly typeParams: { readonly length: 96 };
+                };
+              };
               readonly createdAt: {
                 readonly nullable: false;
                 readonly type: {
@@ -2242,6 +2275,7 @@ type ContractBase = Omit<
               readonly table: 'workspaces';
               readonly namespaceId: 'public';
               readonly fields: {
+                readonly avatar: { readonly column: 'avatar' };
                 readonly createdAt: { readonly column: 'createdAt' };
                 readonly id: { readonly column: 'id' };
                 readonly name: { readonly column: 'name' };

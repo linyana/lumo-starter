@@ -3,7 +3,11 @@ import { syncAuthorizationCatalog } from '../modules/authorization/catalog/index
 import { replaceAssignments, rolesByKey } from '../modules/roles/assignments/index.js';
 import { db } from './db.js';
 
-const SEED_WORKSPACE = { slug: 'lumo', name: 'Lumo' };
+const SEED_WORKSPACE = {
+	slug: 'lumo',
+	name: 'Lumo',
+	avatar: 'landscape:lumo-workspace',
+};
 
 const SEED_USERS = [
 	{
@@ -25,7 +29,7 @@ async function main(): Promise<void> {
 
 	const workspace = await db.orm.public.Workspace.upsert({
 		create: SEED_WORKSPACE,
-		update: { name: SEED_WORKSPACE.name },
+		update: { avatar: SEED_WORKSPACE.avatar, name: SEED_WORKSPACE.name },
 		conflictOn: { slug: SEED_WORKSPACE.slug },
 	});
 
@@ -33,8 +37,13 @@ async function main(): Promise<void> {
 		const passwordHash = await argon2.hash(seed.password);
 
 		const user = await db.orm.public.User.upsert({
-			create: { email: seed.email, username: seed.username, passwordHash },
-			update: { username: seed.username, passwordHash },
+			create: {
+				email: seed.email,
+				username: seed.username,
+				passwordHash,
+				avatar: `lorelei:${seed.username}`,
+			},
+			update: { avatar: `lorelei:${seed.username}`, passwordHash, username: seed.username },
 			conflictOn: { email: seed.email },
 		});
 

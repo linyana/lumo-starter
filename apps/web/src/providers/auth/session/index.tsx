@@ -8,6 +8,7 @@ import {
 	type PatchProfileInput,
 	type RegisterInput,
 	type Session,
+	type UpdateWorkspaceInput,
 	type WithAccess,
 	type Workspace,
 } from '@lumo/shared';
@@ -21,7 +22,7 @@ import {
 	type Context,
 	type ReactNode,
 } from 'react';
-import { authApi } from '@/api';
+import { authApi, workspacesApi } from '@/api';
 import { onUnauthorized, refreshSession, setAccessToken } from '@/lib';
 import { AccessProvider } from '@/providers/access';
 
@@ -36,6 +37,7 @@ type AuthContextValue = {
 	login: (input: LoginInput) => Promise<void>;
 	register: (input: RegisterInput) => Promise<void>;
 	updateProfile: (input: PatchProfileInput) => Promise<Member>;
+	updateWorkspace: (input: UpdateWorkspaceInput) => Promise<Workspace>;
 	switchWorkspace: (workspaceId: string) => Promise<void>;
 	logout: () => Promise<void>;
 	refresh: () => Promise<void>;
@@ -116,6 +118,28 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 		return next;
 	}, []);
 
+	const updateWorkspace = useCallback(
+		async (input: UpdateWorkspaceInput): Promise<Workspace> => {
+			const workspaceId = session?.workspace?.id;
+			if (workspaceId === undefined) throw new Error('No workspace is selected');
+
+			const next = await workspacesApi.update({ id: workspaceId, ...input });
+
+			setSession((current) =>
+				current === null
+					? current
+					: {
+							...current,
+							workspace: current.workspace?.id === next.id ? next : current.workspace,
+							workspaces: current.workspaces.map((entry) => (entry.id === next.id ? next : entry)),
+						},
+			);
+
+			return next;
+		},
+		[session?.workspace?.id],
+	);
+
 	const switchWorkspace = useCallback(
 		async (workspaceId: string) => {
 			adopt(await authApi.switchWorkspace({ workspaceId }));
@@ -163,6 +187,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 			login,
 			register,
 			updateProfile,
+			updateWorkspace,
 			switchWorkspace,
 			logout,
 			refresh,
@@ -178,6 +203,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 			login,
 			register,
 			updateProfile,
+			updateWorkspace,
 			switchWorkspace,
 			logout,
 			refresh,

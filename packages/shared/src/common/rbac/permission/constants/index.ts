@@ -1,6 +1,7 @@
 import type { Permission, PermissionEntry } from '../types';
 
 export const PERMISSION_RESOURCES = [
+	{ key: 'workspace', label: 'Workspace', hint: 'Its name and appearance' },
 	{ key: 'member', label: 'Members', hint: 'Who can sign in to this workspace' },
 	{ key: 'role', label: 'Roles', hint: 'Named sets of permissions' },
 	{ key: 'audit', label: 'Audit log', hint: 'Every privilege change, appended' },
@@ -16,6 +17,7 @@ export const PERMISSION_GROUPS = [
 ] as const;
 
 export const PERMISSION_KEYS = [
+	'workspace:update',
 	'member:read',
 	'member:export',
 	'member:create',
@@ -35,6 +37,11 @@ export const PERMISSION_KEYS = [
  * holding a child grants what it refines, and never the other way round.
  */
 export const PERMISSION_CATALOG = {
+	'workspace:update': {
+		group: 'update',
+		label: 'Edit workspace',
+		hint: 'Change its name and avatar',
+	},
 	'member:read': { group: 'read', label: 'View members', hint: 'See who belongs here' },
 	'member:export': {
 		group: 'read',

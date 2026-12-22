@@ -5,6 +5,7 @@ const member = (input: Partial<Parameters<typeof memberCsvLine>[0]>) => ({
 	id: 'user-1',
 	email: 'owner@lumo.dev',
 	username: 'olivia',
+	avatar: 'notionists:olivia',
 	roles: [{ key: 'OWNER', name: 'Owner' }],
 	createdAt: '2026-01-01T00:00:00.000Z',
 	lastActiveAt: null,

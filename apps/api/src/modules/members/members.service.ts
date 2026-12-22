@@ -1,6 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import {
 	BASE_ROLE_KEY,
+	DEFAULT_USER_AVATAR_STYLE,
+	randomAvatarDescriptor,
 	SYSTEM_ROLE_META,
 	type CreateMemberInput,
 	type ListMembersQuery,
@@ -38,6 +40,7 @@ type MembershipRow = {
 		id: string;
 		email: string;
 		username: string;
+		avatar: string | null;
 		createdAt: Date;
 		lastActiveAt: Date | null;
 	} | null;
@@ -217,6 +220,7 @@ export class MembersService {
 				email: input.email,
 				username: input.username,
 				passwordHash,
+				avatar: randomAvatarDescriptor({ style: DEFAULT_USER_AVATAR_STYLE }),
 			});
 
 			const created = await tx.orm.public.Membership.create({

@@ -1,4 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import {
+	DEFAULT_USER_AVATAR_STYLE,
+	randomAvatarDescriptor,
+	WORKSPACE_AVATAR_STYLES,
+} from '@lumo/shared';
 import type {
 	AuthResult,
 	FieldError,
@@ -51,11 +56,13 @@ export class AuthService {
 				email: input.email,
 				username: input.username,
 				passwordHash,
+				avatar: randomAvatarDescriptor({ style: DEFAULT_USER_AVATAR_STYLE }),
 			});
 
 			const workspace = await tx.orm.public.Workspace.create({
 				slug: input.workspaceSlug,
 				name: input.workspaceSlug,
+				avatar: randomAvatarDescriptor({ styles: WORKSPACE_AVATAR_STYLES }),
 			});
 
 			const membership = await tx.orm.public.Membership.create({
@@ -185,7 +192,9 @@ export class AuthService {
 		const row = await this.db.orm.public.User.whereUnique({ id: userId }).first();
 		if (!row) throw new AppException('NOT_FOUND');
 
-		const patch: { email?: string; username?: string } = {};
+		const patch: { avatar?: string; email?: string; username?: string } = {};
+
+		if (input.avatar !== undefined) patch.avatar = input.avatar;
 
 		if (input.email !== undefined) {
 			if (input.email !== row.email)

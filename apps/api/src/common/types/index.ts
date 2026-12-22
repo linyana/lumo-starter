@@ -18,6 +18,7 @@ export type AuthActor = {
  * fields a session payload shows. Resolved once, where a token is minted or a session is read. */
 export type ResolvedActor = Omit<AuthActor, 'sessionId'> & {
 	username: string;
+	avatar: string | null;
 	createdAt: Date;
 	lastActiveAt: Date | null;
 };
