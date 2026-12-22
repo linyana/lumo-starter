@@ -4,12 +4,15 @@
  */
 export const paths = {
 	overview: 'overview',
+	members: 'members',
+	roles: 'roles',
+	roleCreate: 'roles/new',
 	settings: 'settings',
 	profile: 'settings/profile',
 	general: 'settings/general',
 	preference: 'settings/preference',
-	members: 'settings/members',
-	roles: 'settings/roles',
-	roleCreate: 'settings/roles/new',
+	settingsMembers: 'settings/members',
+	settingsRoles: 'settings/roles',
+	settingsRoleCreate: 'settings/roles/new',
 	audit: 'settings/audit',
 } as const;

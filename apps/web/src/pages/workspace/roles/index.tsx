@@ -7,15 +7,14 @@ import { Button, Separator } from '@/components';
 import { useInfiniteQuery } from '@/hooks';
 import { scrollFrame } from '@/lib/surface';
 import { cn } from '@/lib/utils';
-import { paths } from '@/paths';
-import { Can, useWorkspaceHref } from '@/providers/auth';
+import { Can } from '@/providers/auth';
+
 import { attempt } from '@/providers/edits';
 import { useLayoutHeader } from '@/providers/layout';
 import { RoleDetail } from './detail';
 import { RoleList } from './list';
 
 export const RolesPage = () => {
-	const href = useWorkspaceHref();
 	const query = useInfiniteQuery({ fetcher: rolesApi.list });
 	const [opened, setOpened] = useState<Role | null>(null);
 
@@ -24,12 +23,7 @@ export const RolesPage = () => {
 	useLayoutHeader({
 		actions: (
 			<Can access={{ permission: 'role:create' }}>
-				<Button
-					size="sm"
-					icon={<Plus />}
-					nativeButton={false}
-					render={<Link to={href(paths.roleCreate)} />}
-				>
+				<Button size="sm" icon={<Plus />} nativeButton={false} render={<Link to="new" />}>
 					New role
 				</Button>
 			</Can>

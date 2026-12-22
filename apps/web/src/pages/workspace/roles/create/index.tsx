@@ -3,18 +3,15 @@ import { Link, useNavigate } from 'react-router';
 import { rolesApi } from '@/api';
 import { Breadcrumb, Button, Field, Form, useForm } from '@/components';
 import { useHttp } from '@/hooks';
-import { paths } from '@/paths';
-import { useWorkspaceHref } from '@/providers/auth';
 import { useLayoutHeader } from '@/providers/layout';
 import { Capabilities } from '../common/capabilities';
 import { RoleIdentityFields } from '../common/identity-fields';
 
 export const RoleCreatePage = () => {
 	const navigate = useNavigate();
-	const href = useWorkspaceHref();
 	const form = useForm();
 
-	const listHref = href(paths.roles);
+	const listHref = '..';
 
 	/** Both ways out drop the draft first, or the guard would refuse the navigation they are for. */
 	const leave = (): void => {
