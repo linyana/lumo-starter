@@ -5,7 +5,7 @@ import {
 	type CreateWorkspaceInput,
 	type Workspace,
 } from '@lumo/shared';
-import { Check, ChevronDown, Ellipsis, LogOut, Plus, UserRound } from 'lucide-react';
+import { Check, ChevronDown, Ellipsis, LogOut, Plus, CircleUserRound } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { workspacesApi } from '@/api';
@@ -236,8 +236,8 @@ export const WorkspaceSwitcher = () => {
 				]
 			: []),
 		{
-			label: 'Account',
-			icon: <UserRound />,
+			label: 'Profile',
+			icon: <CircleUserRound />,
 			separatorBefore: true,
 			onClick: () => {
 				navigate(workspaceHref({ slug: workspace.slug, path: paths.profile }));

@@ -91,7 +91,7 @@ export function AvatarPicker({
 		<div
 			role="group"
 			aria-label={`${STYLE_LABELS[style]} avatars`}
-			className="grid grid-cols-5 gap-1.5"
+			className="grid grid-cols-4 gap-2 sm:grid-cols-6"
 		>
 			{avatarPresets({ batch, count, style }).map((preset) => {
 				const selected = preset === chosen;
@@ -104,14 +104,19 @@ export function AvatarPicker({
 						aria-pressed={selected}
 						disabled={locked}
 						className={cn(
-							'grid cursor-pointer place-items-center rounded-lg p-0.5 transition-colors duration-(--duration-state)',
-							'outline-ring hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2',
-							'aria-pressed:bg-muted aria-pressed:outline-2 aria-pressed:outline-offset-2',
+							'grid cursor-pointer place-items-center rounded-xl border border-transparent p-1.5 transition-[background-color,border-color,scale] duration-(--duration-state)',
+							'outline-ring hover:border-border hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2',
+							'aria-pressed:border-primary aria-pressed:bg-primary/8 aria-pressed:scale-[1.03] aria-pressed:outline-2 aria-pressed:outline-offset-2',
 							'disabled:cursor-not-allowed disabled:opacity-50',
 						)}
 						onClick={() => choose(preset)}
 					>
-						<Avatar alt="" shape={shape} size="lg" src={avatarImageUrl(preset)} />
+						<Avatar
+							alt=""
+							shape={shape}
+							size="lg"
+							src={avatarImageUrl(preset)}
+						/>
 					</button>
 				);
 			})}
@@ -136,19 +141,29 @@ export function AvatarPicker({
 			aria-busy={loading || undefined}
 			className={cn('relative grid gap-3', className)}
 		>
-			<div className="flex items-center gap-2">
-				<Avatar
-					alt=""
-					shape={shape}
-					size="lg"
-					src={chosen === undefined ? undefined : avatarImageUrl(chosen)}
-				/>
-				<span className="text-xs text-muted-foreground">Selected avatar</span>
+			<div className="flex items-center justify-between gap-4 rounded-xl border bg-muted/25 p-3">
+				<div className="flex min-w-0 items-center gap-3">
+					<Avatar
+						alt=""
+						shape={shape}
+						size="lg"
+						src={chosen === undefined ? undefined : avatarImageUrl(chosen)}
+						className="size-12 text-lg"
+					/>
+					<div className="min-w-0">
+						<p className="text-sm font-medium">Your new look</p>
+						<p className="truncate text-xs text-muted-foreground">Choose a preset that feels like you.</p>
+					</div>
+				</div>
+				<span className="shrink-0 rounded-full bg-primary/10 px-2 py-1 text-xs font-medium text-primary">
+					Preview
+				</span>
 			</div>
 
 			<Tabs
 				ariaLabel="Avatar style"
 				items={tabs}
+				variant="pill"
 				size="sm"
 				value={activeStyle}
 				className="gap-3"
@@ -161,8 +176,8 @@ export function AvatarPicker({
 				}}
 			/>
 
-			<div className="flex items-center justify-center gap-1">
-				<span className="text-xs text-muted-foreground">None of these fit?</span>
+			<div className="flex items-center justify-center">
+				<span className="text-xs text-muted-foreground">Not quite right?</span>
 				<Button
 					variant="link"
 					size="xs"

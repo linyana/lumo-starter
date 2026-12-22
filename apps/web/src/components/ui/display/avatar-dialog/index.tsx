@@ -102,7 +102,13 @@ export function AvatarDialog({
 				}}
 				title={title}
 				description={description}
-				className="w-[26rem] max-w-[calc(100dvw-2rem)]"
+				className="w-[34rem] max-w-[calc(100dvw-2rem)]"
+				classNames={{
+					content: 'gap-0 py-0',
+					header: 'border-b bg-muted/35 px-6 py-5',
+					body: 'px-6 py-5',
+					footer: 'border-t bg-muted/20 px-6 py-4',
+				}}
 				footer={
 					<>
 						<Button variant="outline" disabled={saving} onClick={() => setOpen(false)}>
