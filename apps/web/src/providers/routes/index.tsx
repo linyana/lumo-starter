@@ -279,15 +279,11 @@ const AuthorizedShell = () => {
 		const visible = filter(navRoutes);
 		const visibleSettings = filter(settingsChildren);
 		const settingsRoot = href(paths.settings);
-		const mainNav = navFor({ navRoutes: visible, pathname, href, filter, nested: false });
-		const settingsKey = settingsRoute === undefined ? undefined : keyFor(settingsRoute);
-		const isSettingsEntry = (entry: LayoutNavEntry): entry is LayoutNavItem =>
-			(entry.type === undefined || entry.type === 'item') && entry.key === settingsKey;
+		const primary = visible.filter((route) => route !== settingsRoute);
 
 		return {
-			nav: mainNav.filter((entry) => !isSettingsEntry(entry)),
-			bottomNav: mainNav.filter(isSettingsEntry),
-			mobileNav: navFor({ navRoutes: visible, pathname, href, filter, nested: true }),
+			nav: navFor({ navRoutes: primary, pathname, href, filter, nested: false }),
+			mobileNav: navFor({ navRoutes: primary, pathname, href, filter, nested: true }),
 			settingsEntries: groupsFor({ children: visibleSettings, href }),
 			settingsOpen:
 				visibleSettings.length > 0 &&
@@ -299,7 +295,6 @@ const AuthorizedShell = () => {
 		<EditsProvider>
 			<AppShell
 				nav={shellNav.nav}
-				bottomNav={shellNav.bottomNav}
 				mobileNav={shellNav.mobileNav}
 				subSidebar={{ open: shellNav.settingsOpen, entries: shellNav.settingsEntries }}
 			/>

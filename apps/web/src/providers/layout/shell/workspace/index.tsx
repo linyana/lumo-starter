@@ -1,6 +1,6 @@
 import { createWorkspaceSchema, type CreateWorkspaceInput, type Workspace } from '@lumo/shared';
-import { Check, ChevronDown, Ellipsis, Plus } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { Check, ChevronDown, Ellipsis, LogOut, Plus, UserRound } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { workspacesApi } from '@/api';
 import {
@@ -12,6 +12,7 @@ import {
 	Form,
 	Input,
 	Menu,
+	Spinner,
 	useForm,
 	type MenuEntry,
 } from '@/components';
@@ -20,6 +21,7 @@ import { workspaceHref } from '@/lib';
 import { paths } from '@/paths';
 import { useAuth } from '@/providers/auth';
 import { attempt } from '@/providers/edits';
+import { ThemeToggle } from '@/providers/theme';
 
 const RECENTS_PREFIX = 'lumo:workspace-recents:';
 
@@ -47,10 +49,12 @@ const writeRecents = ({ userId, ids }: { userId: string; ids: string[] }): void 
 
 export const WorkspaceSwitcher = () => {
 	const navigate = useNavigate();
-	const { user, workspace, workspaces, switchWorkspace } = useAuth();
+	const { user, workspace, workspaces, switchWorkspace, logout } = useAuth();
 	const [recents, setRecents] = useState<string[]>([]);
 	const [allOpen, setAllOpen] = useState(false);
 	const [createOpen, setCreateOpen] = useState(false);
+	const [loggingOut, setLoggingOut] = useState(false);
+	const logoutStarted = useRef(false);
 	const form = useForm();
 
 	useEffect(() => {
@@ -119,18 +123,58 @@ export const WorkspaceSwitcher = () => {
 		},
 	});
 
+	const handleLogout = async () => {
+		if (logoutStarted.current) return;
+		logoutStarted.current = true;
+		setLoggingOut(true);
+		await logout().catch(() => undefined);
+		navigate('/login', { replace: true });
+	};
+
 	if (workspace === null) return null;
 
+	const hasMore = workspaces.length > recent.length + 1;
+	const role = user?.roles[0];
+	const accountHeader =
+		user === null ? null : (
+			<div
+				data-slot="account-summary"
+				className="flex min-w-0 items-center gap-3 px-3 py-2"
+			>
+				<Avatar alt={user.username} size="lg" shape="square" className={darkAvatar} />
+				<div className="flex min-w-0 flex-1 flex-col gap-0.5">
+					<div className="flex min-w-0 items-center gap-2">
+						<span className="min-w-0 truncate text-sm font-semibold">{user.username}</span>
+						{role !== undefined && (
+							<Badge variant="secondary" className="shrink-0 text-[11px] leading-3.5">
+								{role.name}
+							</Badge>
+						)}
+						<div className="ms-auto -my-2 flex shrink-0 items-center">
+							<ThemeToggle />
+						</div>
+					</div>
+					<span className="min-w-0 truncate text-xs text-muted-foreground">
+						{user.email}
+					</span>
+				</div>
+			</div>
+		);
+
 	const items: MenuEntry[] = [
+		...(accountHeader === null
+			? []
+			: [{ type: 'content', content: accountHeader } satisfies MenuEntry]),
 		{
 			type: 'content',
+			separatorBefore: accountHeader !== null,
 			content: (
 				<div
 					data-slot="workspace-switcher-current"
-					className="mx-1 my-0.5 flex items-center gap-2 rounded-md bg-accent px-3 py-1"
+					className="flex min-w-0 items-center gap-2 px-4 py-2 text-sm leading-4 select-none"
 				>
 					<Avatar alt={workspace.name} size="sm" shape="square" className={darkAvatar} />
-					<span className="min-w-0 flex-1 truncate text-sm font-medium">{workspace.name}</span>
+					<span className="min-w-0 flex-1 truncate">{workspace.name}</span>
 					<Check className="size-4 shrink-0 text-foreground" />
 				</div>
 			),
@@ -156,13 +200,44 @@ export const WorkspaceSwitcher = () => {
 					})),
 				]),
 		{
-			label: 'View all',
-			icon: <Ellipsis />,
-			separatorBefore: recent.length === 0,
+			label: 'New workspace',
+			icon: <Plus />,
 			onClick: () => {
-				setAllOpen(true);
+				setCreateOpen(true);
 			},
 		},
+		...(hasMore
+			? [
+					{
+						label: 'View more',
+						icon: <Ellipsis />,
+						onClick: () => {
+							setAllOpen(true);
+						},
+					} satisfies MenuEntry,
+				]
+			: []),
+		{
+			label: 'Account',
+			icon: <UserRound />,
+			separatorBefore: true,
+			onClick: () => {
+				navigate(workspaceHref({ slug: workspace.slug, path: paths.profile }));
+			},
+		},
+		...(user === null
+			? []
+			: [
+					{
+						label: loggingOut ? 'Logging out…' : 'Log out',
+						icon: loggingOut ? <Spinner size={1} label="Logging out" /> : <LogOut />,
+						disabled: loggingOut,
+						closeOnClick: false,
+						onClick: () => {
+							void handleLogout();
+						},
+					} satisfies MenuEntry,
+				]),
 	];
 
 	return (
