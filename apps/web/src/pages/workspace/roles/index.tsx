@@ -26,7 +26,12 @@ export const RolesPage = () => {
 	useLayoutHeader({
 		actions: (
 			<Can access={{ permission: 'role:create' }}>
-				<Button size="sm" icon={<Plus />} nativeButton={false} render={<Link to={href(paths.roleCreate)} />}>
+				<Button
+					size="sm"
+					icon={<Plus />}
+					nativeButton={false}
+					render={<Link to={href(paths.roleCreate)} />}
+				>
 					New role
 				</Button>
 			</Can>
