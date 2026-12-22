@@ -7,6 +7,7 @@ import {
 	SlidersHorizontal,
 	UserShield,
 	Users,
+	Brain,
 } from 'lucide-react';
 import {
 	AuditPage,
@@ -121,6 +122,13 @@ export const routes: AppRoute[] = [
 					path: paths.audit,
 					icon: ClipboardClock,
 					access: { permission: 'audit:read' },
+				},
+				{
+					group: 'Agent',
+					label: 'Providers',
+					path: paths.provider,
+					icon: Brain,
+					access: { permission: 'provider:read' },
 				},
 			],
 		},

@@ -30,6 +30,7 @@ export const PERMISSION_KEYS = [
 	'audit:read',
 	'session:read',
 	'session:revoke',
+	'provider:read',
 ] as const;
 
 /**
@@ -74,5 +75,10 @@ export const PERMISSION_CATALOG = {
 		group: 'delete',
 		label: 'Sign out sessions',
 		hint: 'End an active session',
+	},
+	'provider:read': {
+		group: 'read',
+		label: 'View AI Providers',
+		hint: 'View AI Providers',
 	},
 } satisfies Record<Permission, PermissionEntry>;

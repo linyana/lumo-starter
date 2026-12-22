@@ -295,7 +295,7 @@ export const WorkspaceSwitcher = () => {
 				}}
 				title="Workspaces"
 				description="Switch between your workspaces or create a new one."
-				className="w-[32rem] max-w-[calc(100dvw-2rem)]"
+				className="w-lg max-w-[calc(100dvw-2rem)]"
 				footer={
 					<Button icon={<Plus />} onClick={openCreate}>
 						Create workspace

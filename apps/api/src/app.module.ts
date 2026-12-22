@@ -24,6 +24,7 @@ import { SessionsModule } from './modules/sessions/sessions.module.js';
 import { SettingsModule } from './modules/settings/settings.module.js';
 import { MembersModule } from './modules/members/members.module.js';
 import { WorkspacesModule } from './modules/workspaces/workspaces.module.js';
+import { ProviderModule } from './modules/providers/provider.module.js';
 
 @Module({
 	imports: [
@@ -63,6 +64,7 @@ import { WorkspacesModule } from './modules/workspaces/workspaces.module.js';
 		SessionsModule,
 		SettingsModule,
 		HealthModule,
+		ProviderModule,
 	],
 	providers: [
 		// The order is the order a request meets them: prove the grant, then count the request against

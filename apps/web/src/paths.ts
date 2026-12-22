@@ -15,4 +15,5 @@ export const paths = {
 	settingsRoles: 'settings/roles',
 	settingsRoleCreate: 'settings/roles/new',
 	audit: 'settings/audit',
+	provider: 'settings/provider'
 } as const;

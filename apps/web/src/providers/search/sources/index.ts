@@ -5,12 +5,13 @@ import {
 	Settings,
 	ShieldCheck,
 	Users,
+	Brain,
 	type LucideIcon,
 } from 'lucide-react';
 import { membersApi, rolesApi } from '@/api';
 import { paths } from '@/paths';
 
-export type SearchModuleKey = 'overview' | 'settings' | 'members' | 'roles' | 'audit';
+export type SearchModuleKey = 'overview' | 'settings' | 'members' | 'roles' | 'audit' | 'providers';
 
 export type SearchModule = {
 	key: SearchModuleKey;
@@ -59,6 +60,14 @@ export const SEARCH_MODULES: readonly SearchModule[] = [
 		icon: ScrollText,
 		path: paths.audit,
 		permission: 'audit:read',
+	},
+	{
+		key: 'providers',
+		label: 'View AI Provider',
+		hint: 'View AI Provider',
+		icon: Brain,
+		path: paths.provider,
+		permission: 'provider:read',
 	},
 ];
 

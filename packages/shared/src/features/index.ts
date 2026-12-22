@@ -6,3 +6,4 @@ export * from './role';
 export * from './session';
 export * from './setting';
 export * from './workspace';
+export * from './provider';
