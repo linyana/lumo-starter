@@ -3,7 +3,7 @@ import { Avatar, Field, Form, Input, SettingsGroup, useForm } from '@/components
 import { useHttp } from '@/hooks';
 import { useAuth } from '@/providers/auth';
 
-export const ProfileSection = () => {
+export const ProfilePage = () => {
 	const { user, updateProfile } = useAuth();
 	const form = useForm();
 

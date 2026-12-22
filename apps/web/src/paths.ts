@@ -5,6 +5,8 @@
 export const paths = {
 	overview: 'overview',
 	settings: 'settings',
+	profile: 'settings/profile',
+	preference: 'settings/preference',
 	members: 'settings/members',
 	roles: 'settings/roles',
 	roleCreate: 'settings/roles/new',

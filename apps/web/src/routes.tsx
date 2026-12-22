@@ -1,4 +1,12 @@
-import { LayoutDashboard, ClipboardClock, Settings, UserShield, Users } from 'lucide-react';
+import {
+	CircleUserRound,
+	ClipboardClock,
+	LayoutDashboard,
+	Settings,
+	SlidersHorizontal,
+	UserShield,
+	Users,
+} from 'lucide-react';
 import {
 	AuditPage,
 	DashboardPage,
@@ -9,6 +17,8 @@ import {
 	DesignTokensPage,
 	LoginPage,
 	MembersPage,
+	PreferencePage,
+	ProfilePage,
 	RegisterPage,
 	RoleCreatePage,
 	RolesPage,
@@ -57,18 +67,33 @@ export const routes: AppRoute[] = [
 			icon: Settings,
 			children: [
 				{
+					group: 'Account',
+					label: 'Preference',
+					path: paths.preference,
+					icon: SlidersHorizontal,
+				},
+				{
+					group: 'Account',
+					label: 'Profile',
+					path: paths.profile,
+					icon: CircleUserRound,
+				},
+				{
+					group: 'Workspace',
 					label: 'Members',
 					path: paths.members,
 					icon: Users,
 					access: { permission: 'member:read' },
 				},
 				{
+					group: 'Workspace',
 					label: 'Roles',
 					path: paths.roles,
 					icon: UserShield,
 					access: { permission: 'role:read' },
 				},
 				{
+					group: 'Workspace',
 					label: 'Audit log',
 					path: paths.audit,
 					icon: ClipboardClock,
@@ -76,6 +101,16 @@ export const routes: AppRoute[] = [
 				},
 			],
 		},
+	},
+	{
+		path: paths.profile,
+		layout: 'shell',
+		page: ProfilePage,
+	},
+	{
+		path: paths.preference,
+		layout: 'shell',
+		page: PreferencePage,
 	},
 	{
 		path: paths.members,

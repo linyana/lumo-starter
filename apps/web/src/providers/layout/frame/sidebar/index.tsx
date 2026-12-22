@@ -6,6 +6,7 @@ import type { LayoutNavEntry } from '../types';
 
 export type SidebarProps = {
 	nav?: LayoutNavEntry[];
+	bottomNav?: LayoutNavEntry[];
 	selectedKey?: string;
 	onSelect?: (key: string) => void;
 	logo?: ReactNode;
@@ -15,6 +16,7 @@ export type SidebarProps = {
 	footer?: ReactNode;
 	collapsible?: boolean;
 	collapsed?: boolean;
+	open?: boolean;
 	onToggle?: () => void;
 	className?: string;
 };
@@ -32,6 +34,18 @@ const row = cn(
 );
 const subRow = row;
 
+const navClassNames = {
+	root: 'gap-(--sb-section) [&_[data-slot=nav-sub-list]]:mt-0.5 [&_[data-slot=nav-sub-list]]:gap-0.5',
+	group: 'gap-0 p-0',
+	list: 'gap-0.5',
+	item: 'w-full',
+	button: row,
+	subButton: subRow,
+	subList: 'ms-4 me-2 mt-0.5 gap-0.5',
+	groupLabel: 'h-(--sb-label) pe-(--sb-inset) ps-[calc(var(--sb-inset)_+_var(--sb-nudge))]',
+	badge: 'inset-e-(--sb-inset) text-muted-foreground',
+};
+
 function RailSlot({
 	slot,
 	compact,
@@ -48,25 +62,37 @@ function RailSlot({
 	);
 }
 
-export function Sidebar({ className, collapsed = false, ...props }: SidebarProps) {
+export function Sidebar({ className, collapsed = false, open = true, ...props }: SidebarProps) {
 	return (
 		<aside
 			data-slot="layout-sidebar"
 			data-collapsed={collapsed ? '' : undefined}
+			inert={!open}
 			className={cn(
-				'hidden h-full shrink-0 flex-col bg-sidebar text-sidebar-foreground md:flex',
+				'hidden h-full shrink-0 overflow-hidden md:flex',
 				'transition-[width] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] motion-reduce:transition-none',
-				collapsed ? 'w-(--sidebar-width-icon)' : 'w-(--sidebar-width)',
+				open ? (collapsed ? 'w-(--sidebar-width-icon)' : 'w-(--sidebar-width)') : 'w-0',
 				className,
 			)}
 		>
-			<SidebarContent collapsed={collapsed} {...props} />
+			<div
+				data-slot="layout-sidebar-panel"
+				className={cn(
+					'flex h-full shrink-0 flex-col bg-sidebar text-sidebar-foreground',
+					'transition-[opacity,translate] duration-200 ease-(--ease-overlay) motion-reduce:transition-none',
+					collapsed ? 'w-(--sidebar-width-icon)' : 'w-(--sidebar-width)',
+					open ? 'translate-x-0 opacity-100' : '-translate-x-4 opacity-0',
+				)}
+			>
+				<SidebarContent collapsed={collapsed} {...props} />
+			</div>
 		</aside>
 	);
 }
 
 export function SidebarContent({
 	nav = noNav,
+	bottomNav,
 	selectedKey,
 	onSelect,
 	logo,
@@ -138,24 +164,22 @@ export function SidebarContent({
 					compact={collapsed}
 					selectedKey={selectedKey}
 					onSelect={onSelect}
-					classNames={{
-						root: 'gap-(--sb-section) [&_[data-slot=nav-sub-list]]:mt-0.5 [&_[data-slot=nav-sub-list]]:gap-0.5',
-						group: 'gap-0 p-0',
-						list: 'gap-0.5',
-						item: 'w-full',
-						button: row,
-						subButton: subRow,
-						subList: 'ms-4 me-2 mt-0.5 gap-0.5',
-						groupLabel:
-							'h-(--sb-label) pe-(--sb-inset) ps-[calc(var(--sb-inset)_+_var(--sb-nudge))]',
-						badge: 'inset-e-(--sb-inset) text-muted-foreground',
-					}}
+					classNames={navClassNames}
 				/>
 			</ScrollArea>
-			{footer !== undefined && (
-				<RailSlot slot="layout-footer" compact={collapsed}>
-					{footer}
-				</RailSlot>
+			{(footer !== undefined || bottomNav !== undefined) && (
+				<div data-slot="layout-footer" className="flex shrink-0 flex-col gap-0.5 p-(--sb-pad)">
+					{bottomNav !== undefined && (
+						<Nav
+							items={bottomNav}
+							compact={collapsed}
+							selectedKey={selectedKey}
+							onSelect={onSelect}
+							classNames={navClassNames}
+						/>
+					)}
+					{footer !== undefined && <Nav compact={collapsed}>{footer}</Nav>}
+				</div>
 			)}
 		</div>
 	);

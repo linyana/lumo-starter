@@ -397,6 +397,7 @@
  * Defined on :root so portal-rendered menus and collapsed submenus inherit the same tokens. */
 :root {
 	--sidebar-width: 16rem;
+	--sub-sidebar-width: 16rem;
 	--sb-pad: 0.5rem;
 	--sb-icon: 1rem;
 	--sb-gap: 0.5rem;

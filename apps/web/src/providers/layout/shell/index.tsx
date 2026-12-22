@@ -1,9 +1,10 @@
-import { CircleUserRound, EllipsisVertical, LogOut } from 'lucide-react';
+import { EllipsisVertical, LogOut } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router';
-import { Avatar, Button, Menu, Spinner } from '@/components';
-import { useGlobal } from '@/hooks';
-import { AccountDialog } from '@/pages/account';
+import { Avatar, Button, Menu, Nav, Spinner } from '@/components';
+import { useGlobal, useMediaQuery } from '@/hooks';
+import { workspaceHref } from '@/lib';
+import { paths } from '@/paths';
 import { useAuth } from '@/providers/auth';
 import { SearchDialog, SearchTrigger } from '@/providers/search';
 import {
@@ -14,19 +15,17 @@ import {
 } from '../frame';
 import { WorkspaceSwitcher } from './workspace';
 
-type IPropsType = {
-	nav: LayoutNavEntry[];
+type ShellSubSidebar = {
+	open: boolean;
+	entries: LayoutNavEntry[];
 };
 
-const keysByHref = (entries: LayoutNavEntry[]): Map<string, string> =>
-	new Map(
-		entries.flatMap((entry): [string, string][] => {
-			if (entry.type === 'separator' || entry.type === 'skeleton') return [];
-			if (entry.type === 'group') return [...keysByHref(entry.children)];
-			const own: [string, string][] = entry.href === undefined ? [] : [[entry.href, entry.key]];
-			return [...own, ...keysByHref(entry.children ?? [])];
-		}),
-	);
+type IPropsType = {
+	nav: LayoutNavEntry[];
+	bottomNav?: LayoutNavEntry[];
+	mobileNav?: LayoutNavEntry[];
+	subSidebar?: ShellSubSidebar;
+};
 
 type Crumb = { key: string; label: string; href: string; icon?: ReactNode };
 
@@ -39,51 +38,45 @@ type TrailNode = {
 	children?: TrailNode[];
 };
 
-const ancestorsOf = ({
+const activeCrumbOf = ({
 	entries,
 	pathname,
 }: {
 	entries: TrailNode[];
 	pathname: string;
-}): Crumb[] => {
-	let deepest: Crumb[] = [];
+}): Crumb | undefined => {
+	let deepest: Crumb | undefined;
 
-	const walk = ({ nodes, trail }: { nodes: TrailNode[]; trail: Crumb[] }): void => {
+	const walk = (nodes: TrailNode[]): void => {
 		for (const node of nodes) {
 			if (node.type === 'separator' || node.type === 'skeleton') continue;
 			if (node.type === 'group') {
-				walk({ nodes: node.children ?? [], trail });
+				walk(node.children ?? []);
 				continue;
 			}
 
-			const next =
-				node.key === undefined || node.label === undefined || node.href === undefined
-					? trail
-					: [...trail, { key: node.key, label: node.label, href: node.href, icon: node.icon }];
-
-			if (
-				node.href !== undefined &&
-				(node.href === pathname || pathname.startsWith(`${node.href}/`)) &&
-				next.length > deepest.length
-			) {
-				deepest = next;
+			if (node.key !== undefined && node.label !== undefined && node.href !== undefined) {
+				const matches = node.href === pathname || pathname.startsWith(`${node.href}/`);
+				if (matches && (deepest === undefined || node.href.length > deepest.href.length)) {
+					deepest = { key: node.key, label: node.label, href: node.href, icon: node.icon };
+				}
 			}
 
-			if (node.children !== undefined) walk({ nodes: node.children, trail: next });
+			if (node.children !== undefined) walk(node.children);
 		}
 	};
 
-	walk({ nodes: entries, trail: [] });
+	walk(entries);
 	return deepest;
 };
 
-export const AppShell = ({ nav }: IPropsType) => {
+export const AppShell = ({ nav, bottomNav, mobileNav, subSidebar }: IPropsType) => {
 	const navigate = useNavigate();
 	const location = useLocation();
-	const { user, logout } = useAuth();
+	const { workspace, user, logout } = useAuth();
 	const { collapsed, actions } = useGlobal();
+	const desktop = useMediaQuery('(min-width: 768px)');
 	const [loggingOut, setLoggingOut] = useState(false);
-	const [accountOpen, setAccountOpen] = useState(false);
 	const [searchOpen, setSearchOpen] = useState(false);
 	const searchShortcut = useMemo(
 		() => (/Mac|iPhone|iPad/.test(navigator.userAgent) ? '⌘ K' : 'Ctrl K'),
@@ -91,13 +84,36 @@ export const AppShell = ({ nav }: IPropsType) => {
 	);
 	const [header, setHeader] = useState<LayoutHeaderContent | null | undefined>(undefined);
 	const logoutStarted = useRef(false);
-	const trail = ancestorsOf({
-		entries: nav as TrailNode[],
+	const lastPage = useRef<string | null>(null);
+	const subSidebarOpen = subSidebar?.open === true;
+	const subEntries = (subSidebar?.entries ?? []) as TrailNode[];
+	const desktopNav = [...nav, ...(bottomNav ?? [])] as TrailNode[];
+	const selectedKey = activeCrumbOf({
+		entries: desktopNav,
+		pathname: location.pathname,
+	})?.key;
+	const mobileSelectedKey = activeCrumbOf({
+		entries: [
+			...(mobileNav ?? nav),
+			...(mobileNav === undefined ? (bottomNav ?? []) : []),
+		] as TrailNode[],
+		pathname: location.pathname,
+	})?.key;
+	const subSelectedKey = activeCrumbOf({
+		entries: subEntries,
+		pathname: location.pathname,
+	})?.key;
+	const current = activeCrumbOf({
+		entries: [...desktopNav, ...subEntries],
 		pathname: location.pathname,
 	});
-	const current = trail.at(-1);
 	const icon = header?.icon ?? current?.icon;
 	const headerHidden = header === null || header?.hidden === true;
+
+	useEffect(() => {
+		if (subSidebarOpen) return;
+		lastPage.current = location.pathname;
+	}, [subSidebarOpen, location.pathname]);
 
 	useEffect(() => {
 		const onKeyDown = (event: KeyboardEvent) => {
@@ -125,6 +141,12 @@ export const AppShell = ({ nav }: IPropsType) => {
 		<SearchTrigger onOpen={() => setSearchOpen(true)} shortcut={searchShortcut} />
 	);
 
+	const closeSubSidebar = () => {
+		const fallback =
+			workspace === null ? '/' : workspaceHref({ slug: workspace.slug, path: paths.overview });
+		navigate(lastPage.current ?? fallback);
+	};
+
 	const handleLogout = async () => {
 		if (logoutStarted.current) return;
 		logoutStarted.current = true;
@@ -136,11 +158,32 @@ export const AppShell = ({ nav }: IPropsType) => {
 	return (
 		<Layout
 			nav={nav}
-			selectedKey={keysByHref(nav).get(location.pathname)}
+			bottomNav={bottomNav}
+			mobileNav={mobileNav}
+			selectedKey={selectedKey}
+			mobileSelectedKey={mobileSelectedKey}
 			title={<WorkspaceSwitcher />}
 			collapsible
 			collapsed={collapsed}
 			onCollapsedChange={(next) => actions.set({ collapsed: next })}
+			subSidebar={{
+				open: subSidebarOpen && desktop,
+				title: 'Settings',
+				backLabel: 'Back',
+				onBack: closeSubSidebar,
+				children: (
+					<Nav
+						items={subSidebar?.entries ?? []}
+						selectedKey={subSelectedKey}
+						classNames={{
+							root: 'gap-(--sb-section)',
+							group: 'gap-0 p-0',
+							list: 'gap-0.5',
+							item: 'w-full',
+						}}
+					/>
+				),
+			}}
 			resetScrollKey={location.pathname}
 			brandActions={collapsed ? undefined : searchTrigger}
 			toolbar={collapsed ? searchTrigger : undefined}
@@ -166,14 +209,6 @@ export const AppShell = ({ nav }: IPropsType) => {
 										</div>
 									</div>
 								),
-							},
-							{
-								label: 'Account',
-								icon: <CircleUserRound />,
-								separatorBefore: true,
-								onClick: () => {
-									setAccountOpen(true);
-								},
 							},
 							{
 								label: loggingOut ? 'Logging out…' : 'Log out',
@@ -229,7 +264,6 @@ export const AppShell = ({ nav }: IPropsType) => {
 				</Layout.Content>
 			</LayoutHeaderContext.Provider>
 
-			<AccountDialog open={accountOpen} onOpenChange={setAccountOpen} />
 			<SearchDialog open={searchOpen} onOpenChange={setSearchOpen} />
 		</Layout>
 	);

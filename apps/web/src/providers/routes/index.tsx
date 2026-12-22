@@ -20,6 +20,7 @@ import { EditsProvider } from '@/providers/edits';
 import {
 	AppShell,
 	type LayoutNavEntry,
+	type LayoutNavGroup,
 	type LayoutNavItem,
 	type LayoutNavSeparator,
 	type LayoutNavSubEntry,
@@ -116,22 +117,53 @@ const childrenFor = ({
 		toItem: (child) => childFor({ child, href }),
 	});
 
+const groupsFor = ({
+	children,
+	href,
+}: {
+	children: readonly NavChild[];
+	href: Href;
+}): LayoutNavEntry[] => {
+	const blocks: LayoutNavEntry[] = [];
+	const groups = new Map<string, LayoutNavGroup>();
+
+	for (const child of children) {
+		const item = childFor({ child, href });
+		if (child.group === undefined) {
+			blocks.push(item);
+			continue;
+		}
+
+		let group = groups.get(child.group);
+		if (group === undefined) {
+			group = { type: 'group', label: child.group, children: [] };
+			groups.set(child.group, group);
+			blocks.push(group);
+		}
+		group.children.push(item);
+	}
+
+	return blocks;
+};
+
 const itemFor = ({
 	route,
 	children,
 	href,
 	pathname,
+	nested,
 }: {
 	route: NavRoute;
 	children: LayoutNavSubEntry[];
 	href: Href;
 	pathname: string;
+	nested: boolean;
 }): LayoutNavItem => {
 	const own = href(route.path);
 	return {
 		...linkFor({ key: keyFor(route), label: route.nav.label, icon: route.nav.icon, href: own }),
-		children: children.length === 0 ? undefined : children,
-		defaultOpen: hasHref({ entries: children, href: pathname }) || undefined,
+		children: nested && children.length > 0 ? children : undefined,
+		defaultOpen: nested && hasHref({ entries: children, href: pathname }) ? true : undefined,
 	};
 };
 
@@ -142,11 +174,13 @@ const navFor = ({
 	pathname,
 	href,
 	filter,
+	nested,
 }: {
 	navRoutes: NavRoute[];
 	pathname: string;
 	href: Href;
 	filter: AccessFilter;
+	nested: boolean;
 }): LayoutNavEntry[] => {
 	const childrenOf = (route: NavRoute): LayoutNavSubEntry[] =>
 		childrenFor({ children: filter(route.nav.children ?? []), href });
@@ -167,7 +201,7 @@ const navFor = ({
 		...grouped({
 			items: section,
 			groupOf: (route) => route.nav.group,
-			toItem: (route) => itemFor({ route, pathname, href, children: childrenOf(route) }),
+			toItem: (route) => itemFor({ route, pathname, href, children: childrenOf(route), nested }),
 		}),
 	]);
 };
@@ -212,6 +246,8 @@ const routeObjectFor = (route: AppRoute): RouteObject =>
 const shellRoutes = routes.filter((route): route is ShellRoute => route.layout === 'shell');
 const bareRoutes = routes.filter((route) => route.layout === 'bare');
 const navRoutes = shellRoutes.filter((route): route is NavRoute => route.nav !== undefined);
+const settingsRoute = navRoutes.find((route) => route.path === paths.settings);
+const settingsChildren = settingsRoute?.nav?.children ?? [];
 
 const WorkspaceEntry = () => {
 	const { workspace } = useAuth();
@@ -238,20 +274,35 @@ const AuthorizedShell = () => {
 	const { pathname } = useLocation();
 
 	const current = workspace?.slug ?? '';
-	const nav = useMemo(
-		() =>
-			navFor({
-				navRoutes: filter(navRoutes),
-				pathname,
-				href: (path) => workspaceHref({ slug: current, path }),
-				filter,
-			}),
-		[current, filter, pathname],
-	);
+	const shellNav = useMemo(() => {
+		const href = (path?: string) => workspaceHref({ slug: current, path });
+		const visible = filter(navRoutes);
+		const visibleSettings = filter(settingsChildren);
+		const settingsRoot = href(paths.settings);
+		const mainNav = navFor({ navRoutes: visible, pathname, href, filter, nested: false });
+		const settingsKey = settingsRoute === undefined ? undefined : keyFor(settingsRoute);
+		const isSettingsEntry = (entry: LayoutNavEntry): entry is LayoutNavItem =>
+			(entry.type === undefined || entry.type === 'item') && entry.key === settingsKey;
+
+		return {
+			nav: mainNav.filter((entry) => !isSettingsEntry(entry)),
+			bottomNav: mainNav.filter(isSettingsEntry),
+			mobileNav: navFor({ navRoutes: visible, pathname, href, filter, nested: true }),
+			settingsEntries: groupsFor({ children: visibleSettings, href }),
+			settingsOpen:
+				visibleSettings.length > 0 &&
+				(pathname === settingsRoot || pathname.startsWith(`${settingsRoot}/`)),
+		};
+	}, [current, filter, pathname]);
 
 	return (
 		<EditsProvider>
-			<AppShell nav={nav} />
+			<AppShell
+				nav={shellNav.nav}
+				bottomNav={shellNav.bottomNav}
+				mobileNav={shellNav.mobileNav}
+				subSidebar={{ open: shellNav.settingsOpen, entries: shellNav.settingsEntries }}
+			/>
 		</EditsProvider>
 	);
 };

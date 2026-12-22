@@ -21,7 +21,7 @@ const timezoneOptions: SelectOption<string>[] = [
 	.sort((a, b) => a.localeCompare(b))
 	.map((zone) => ({ value: zone, label: zone }));
 
-export const PreferenceSection = () => {
+export const PreferencePage = () => {
 	const { theme, setTheme } = useTheme();
 	const { settings, ready, update } = useSetting();
 	const form = useForm();

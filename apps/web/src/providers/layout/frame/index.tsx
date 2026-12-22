@@ -14,6 +14,7 @@ import { Content } from './content';
 import { Header } from './header';
 import { MobileNavigation } from './mobile';
 import { Sidebar } from './sidebar';
+import { SubSidebar, type SubSidebarProps } from './sub-sidebar';
 import type { LayoutNavEntry } from './types';
 
 export const layoutVariants = tv({
@@ -43,7 +44,10 @@ export const layoutVariants = tv({
 type IPropsType = Omit<ComponentProps<'div'>, 'title' | 'onSelect'> & {
 	variant?: VariantProps<typeof layoutVariants>['variant'];
 	nav?: LayoutNavEntry[];
+	bottomNav?: LayoutNavEntry[];
+	mobileNav?: LayoutNavEntry[];
 	selectedKey?: string;
+	mobileSelectedKey?: string;
 	onSelect?: (key: string) => void;
 	logo?: ReactNode;
 	title?: ReactNode;
@@ -54,6 +58,7 @@ type IPropsType = Omit<ComponentProps<'div'>, 'title' | 'onSelect'> & {
 	defaultCollapsed?: boolean;
 	collapsed?: boolean;
 	onCollapsedChange?: (collapsed: boolean) => void;
+	subSidebar?: SubSidebarProps;
 	resetScrollKey?: string;
 	header?: ReactNode;
 };
@@ -61,7 +66,10 @@ type IPropsType = Omit<ComponentProps<'div'>, 'title' | 'onSelect'> & {
 function LayoutRoot({
 	variant = 'default',
 	nav,
+	bottomNav,
+	mobileNav,
 	selectedKey,
+	mobileSelectedKey,
 	onSelect,
 	logo,
 	title,
@@ -72,6 +80,7 @@ function LayoutRoot({
 	defaultCollapsed = false,
 	collapsed,
 	onCollapsedChange,
+	subSidebar,
 	resetScrollKey,
 	header,
 	className,
@@ -97,6 +106,8 @@ function LayoutRoot({
 		onCollapsedChange?.(next);
 	}, [isCollapsed, onCollapsedChange]);
 
+	const subSidebarOpen = subSidebar?.open === true;
+
 	useEffect(() => {
 		if (!collapsible) return;
 
@@ -121,6 +132,7 @@ function LayoutRoot({
 		>
 			<Sidebar
 				nav={nav}
+				bottomNav={bottomNav}
 				selectedKey={selectedKey}
 				onSelect={onSelect}
 				logo={logo}
@@ -130,14 +142,16 @@ function LayoutRoot({
 				footer={footer}
 				collapsible={collapsible}
 				collapsed={isCollapsed}
+				open={!subSidebarOpen}
 				onToggle={toggle}
 			/>
+			{subSidebar !== undefined && <SubSidebar {...subSidebar} />}
 			<div data-slot="layout-main" className={main()}>
 				{header}
 				{nav !== undefined && (
 					<MobileNavigation
-						nav={nav}
-						selectedKey={selectedKey}
+						nav={mobileNav ?? nav}
+						selectedKey={mobileSelectedKey ?? selectedKey}
 						onSelect={onSelect}
 						logo={logo}
 						title={title}
@@ -172,3 +186,4 @@ export type {
 	LayoutNavSubGroup,
 } from './types';
 export type { SidebarProps } from './sidebar';
+export type { SubSidebarProps } from './sub-sidebar';
