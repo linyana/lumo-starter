@@ -102,7 +102,7 @@ export function AvatarDialog({
 				}}
 				title={title}
 				description={description}
-				className="w-[34rem] max-w-[calc(100dvw-2rem)]"
+				className="w-136 max-w-[calc(100dvw-2rem)]"
 				classNames={{
 					content: 'gap-0 py-0',
 					header: 'border-b bg-muted/35 px-6 py-5',

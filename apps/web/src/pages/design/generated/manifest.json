@@ -702,69 +702,6 @@
 			]
 		},
 		{
-			"name": "AvatarDialog",
-			"category": "display",
-			"path": "components/ui/display/avatar-dialog",
-			"props": [
-				{
-					"name": "className",
-					"type": "string",
-					"optional": true
-				},
-				{
-					"name": "description",
-					"type": "ReactNode",
-					"optional": true
-				},
-				{
-					"name": "disabled",
-					"type": "boolean",
-					"optional": true
-				},
-				{
-					"name": "loading",
-					"type": "boolean",
-					"optional": true
-				},
-				{
-					"name": "onChange",
-					"type": "((value: string) => void)",
-					"optional": true
-				},
-				{
-					"name": "shape",
-					"type": "AvatarShape",
-					"optional": true
-				},
-				{
-					"name": "styles",
-					"type": "readonly (\"notionists\" | \"open-peeps\" | \"lorelei\" | \"personas\" | \"micah\" | \"landscape\" | \"planets\" | \"thumbs\" | \"waves\")[]",
-					"optional": true
-				},
-				{
-					"name": "title",
-					"type": "ReactNode",
-					"optional": true
-				},
-				{
-					"name": "triggerLabel",
-					"type": "string",
-					"optional": true
-				},
-				{
-					"name": "value",
-					"type": "string",
-					"optional": true
-				}
-			],
-			"tokens": [
-				"--duration-state",
-				"--radius",
-				"--ring"
-			],
-			"sharedTokens": []
-		},
-		{
 			"name": "AvatarPicker",
 			"category": "display",
 			"path": "components/ui/display/avatar-picker",
@@ -806,7 +743,7 @@
 				},
 				{
 					"name": "styles",
-					"type": "readonly (\"notionists\" | \"open-peeps\" | \"lorelei\" | \"personas\" | \"micah\" | \"landscape\" | \"planets\" | \"thumbs\" | \"waves\")[]",
+					"type": "readonly (\"lorelei\" | \"notionists\" | \"open-peeps\" | \"personas\" | \"micah\" | \"landscape\" | \"planets\" | \"thumbs\" | \"waves\")[]",
 					"optional": true
 				},
 				{
@@ -816,9 +753,11 @@
 				}
 			],
 			"tokens": [
+				"--border",
 				"--duration-state",
 				"--muted",
 				"--muted-foreground",
+				"--primary",
 				"--radius",
 				"--ring"
 			],

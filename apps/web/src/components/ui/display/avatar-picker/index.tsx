@@ -111,12 +111,7 @@ export function AvatarPicker({
 						)}
 						onClick={() => choose(preset)}
 					>
-						<Avatar
-							alt=""
-							shape={shape}
-							size="lg"
-							src={avatarImageUrl(preset)}
-						/>
+						<Avatar alt="" shape={shape} size="lg" src={avatarImageUrl(preset)} />
 					</button>
 				);
 			})}
@@ -152,7 +147,9 @@ export function AvatarPicker({
 					/>
 					<div className="min-w-0">
 						<p className="text-sm font-medium">Your new look</p>
-						<p className="truncate text-xs text-muted-foreground">Choose a preset that feels like you.</p>
+						<p className="truncate text-xs text-muted-foreground">
+							Choose a preset that feels like you.
+						</p>
 					</div>
 				</div>
 				<span className="shrink-0 rounded-full bg-primary/10 px-2 py-1 text-xs font-medium text-primary">

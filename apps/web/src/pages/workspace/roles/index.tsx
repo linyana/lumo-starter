@@ -4,6 +4,8 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { rolesApi } from '@/api';
 import { Button, Separator } from '@/components';
+import { paths } from '@/paths';
+import { useWorkspaceHref } from '@/providers/auth';
 import { useInfiniteQuery } from '@/hooks';
 import { scrollFrame } from '@/lib/surface';
 import { cn } from '@/lib/utils';
@@ -16,6 +18,7 @@ import { RoleList } from './list';
 
 export const RolesPage = () => {
 	const query = useInfiniteQuery({ fetcher: rolesApi.list });
+	const href = useWorkspaceHref();
 	const [opened, setOpened] = useState<Role | null>(null);
 
 	const shown = opened ?? query.items[0] ?? null;
@@ -23,7 +26,7 @@ export const RolesPage = () => {
 	useLayoutHeader({
 		actions: (
 			<Can access={{ permission: 'role:create' }}>
-				<Button size="sm" icon={<Plus />} nativeButton={false} render={<Link to="new" />}>
+				<Button size="sm" icon={<Plus />} nativeButton={false} render={<Link to={href(paths.roleCreate)} />}>
 					New role
 				</Button>
 			</Can>
