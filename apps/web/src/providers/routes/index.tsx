@@ -29,6 +29,7 @@ import {
 import { designEnabled, designHome, routes } from '@/routes';
 import { workspaceHref, workspacePath } from '@/lib';
 import { paths } from '@/paths';
+import { RouteError } from './error';
 import type { AppRoute, NavChild, NavEntry } from './types';
 import { WorkspaceScope } from './workspace-guard';
 
@@ -309,30 +310,37 @@ const shell = (
 );
 
 const router = createBrowserRouter([
-	{ path: '/', element: <RootEntry /> },
 	{
-		element: shell,
+		errorElement: <RouteError />,
 		children: [
+			{ path: '/', element: <RootEntry /> },
 			{
-				path: workspacePath,
+				element: shell,
 				children: [
-					{ index: true, element: <WorkspaceEntry /> },
 					{
-						path: ':slug',
-						element: <WorkspaceScope />,
+						path: workspacePath,
 						children: [
-							{ index: true, element: <Navigate to={paths.overview} replace /> },
-							...shellRoutes.flatMap((route): RouteObject[] =>
-								route.path === undefined ? [] : [{ path: route.path, element: elementFor(route) }],
-							),
+							{ index: true, element: <WorkspaceEntry /> },
+							{
+								path: ':slug',
+								element: <WorkspaceScope />,
+								children: [
+									{ index: true, element: <Navigate to={paths.overview} replace /> },
+									...shellRoutes.flatMap((route): RouteObject[] =>
+										route.path === undefined
+											? []
+											: [{ path: route.path, element: elementFor(route) }],
+									),
+								],
+							},
 						],
 					},
 				],
 			},
+			...bareRoutes.map(routeObjectFor),
+			{ path: '*', element: <NotFoundPage /> },
 		],
 	},
-	...bareRoutes.map(routeObjectFor),
-	{ path: '*', element: <NotFoundPage /> },
 ]);
 
 export const Routes = () => <RouterProvider router={router} />;
