@@ -12,7 +12,8 @@ import {
 import { iconSlot } from '@/lib/control';
 import { cn } from '@/lib/utils';
 import { TableContext } from '../context';
-import { headControl, TableHead, type TableFixed } from '../head';
+import { headControl } from '../cell/style';
+import { TableHead, type TableFixed } from '../head';
 
 export type TableSelection = {
 	keys: readonly string[];

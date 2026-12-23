@@ -1,10 +1,10 @@
 import { clampPage, PAGE_SIZE_DEFAULT, pageCountOf } from '@lumo/shared';
 import { useMemo, type ComponentProps } from 'react';
-import { tv, type VariantProps } from 'tailwind-variants';
-import { controlHeight, iconSlot } from '@/lib/control';
+import type { VariantProps } from 'tailwind-variants';
 import { cn } from '@/lib/utils';
 import { PaginationContext } from '../context';
 import { defaultLocale } from '../default-locale';
+import type { paginationItemVariants } from '../item';
 
 export type PaginationLocale = {
 	previous?: string;
@@ -16,25 +16,6 @@ export type PaginationLocale = {
 	nextPages?: string;
 	goTo?: string;
 };
-
-export const paginationItemVariants = tv({
-	base: [
-		'inline-flex shrink-0 items-center justify-center rounded-md',
-		'select-none whitespace-nowrap tabular-nums font-normal',
-		'transition-[color,translate,scale] duration-(--duration-state)',
-		iconSlot,
-	],
-	variants: {
-		size: {
-			sm: `${controlHeight.sm} min-w-(--control-h-sm) px-2 text-sm`,
-			md: `${controlHeight.md} min-w-(--control-h-md) px-2.5 text-sm`,
-			lg: `${controlHeight.lg} min-w-(--control-h-lg) px-3 text-base`,
-		},
-	},
-	defaultVariants: {
-		size: 'md',
-	},
-});
 
 export type PaginationRootProps = Omit<ComponentProps<'nav'>, 'onChange'> &
 	VariantProps<typeof paginationItemVariants> & {

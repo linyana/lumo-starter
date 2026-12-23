@@ -4,7 +4,7 @@ import { tv, type VariantProps } from 'tailwind-variants';
 import { controlHeight, fieldShell } from '@/lib/control';
 import { cn } from '@/lib/utils';
 
-export const comboboxInputVariants = tv({
+const comboboxInputVariants = tv({
 	base: [fieldShell, 'read-only:bg-muted', 'pe-9'],
 	variants: {
 		size: {

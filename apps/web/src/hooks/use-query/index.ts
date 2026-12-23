@@ -1,7 +1,8 @@
 import { PAGE_SIZE_DEFAULT, pageCountOf } from '@lumo/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
-import { useForm, type FormValues } from '@/components/ui/form/form';
+import type { FormValues } from '@/components/ui/form/form';
+import { useForm } from '@/components/ui/form/form/instance/hooks';
 import { sameValues } from '@/lib';
 import { useHttp } from '../use-http';
 import { textFilter } from './filter';

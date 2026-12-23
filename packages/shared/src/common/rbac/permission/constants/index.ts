@@ -6,6 +6,7 @@ export const PERMISSION_RESOURCES = [
 	{ key: 'role', label: 'Roles', hint: 'Named sets of permissions' },
 	{ key: 'audit', label: 'Audit log', hint: 'Every privilege change, appended' },
 	{ key: 'session', label: 'Login records', hint: 'Who signed in and who is online' },
+	{ key: 'provider', label: 'AI Providers', hint: 'Models the workspace can talk to' },
 ] as const;
 
 /** Only a grouping: a column says where a capability is filed, never what holding it implies. */
@@ -31,6 +32,7 @@ export const PERMISSION_KEYS = [
 	'session:read',
 	'session:revoke',
 	'provider:read',
+	'provider:create',
 ] as const;
 
 /**
@@ -80,5 +82,10 @@ export const PERMISSION_CATALOG = {
 		group: 'read',
 		label: 'View AI Providers',
 		hint: 'View AI Providers',
+	},
+	'provider:create': {
+		group: 'create',
+		label: 'Create AI Providers',
+		hint: 'Create AI Providers',
 	},
 } satisfies Record<Permission, PermissionEntry>;

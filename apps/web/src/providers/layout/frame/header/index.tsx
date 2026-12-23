@@ -54,5 +54,4 @@ export function Header({
 	);
 }
 
-export { LayoutHeaderContext, useLayoutHeader } from './context';
 export type { LayoutHeaderContent } from './context';

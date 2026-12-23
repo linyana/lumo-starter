@@ -8,7 +8,8 @@ import {
 	type CSSProperties,
 	type UIEvent,
 } from 'react';
-import { Pagination, pagerOf } from '@/components/ui/data/pagination';
+import { Pagination } from '@/components/ui/data/pagination';
+import { pagerOf } from '@/components/ui/data/pagination/pager';
 import { Skeleton } from '@/components/ui/feedback/skeleton';
 import { Spinner } from '@/components/ui/feedback/spinner';
 import { Button } from '@/components/ui/form/button';

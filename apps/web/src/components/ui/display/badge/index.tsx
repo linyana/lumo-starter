@@ -1,34 +1,11 @@
 import type { ComponentProps } from 'react';
-import { tv } from 'tailwind-variants';
-import { colorVars, emphasis, iconSlot, type Color, type Emphasis } from '@/lib/control';
+import type { Color, Emphasis } from '@/lib/control';
 import { cn } from '@/lib/utils';
+import { badgeVariants } from './variants';
 
 const LOOK = {
 	secondary: { variant: 'solid', color: 'neutral' },
 } as const;
-
-export const badgeVariants = tv({
-	base: [
-		'inline-flex shrink-0 items-center gap-1 align-middle whitespace-nowrap',
-		'rounded-md px-1.5 py-0.5',
-		'text-xs leading-4 font-medium',
-		iconSlot,
-	],
-	variants: {
-		variant: {
-			solid: emphasis.solid,
-			soft: emphasis.soft,
-			outline: emphasis.outline,
-			ghost: emphasis.ghost,
-			link: emphasis.link,
-		},
-		color: colorVars,
-	},
-	defaultVariants: {
-		variant: 'solid',
-		color: 'primary',
-	},
-});
 
 export type BadgeProps = ComponentProps<'span'> & {
 	variant?: Emphasis | 'secondary';

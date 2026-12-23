@@ -3,7 +3,7 @@ import { use, type ReactNode } from 'react';
 import { iconSlot } from '@/lib/control';
 import { cn } from '@/lib/utils';
 import { TableContext } from '../context';
-import { headControl, textOf } from '../head';
+import { headControl, textOf } from '../cell/style';
 
 const branchToggle = cn(
 	headControl,

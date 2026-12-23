@@ -7,8 +7,7 @@ import {
 	type ComponentProps,
 	type ReactNode,
 } from 'react';
-import { tv, type VariantProps } from 'tailwind-variants';
-import { scrollArea } from '@/lib/surface';
+import type { VariantProps } from 'tailwind-variants';
 import { cn } from '@/lib/utils';
 import { Content } from './content';
 import { Header } from './header';
@@ -16,30 +15,7 @@ import { MobileNavigation } from './mobile';
 import { Sidebar } from './sidebar';
 import { SubSidebar, type SubSidebarProps } from './sub-sidebar';
 import type { LayoutNavEntry } from './types';
-
-export const layoutVariants = tv({
-	slots: {
-		root: 'layout-shell flex h-svh w-full overflow-hidden bg-layout-background',
-		main: 'flex min-h-0 min-w-0 flex-1 flex-col',
-		frame: 'flex min-h-0 min-w-0 flex-1 flex-col',
-		surface: cn('relative flex min-w-0 flex-1 flex-col', scrollArea),
-	},
-	variants: {
-		variant: {
-			default: {
-				frame: 'md:p-2 md:ps-0',
-				surface:
-					'bg-layout-content text-card-foreground [--surface:var(--layout-content)] md:rounded-xl',
-			},
-			plain: {
-				surface: 'bg-layout-content [--surface:var(--layout-content)]',
-			},
-		},
-	},
-	defaultVariants: {
-		variant: 'default',
-	},
-});
+import { layoutVariants } from './variants';
 
 type IPropsType = Omit<ComponentProps<'div'>, 'title' | 'onSelect'> & {
 	variant?: VariantProps<typeof layoutVariants>['variant'];
@@ -173,7 +149,6 @@ function LayoutRoot({
 
 export const Layout = Object.assign(LayoutRoot, { Header, Content });
 
-export { LayoutHeaderContext, useLayoutHeader } from './header';
 export type { LayoutHeaderContent } from './header';
 
 export type {

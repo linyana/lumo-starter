@@ -1,14 +1,15 @@
 import { filterAccess } from '@lumo/shared';
 import { ArrowDown, ArrowUp, ArrowUpDown, Ellipsis, ListFilter, RotateCcw } from 'lucide-react';
 import { useId, useState, type MouseEvent } from 'react';
-import { Pagination, pagerOf } from '@/components/ui/data/pagination';
+import { Pagination } from '@/components/ui/data/pagination';
+import { pagerOf } from '@/components/ui/data/pagination/pager';
 import { Skeleton } from '@/components/ui/feedback/skeleton';
 import { Button } from '@/components/ui/form/button';
 import { ActionBar } from '@/components/ui/overlay/action-bar';
 import { ContextMenu, type ContextMenuAnchor } from '@/components/ui/overlay/context-menu';
 import type { MenuEntry } from '@/components/ui/overlay/menu';
 import { cn } from '@/lib/utils';
-import { useAccess } from '@/providers/access';
+import { useAccess } from '@/providers/access/context';
 import {
 	TableBody,
 	TableCell,

@@ -15,7 +15,6 @@ import {
 import type { PaginationProps } from './types';
 
 export type { PaginationProps, PaginationSlots } from '@/components/ui/data/pagination/types';
-export { pagerOf, type PagerSource } from '@/components/ui/data/pagination/pager';
 
 const PageSizes = ({
 	value,

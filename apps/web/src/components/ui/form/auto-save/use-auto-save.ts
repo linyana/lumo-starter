@@ -1,5 +1,5 @@
 import { useRef, useState, type KeyboardEvent } from 'react';
-import type { FieldWiring } from '@/components/ui/form/field/wiring';
+import type { FieldWiring } from '@/components/ui/form/field/context';
 import type { FormValues } from '@/components/ui/form/form/types';
 import { checkField } from '@/lib';
 import type { AutoSaveAck, AutoSaveOptions } from './types';

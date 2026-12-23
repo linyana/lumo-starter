@@ -4,7 +4,7 @@ import { iconSlot } from '@/lib/control';
 import { cn } from '@/lib/utils';
 import { StepStatusContext, useSteps } from '../context';
 
-export const stepsIndicatorVariants = tv({
+const stepsIndicatorVariants = tv({
 	base: [
 		'relative z-1 grid shrink-0 place-items-center rounded-full',
 		'size-(--steps-indicator) font-medium tabular-nums select-none',

@@ -4,7 +4,7 @@ import { tv, type VariantProps } from 'tailwind-variants';
 import { iconSlot } from '@/lib/control';
 import { cn } from '@/lib/utils';
 
-export const avatarVariants = tv({
+const avatarVariants = tv({
 	base: [
 		'inline-flex shrink-0 items-center justify-center overflow-hidden align-middle',
 		'rounded-full bg-muted text-muted-foreground',

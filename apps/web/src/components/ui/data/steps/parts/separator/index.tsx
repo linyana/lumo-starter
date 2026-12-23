@@ -3,7 +3,7 @@ import { tv, type VariantProps } from 'tailwind-variants';
 import { cn } from '@/lib/utils';
 import { StepStatusContext, useSteps } from '../context';
 
-export const stepsSeparatorVariants = tv({
+const stepsSeparatorVariants = tv({
 	base: 'rounded-full',
 	variants: {
 		orientation: {

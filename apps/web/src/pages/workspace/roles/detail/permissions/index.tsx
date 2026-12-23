@@ -20,7 +20,7 @@ import {
 	useWatch,
 } from '@/components';
 import { useHttp } from '@/hooks';
-import { useAccess } from '@/providers/access';
+import { useAccess } from '@/providers/access/context';
 import { Can } from '@/providers/auth';
 import { DeleteRole } from '../../delete';
 import { Capabilities } from '../../common/capabilities';

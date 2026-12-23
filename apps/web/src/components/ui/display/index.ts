@@ -2,6 +2,7 @@ export * from './accordion';
 export * from './avatar';
 export * from './avatar-picker';
 export * from './badge';
+export { badgeVariants } from './badge/variants';
 export * from './card';
 export * from './collapsible';
 export * from './icons';

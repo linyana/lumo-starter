@@ -1,6 +1,6 @@
 import { Toast as BaseToast } from '@base-ui/react/toast';
 import type { ComponentProps } from 'react';
-import { buttonVariants } from '@/components/ui/form/button';
+import { buttonVariants } from '@/components/ui/form/button/variants';
 import { cn } from '@/lib/utils';
 
 const actionClasses = cn(

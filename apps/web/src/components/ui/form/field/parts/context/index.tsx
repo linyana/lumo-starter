@@ -1,6 +1,6 @@
 import { useFormContext as useBaseFormContext } from '@base-ui/react/internals/form-context';
 import { useSyncExternalStore } from 'react';
-import { useFormContext } from '@/components/ui/form/form/instance';
+import { useFormContext } from '@/components/ui/form/form/instance/hooks';
 
 const NO_WATCHER = (): (() => void) => () => {};
 

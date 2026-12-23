@@ -4,32 +4,11 @@ import {
 	type UserSetting,
 	type UserSettingContent,
 } from '@lumo/shared';
-import {
-	createContext,
-	useCallback,
-	useContext,
-	useEffect,
-	useMemo,
-	useState,
-	type Context,
-	type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { settingsApi } from '@/api';
 import { useHttp } from '@/hooks';
 import { useAuth } from '@/providers/auth';
-
-type SettingContextValue = {
-	settings: UserSettingContent;
-	ready: boolean;
-	update: (input: UpdateUserSettingInput) => Promise<UserSettingContent>;
-};
-
-// Fast Refresh re-evaluates this module, so a fresh context would orphan the provider already mounted.
-const SettingContext =
-	(import.meta.hot?.data.settingContext as Context<SettingContextValue | null> | undefined) ??
-	createContext<SettingContextValue | null>(null);
-
-if (import.meta.hot) import.meta.hot.data.settingContext = SettingContext;
+import { SettingContext, type SettingContextValue } from './context';
 
 const EMPTY: UserSetting = { type: 'user', content: userSettingContentDefaults, updatedAt: null };
 
@@ -81,8 +60,3 @@ export const SettingProvider = ({ children }: { children: ReactNode }) => {
 	return <SettingContext.Provider value={value}>{children}</SettingContext.Provider>;
 };
 
-export const useSetting = (): SettingContextValue => {
-	const context = useContext(SettingContext);
-	if (!context) throw new Error('useSetting must be used inside <SettingProvider>');
-	return context;
-};

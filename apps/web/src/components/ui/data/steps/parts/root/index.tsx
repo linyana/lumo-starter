@@ -5,7 +5,7 @@ import { StepIndexContext, StepsContext } from '../context';
 
 export type StepsVariant = 'numbered' | 'dot';
 
-export const stepsRootVariants = tv({
+const stepsRootVariants = tv({
 	base: ['flex list-none'],
 	variants: {
 		orientation: {

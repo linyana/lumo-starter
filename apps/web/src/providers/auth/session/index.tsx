@@ -12,38 +12,13 @@ import {
 	type WithAccess,
 	type Workspace,
 } from '@lumo/shared';
-import {
-	createContext,
-	useCallback,
-	useContext,
-	useEffect,
-	useMemo,
-	useState,
-	type Context,
-	type ReactNode,
-} from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { authApi, workspacesApi } from '@/api';
 import { onUnauthorized, refreshSession, setAccessToken } from '@/lib';
 import { AccessProvider } from '@/providers/access';
+import { AuthContext, type AuthContextValue } from './context';
 
 type AuthStatus = 'loading' | 'anonymous' | 'authenticated' | 'unreachable';
-
-type AuthContextValue = {
-	user: Member | null;
-	workspace: Workspace | null;
-	workspaces: Workspace[];
-	permissions: Permission[];
-	status: AuthStatus;
-	login: (input: LoginInput) => Promise<void>;
-	register: (input: RegisterInput) => Promise<void>;
-	updateProfile: (input: PatchProfileInput) => Promise<Member>;
-	updateWorkspace: (input: UpdateWorkspaceInput) => Promise<Workspace>;
-	switchWorkspace: (workspaceId: string) => Promise<void>;
-	logout: () => Promise<void>;
-	refresh: () => Promise<void>;
-	can: (permission: Permission) => boolean;
-	filter: <T extends WithAccess>(items: readonly T[]) => T[];
-};
 
 const sessionOf = ({
 	user,
@@ -56,13 +31,6 @@ const sessionOf = ({
 	workspace,
 	workspaces,
 });
-
-// Fast Refresh re-evaluates this module, so a fresh context would orphan the provider already mounted.
-const AuthContext =
-	(import.meta.hot?.data.authContext as Context<AuthContextValue | null> | undefined) ??
-	createContext<AuthContextValue | null>(null);
-
-if (import.meta.hot) import.meta.hot.data.authContext = AuthContext;
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
 	const [session, setSession] = useState<Session | null>(null);
@@ -219,8 +187,3 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 	);
 };
 
-export const useAuth = (): AuthContextValue => {
-	const context = useContext(AuthContext);
-	if (!context) throw new Error('useAuth must be used inside <AuthProvider>');
-	return context;
-};

@@ -5,7 +5,7 @@ import {
 	SliderThumb,
 	SliderTrack,
 } from '@/components/ui/form/slider/parts';
-import { checkerboard } from '../swatch';
+import { checkerboard } from '../../checkerboard';
 
 type ColorTrackProps = {
 	label: string;

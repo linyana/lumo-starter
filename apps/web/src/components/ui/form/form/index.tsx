@@ -2,12 +2,11 @@ import { Fragment, useEffect, useLayoutEffect, useRef } from 'react';
 import { useAutoSave } from '@/components/ui/form/auto-save/use-auto-save';
 import { FieldWiringProvider } from '@/components/ui/form/field/wiring';
 import { useFormGuard } from './guard';
-import { FormProvider, useForm } from './instance';
+import { FormProvider } from './instance';
+import { useForm } from './instance/hooks';
 import { FormRoot } from './parts';
 import type { FormProps, FormValues } from './types';
 
-export { useChanged, useForm, useFormContext, useWatch } from '@/components/ui/form/form/instance';
-export { FormWatcherContext } from './guard';
 export type { FormGuard, FormWatcher } from './guard';
 export type { AutoSaveHandle } from '@/components/ui/form/auto-save/types';
 export type {

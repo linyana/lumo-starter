@@ -2,7 +2,6 @@ import { useLayoutEffect, type ReactNode } from 'react';
 import { useTheme } from './use-theme';
 
 export { ThemeToggle } from './theme-toggle';
-export { useTheme } from './use-theme';
 
 type IPropsType = { children: ReactNode };
 

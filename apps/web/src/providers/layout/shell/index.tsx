@@ -6,12 +6,8 @@ import { workspaceHref } from '@/lib';
 import { paths } from '@/paths';
 import { useAuth } from '@/providers/auth';
 import { SearchDialog, SearchTrigger } from '@/providers/search';
-import {
-	Layout,
-	LayoutHeaderContext,
-	type LayoutHeaderContent,
-	type LayoutNavEntry,
-} from '../frame';
+import { Layout, type LayoutNavEntry } from '../frame';
+import { LayoutHeaderContext, type LayoutHeaderContent } from '../frame/header/context';
 import { ShellFooter } from './footer';
 import { WorkspaceSwitcher } from './workspace';
 

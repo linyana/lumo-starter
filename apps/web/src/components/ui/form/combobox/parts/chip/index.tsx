@@ -4,18 +4,13 @@ import type { ComponentProps, ReactNode } from 'react';
 import { Badge } from '@/components/ui/display/badge';
 import { iconSlot } from '@/lib/control';
 import { cn } from '@/lib/utils';
+import { comboboxChipSize } from './size';
 
 export type ComboboxChipProps = Omit<ComponentProps<typeof BaseCombobox.Chip>, 'className'> & {
 	size?: 'sm' | 'md' | 'lg';
 	className?: string;
 	children?: ReactNode;
 };
-
-export const comboboxChipSize = {
-	sm: 'h-5.5 text-xs/4',
-	md: 'h-6.25 text-xs/4',
-	lg: 'h-7 text-sm/4',
-} as const;
 
 export function ComboboxChip({ className, size = 'md', ...props }: ComboboxChipProps) {
 	return (

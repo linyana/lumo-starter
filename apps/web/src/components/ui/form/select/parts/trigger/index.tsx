@@ -5,7 +5,7 @@ import { useFieldShake } from '@/components/ui/form/field/parts';
 import { controlHeight, fieldPadding, fieldShell, fieldText, iconSlot } from '@/lib/control';
 import { cn, mergeRefs } from '@/lib/utils';
 
-export const selectTriggerVariants = tv({
+const selectTriggerVariants = tv({
 	base: [
 		fieldShell,
 		'group relative flex cursor-pointer items-center justify-between gap-2 text-left select-none',

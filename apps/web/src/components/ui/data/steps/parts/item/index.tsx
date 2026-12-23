@@ -21,7 +21,7 @@ function resolveStatus({
 	return 'wait';
 }
 
-export const stepsItemVariants = tv({
+const stepsItemVariants = tv({
 	base: ['group/step relative flex min-w-0'],
 	variants: {
 		orientation: {
@@ -34,7 +34,7 @@ export const stepsItemVariants = tv({
 	},
 });
 
-export const stepsContentVariants = tv({
+const stepsContentVariants = tv({
 	base: 'min-w-0',
 	variants: {
 		orientation: {

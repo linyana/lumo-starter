@@ -1,11 +1,9 @@
 import { ChevronsLeft, ChevronsRight, MoreHorizontal } from 'lucide-react';
 import type { ComponentProps, ReactNode } from 'react';
+import { JUMP_STEP } from '@/components/ui/data/pagination/pages';
 import { cn } from '@/lib/utils';
 import { usePagination } from '../context';
-import { itemOf } from '../page';
-import { paginationItemVariants } from '../root';
-
-export const JUMP_STEP = 5;
+import { itemOf, paginationItemVariants } from '../item';
 
 export type PaginationEllipsisProps = Omit<ComponentProps<'span'>, 'children'> & {
 	children?: ReactNode;

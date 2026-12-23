@@ -1,7 +1,7 @@
-import { pageList } from '@/components/ui/data/pagination/pages';
+import { JUMP_STEP, pageList } from '@/components/ui/data/pagination/pages';
 import { cn } from '@/lib/utils';
 import { usePagination } from '../context';
-import { JUMP_STEP, PaginationEllipsis } from '../ellipsis';
+import { PaginationEllipsis } from '../ellipsis';
 import { PaginationPage } from '../page';
 
 export type PaginationPagesProps = {

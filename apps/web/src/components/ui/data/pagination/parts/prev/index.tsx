@@ -1,6 +1,7 @@
 import { ChevronLeft } from 'lucide-react';
 import { usePagination } from '../context';
-import { heldBy, itemOf, type ItemProps } from '../page';
+import { heldBy, itemOf } from '../item';
+import type { ItemProps } from '../page';
 
 export type PaginationPrevProps = ItemProps;
 

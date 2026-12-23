@@ -1,8 +1,7 @@
 import { userSettingContentSchema } from '@lumo/shared';
 import { Field, Form, Select, SettingsGroup, useForm, type SelectOption } from '@/components';
 import { themes, useHttp, type Theme } from '@/hooks';
-import { useSetting } from '@/providers/setting';
-import { useTheme } from '@/providers/theme';
+import { useSetting, useTheme } from '@/providers';
 
 const labels: Record<Theme, string> = {
 	light: 'Light',

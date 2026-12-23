@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 import { Navigate, useLocation } from 'react-router';
 import { Spinner } from '@/components/ui/feedback/spinner';
 import { Button } from '@/components/ui/form/button';
-import { useAccess } from '@/providers/access';
-import { useAuth } from '../session';
+import { useAccess } from '@/providers/access/context';
+import { useAuth } from '../session/context';
 
 export const FullPageLoader = () => (
 	<div className="grid min-h-svh place-items-center bg-layout-background">

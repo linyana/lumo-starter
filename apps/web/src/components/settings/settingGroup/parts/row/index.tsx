@@ -1,7 +1,7 @@
 import { tv } from 'tailwind-variants';
 import type { SettingsGroupItem } from '../../types';
 
-export const settingsGroupContentVariants = tv({
+const settingsGroupContentVariants = tv({
 	base: 'min-w-0 wrap-anywhere @sm:justify-self-end',
 	variants: {
 		width: {

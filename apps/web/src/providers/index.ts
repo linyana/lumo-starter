@@ -1,8 +1,12 @@
 export * from './access';
+export { useAccess } from './access/context';
 export * from './auth';
 export * from './edits';
+export { attempt } from './edits/store';
 export * from './layout';
 export * from './routes';
 export * from './search';
 export * from './setting';
+export { useSetting } from './setting/context';
 export * from './theme';
+export { useTheme } from './theme/use-theme';

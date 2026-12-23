@@ -4,7 +4,7 @@ import { tv, type VariantProps } from 'tailwind-variants';
 import { cn } from '@/lib/utils';
 import { useTabs } from '../context';
 
-export const listVariants = tv({
+const listVariants = tv({
 	base: [
 		'relative flex w-fit items-center',
 		'data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch',

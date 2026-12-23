@@ -3,7 +3,7 @@ import type { ComponentProps } from 'react';
 import { tv, type VariantProps } from 'tailwind-variants';
 import { cn } from '@/lib/utils';
 
-export const comboboxSearchVariants = tv({
+const comboboxSearchVariants = tv({
 	base: [
 		'min-w-16 flex-1 border-0 bg-transparent p-0 text-inherit',
 		'outline-none placeholder:text-muted-foreground',

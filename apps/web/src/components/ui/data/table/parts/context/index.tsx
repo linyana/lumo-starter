@@ -1,12 +1,7 @@
 import { createContext, useEffect, useLayoutEffect, type RefObject } from 'react';
 import type { TableFixed } from '../head';
-import {
-	defaultSortDirections,
-	place,
-	syncScroll,
-	type TableLocale,
-	type TableSort,
-} from '../root';
+import type { TableLocale, TableSort } from '../root';
+import { defaultSortDirections, place, syncScroll } from '../root/model';
 
 export const defaultLocale: Required<TableLocale> = {
 	sortAscending: 'Sort ascending',

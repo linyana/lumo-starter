@@ -4,7 +4,7 @@ import { tv, type VariantProps } from 'tailwind-variants';
 import { cn } from '@/lib/utils';
 import { useTabs } from '../context';
 
-export const indicatorVariants = tv({
+const indicatorVariants = tv({
 	base: [
 		'pointer-events-none absolute top-0 left-0 z-0',
 		'h-(--active-tab-height) w-(--active-tab-width)',

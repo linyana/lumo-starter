@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import { tv, type VariantProps } from 'tailwind-variants';
 import { cn } from '@/lib/utils';
 
-export const listRowVariants = tv({
+const listRowVariants = tv({
 	base: [
 		'flex w-full min-w-0 flex-col gap-1 text-start',
 		'px-(--row-px) py-(--row-py)',
@@ -72,7 +72,7 @@ export function ListRowButton({
 	);
 }
 
-export const listItemVariants = tv({
+const listItemVariants = tv({
 	base: 'flex w-full min-w-0 flex-col text-start',
 	variants: {
 		interactive: {

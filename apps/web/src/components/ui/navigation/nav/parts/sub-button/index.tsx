@@ -4,9 +4,9 @@ import type { ComponentProps, MouseEvent, MouseEventHandler, ReactNode } from 'r
 import { tv, type VariantProps } from 'tailwind-variants';
 import { iconSlot, stateLayer } from '@/lib/control';
 import { cn } from '@/lib/utils';
-import { activeRow } from '../button';
+import { activeRow } from '../button/style';
 
-export const navSubButtonVariants = tv({
+const navSubButtonVariants = tv({
 	base: [
 		'relative flex h-7 w-full min-w-0 cursor-pointer items-center gap-2 overflow-hidden',
 		'rounded-md px-2 select-none',

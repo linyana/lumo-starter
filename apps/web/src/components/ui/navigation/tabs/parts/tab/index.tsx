@@ -5,7 +5,7 @@ import { iconSlot } from '@/lib/control';
 import { cn } from '@/lib/utils';
 import { useTabs } from '../context';
 
-export const tabVariants = tv({
+const tabVariants = tv({
 	base: [
 		'relative z-1 flex cursor-pointer items-center justify-center gap-1.5',
 		'font-medium whitespace-nowrap select-none',

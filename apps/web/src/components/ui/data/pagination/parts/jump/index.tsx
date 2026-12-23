@@ -1,5 +1,5 @@
 import { useState, type ComponentProps, type FocusEvent } from 'react';
-import { inputVariants } from '@/components/ui/form/input';
+import { inputVariants } from '@/components/ui/form/input/variants';
 import { cn } from '@/lib/utils';
 import { usePagination } from '../context';
 

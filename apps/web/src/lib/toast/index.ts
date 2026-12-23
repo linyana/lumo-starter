@@ -1,4 +1,4 @@
-import { createToastManager } from '@/components/ui/feedback/toast';
+import { createToastManager } from '@/components/ui/feedback/toast/parts/manager';
 
 export const toastManager = createToastManager();
 

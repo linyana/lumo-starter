@@ -11,7 +11,7 @@ import { scrollFrame } from '@/lib/surface';
 import { cn } from '@/lib/utils';
 import { Can } from '@/providers/auth';
 
-import { attempt } from '@/providers/edits';
+import { attempt } from '@/providers/edits/store';
 import { useLayoutHeader } from '@/providers/layout';
 import { RoleDetail } from './detail';
 import { RoleList } from './list';

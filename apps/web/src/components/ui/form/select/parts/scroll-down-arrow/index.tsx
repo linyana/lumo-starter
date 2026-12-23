@@ -2,7 +2,7 @@ import { Select as BaseSelect } from '@base-ui/react/select';
 import { ChevronDown } from 'lucide-react';
 import type { ComponentProps } from 'react';
 import { cn } from '@/lib/utils';
-import { scrollArrowClass } from '../scroll-up-arrow';
+import { scrollArrowClass } from '../scroll-up-arrow/style';
 
 export type SelectScrollDownArrowProps = ComponentProps<typeof BaseSelect.ScrollDownArrow>;
 

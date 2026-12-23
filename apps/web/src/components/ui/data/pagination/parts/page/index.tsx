@@ -1,33 +1,6 @@
 import type { ComponentProps } from 'react';
-import { pressable, stateLayer } from '@/lib/control';
-import { cn } from '@/lib/utils';
-import { usePagination, type PaginationState } from '../context';
-import { paginationItemVariants } from '../root';
-
-const paginationItemStates = cn(
-	'relative cursor-pointer text-muted-foreground',
-	'hover:text-foreground',
-	stateLayer,
-	pressable,
-	'data-active:font-medium data-active:text-foreground',
-	'data-active:after:opacity-(--state-layer-hover-opacity)',
-	'data-active:hover:after:opacity-(--state-layer-selected-hover-opacity)',
-	'data-disabled:pointer-events-none data-disabled:opacity-40',
-);
-
-export function itemOf({ size, className }: { size: PaginationState['size']; className?: string }) {
-	return cn(paginationItemVariants({ size }), paginationItemStates, className);
-}
-
-export function heldBy({
-	state,
-	edge = false,
-}: {
-	state: PaginationState;
-	edge?: boolean;
-}): boolean {
-	return state.busy || edge;
-}
+import { usePagination } from '../context';
+import { heldBy, itemOf } from '../item';
 
 export type ItemProps = Omit<ComponentProps<'button'>, 'type'> & {
 	className?: string;

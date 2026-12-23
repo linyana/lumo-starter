@@ -27,7 +27,7 @@ import { useHttp } from '@/hooks';
 import { avatarImageUrl, workspaceHref } from '@/lib';
 import { paths } from '@/paths';
 import { useAuth } from '@/providers/auth';
-import { attempt } from '@/providers/edits';
+import { attempt } from '@/providers/edits/store';
 import { ThemeToggle } from '@/providers/theme';
 
 const RECENTS_PREFIX = 'lumo:workspace-recents:';

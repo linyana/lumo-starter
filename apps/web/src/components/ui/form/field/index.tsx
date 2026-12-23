@@ -1,5 +1,5 @@
 import { cloneElement, Fragment, isValidElement, type ReactElement, type ReactNode } from 'react';
-import { useFormContext } from '@/components/ui/form/form/instance';
+import { useFormContext } from '@/components/ui/form/form/instance/hooks';
 import type { FormInstance } from '@/components/ui/form/form/types';
 import { fieldRequired, fieldRule } from '@/lib/form';
 import { cn } from '@/lib/utils';
@@ -12,10 +12,10 @@ import {
 	useFormRevision,
 } from './parts';
 import type { FieldProps } from './types';
-import { mergeWiring, useFieldWiring } from './wiring';
+import { mergeWiring, useFieldWiring } from './context';
 
 export type { FieldProps } from '@/components/ui/form/field/types';
-export type { FieldWiring } from '@/components/ui/form/field/wiring';
+export type { FieldWiring } from '@/components/ui/form/field/context';
 
 const valueOf = (change: unknown): unknown => {
 	const target = (change as { target?: { value?: unknown } } | null | undefined)?.target;

@@ -3,7 +3,7 @@ import { Fragment } from 'react';
 import type { SlotClassNames } from '@/components/types';
 import { iconSlot } from '@/lib/control';
 import { cn } from '@/lib/utils';
-import { useAccess } from '@/providers/access';
+import { useAccess } from '@/providers/access/context';
 import {
 	MenuItem,
 	MenuPopup,

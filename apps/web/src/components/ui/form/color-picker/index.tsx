@@ -14,7 +14,6 @@ import type { ColorFormat } from './color-format';
 import { ColorPickerPanel, Swatch } from './parts';
 import type { ColorPickerProps } from './types';
 
-export { parseColorValue as parseColorPickerValue, type ColorFormat } from './color-format';
 export type { ColorPickerProps } from './types';
 
 const defaultColor = '#4263eb';

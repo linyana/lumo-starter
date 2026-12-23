@@ -1,4 +1,5 @@
 export * from '@/components/ui/form/combobox/parts/chip';
+export { comboboxChipSize } from '@/components/ui/form/combobox/parts/chip/size';
 export * from '@/components/ui/form/combobox/parts/chips';
 export * from '@/components/ui/form/combobox/parts/clear';
 export * from '@/components/ui/form/combobox/parts/collection';

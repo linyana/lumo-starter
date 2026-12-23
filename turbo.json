@@ -9,6 +9,7 @@
 			"outputs": ["dist/**", "!.vite", "!.turbo", "!node_modules"]
 		},
 		"dev": {
+			"dependsOn": ["^build"],
 			"cache": false,
 			"persistent": true,
 			"passThroughEnv": ["PORT", "THROTTLE_LIMIT"]

@@ -1,6 +1,6 @@
 import { useCallback } from 'react';
 import { workspaceHref } from '@/lib';
-import { useAuth } from '../session';
+import { useAuth } from '../session/context';
 
 /** Every link inside a workspace is built here, so the shape of that URL is spelled once. */
 export const useWorkspaceHref = (): ((path?: string) => string) => {

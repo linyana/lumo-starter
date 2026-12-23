@@ -1,6 +1,8 @@
 // A run this short still fits the narrowest phone, so width never costs it a page.
 const SHORT_RUN = 7;
 
+export const JUMP_STEP = 5;
+
 export type PageSlot = {
 	key: string;
 	value?: number;

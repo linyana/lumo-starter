@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useSyncExternalStore, type ReactNode } from 'react';
-import { useTheme } from '@/providers/theme';
+import { useTheme } from '@/providers';
 import { TokenEditorContext, type Theme, type TokenEditor, type TokenOverrides } from './context';
 import { editTargetOf, tokenNamed, valueOf } from './model';
 

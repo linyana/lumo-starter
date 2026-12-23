@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import { tv, type VariantProps } from 'tailwind-variants';
 import { cn } from '@/lib/utils';
 
-export const listVariants = tv({
+const listVariants = tv({
 	base: 'flex min-h-0 min-w-0 flex-col text-sm',
 	variants: {
 		size: {
