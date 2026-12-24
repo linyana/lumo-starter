@@ -42,7 +42,7 @@ export class MembersController {
 		@ZodQuery(listMembersQuerySchema) query: ListMembersQuery,
 		@CurrentPrincipal() principal: AuthPrincipal,
 	) {
-		return this.members.list({ query, workspaceId: principal.workspaceId });
+		return this.members.list({ query, principal });
 	}
 
 	@Get('assignable-roles')
@@ -61,7 +61,7 @@ export class MembersController {
 		@CurrentPrincipal() principal: AuthPrincipal,
 	) {
 		return new StreamableFile(
-			Readable.from(this.members.exportCsv({ query, workspaceId: principal.workspaceId })),
+			Readable.from(this.members.exportCsv({ query, principal })),
 		);
 	}
 
@@ -71,7 +71,7 @@ export class MembersController {
 		@ZodParams(memberParamsSchema) { id }: MemberParams,
 		@CurrentPrincipal() principal: AuthPrincipal,
 	) {
-		return { member: await this.members.getById({ id, workspaceId: principal.workspaceId }) };
+		return { member: await this.members.getById({ id, principal }) };
 	}
 
 	@Post()

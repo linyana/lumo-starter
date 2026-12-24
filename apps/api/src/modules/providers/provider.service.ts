@@ -7,9 +7,8 @@ import { AuthPrincipal } from '../../common/types/index.js';
 export class ProviderService {
 	constructor(private readonly db: DbService) {}
 
-	list({ workspaceId, query }: { workspaceId: string; query: ListProvidersQuery }) {
-		void this.db;
-		void workspaceId;
+	list({ principal, query }: { principal: AuthPrincipal; query: ListProvidersQuery }) {
+		
 		return query;
 	}
 
@@ -20,7 +19,6 @@ export class ProviderService {
 		principal: AuthPrincipal;
 		input: CreateProviderInput;
 	}): Promise<Provider> {
-		void principal;
 		return {
 			id: '',
 			vendor: input.vendor ?? null,

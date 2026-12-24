@@ -61,17 +61,17 @@ const memberView = (client: OrmSource) =>
 
 const membersIn = ({
 	client,
-	workspaceId,
+	principal,
 	search,
 	email,
 }: {
 	client: OrmSource;
-	workspaceId: string;
+	principal: AuthPrincipal
 	search?: string;
 	email?: string;
 }) =>
 	memberView(client)
-		.where({ workspaceId })
+		.where({ workspaceId: principal.workspaceId })
 		.where((membership) =>
 			membership.user.some((user) =>
 				and(
@@ -93,10 +93,10 @@ export class MembersService {
 
 	async list({
 		query,
-		workspaceId,
+		principal,
 	}: {
 		query: ListMembersQuery;
-		workspaceId: string;
+		principal: AuthPrincipal;
 	}): Promise<Paginated<WireMember>> {
 		const search = query.search;
 		const email = query.email;
@@ -107,7 +107,7 @@ export class MembersService {
 			db: this.db,
 			query,
 			find: ({ client, window }) => {
-				const collection = membersIn({ client, workspaceId, search, email })
+				const collection = membersIn({ client, principal, search, email })
 					.limit(window.limit)
 					.offset(window.offset);
 
@@ -128,7 +128,7 @@ export class MembersService {
 					: collection.orderBy((row) => row.user.username.asc()).all();
 			},
 			count: ({ client }) =>
-				membersIn({ client, workspaceId, search, email })
+				membersIn({ client, principal, search, email })
 					.aggregate((aggregate) => ({ total: aggregate.count() }))
 					.then(({ total }) => total),
 		});
@@ -143,16 +143,16 @@ export class MembersService {
 	 */
 	async *exportCsv({
 		query,
-		workspaceId,
+		principal,
 	}: {
 		query: ListMembersQuery;
-		workspaceId: string;
+		principal: AuthPrincipal;
 	}): AsyncGenerator<string> {
 		yield MEMBER_CSV_HEADER;
 
 		const rows = membersIn({
 			client: this.db,
-			workspaceId,
+			principal,
 			search: query.search,
 			email: query.email,
 		})
@@ -162,8 +162,8 @@ export class MembersService {
 		for await (const row of rows) yield memberCsvLine(toWireMemberRow(row));
 	}
 
-	async getById({ id, workspaceId }: { id: string; workspaceId: string }): Promise<WireMember> {
-		const membership = await memberView(this.db).whereUnique({ userId: id, workspaceId }).first();
+	async getById({ id, principal }: { id: string; principal: AuthPrincipal }): Promise<WireMember> {
+		const membership = await memberView(this.db).whereUnique({ userId: id, workspaceId: principal.workspaceId }).first();
 		if (!membership) throw new AppException('NOT_FOUND');
 		return toWireMemberRow(membership);
 	}

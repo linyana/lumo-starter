@@ -32,6 +32,6 @@ export class ProviderController {
 		@CurrentPrincipal() principal: AuthPrincipal,
 		@ZodQuery(listProvidersQuerySchema) query: ListProvidersQuery,
 	) {
-		return this.providerService.list({ workspaceId: principal.workspaceId, query });
+		return this.providerService.list({ principal, query });
 	}
 }
