@@ -29,8 +29,8 @@ export class PermissionsGuard implements CanActivate {
 		}
 
 		const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
-		if (!request.actor) throw new AppException('UNAUTHORIZED');
-		if (!hasPermission({ permissions: request.actor.permissions, required })) {
+		if (!request.principal) throw new AppException('UNAUTHORIZED');
+		if (!hasPermission({ permissions: request.principal.permissions, required })) {
 			throw new AppException('FORBIDDEN');
 		}
 

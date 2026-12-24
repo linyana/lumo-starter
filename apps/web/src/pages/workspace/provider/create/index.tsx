@@ -6,7 +6,5 @@ type IPropsType = {
 };
 
 export const CreateProvider = ({ list }: IPropsType) => {
-  return (
-    <Dialog title="H">1</Dialog>
-  );
+	return <Dialog title="H">1</Dialog>;
 };

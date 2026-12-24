@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { CreateProviderInput, ListProvidersQuery, Provider } from '@lumo/shared';
 import { DbService } from '../../common/db/db.service.js';
-import { AuthActor } from '../../common/types/index.js';
+import { AuthPrincipal } from '../../common/types/index.js';
 
 @Injectable()
 export class ProviderService {
@@ -14,13 +14,13 @@ export class ProviderService {
 	}
 
 	async create({
-		actor,
+		principal,
 		input,
 	}: {
-		actor: AuthActor;
+		principal: AuthPrincipal;
 		input: CreateProviderInput;
 	}): Promise<Provider> {
-		void actor;
+		void principal;
 		return { id: '', name: input.name };
 	}
 }

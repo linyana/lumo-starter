@@ -6,10 +6,10 @@ import {
 	type ListSessionsQuery,
 	type SessionParams,
 } from '@lumo/shared';
-import { CurrentActor } from '../../common/decorators/current-user.decorator.js';
+import { CurrentPrincipal } from '../../common/decorators/current-principal.decorator.js';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator.js';
 import { ZodParams, ZodQuery } from '../../common/pipes/zod-validation.pipe.js';
-import type { AuthActor } from '../../common/types/index.js';
+import type { AuthPrincipal } from '../../common/types/index.js';
 import { SessionsService } from './sessions.service.js';
 
 @ApiTags('sessions')
@@ -20,10 +20,10 @@ export class SessionsController {
 	@Get()
 	@RequirePermissions('session:read')
 	async list(
-		@CurrentActor() actor: AuthActor,
+		@CurrentPrincipal() principal: AuthPrincipal,
 		@ZodQuery(listSessionsQuerySchema) query: ListSessionsQuery,
 	) {
-		return this.sessions.list({ actor, query });
+		return this.sessions.list({ principal, query });
 	}
 
 	@Post(':id/revoke')
@@ -31,8 +31,8 @@ export class SessionsController {
 	@HttpCode(HttpStatus.NO_CONTENT)
 	async revoke(
 		@ZodParams(sessionParamsSchema) { id }: SessionParams,
-		@CurrentActor() actor: AuthActor,
+		@CurrentPrincipal() principal: AuthPrincipal,
 	): Promise<void> {
-		await this.sessions.revoke({ actor, id });
+		await this.sessions.revoke({ principal, id });
 	}
 }

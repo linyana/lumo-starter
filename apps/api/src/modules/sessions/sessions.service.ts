@@ -14,7 +14,7 @@ import type { OrmSource } from '../../common/db/db.service.js';
 import { required } from '../../common/db/required/index.js';
 import { AppException } from '../../common/errors/app.exception.js';
 import { paginate } from '../../common/pagination/index.js';
-import type { AuthActor } from '../../common/types/index.js';
+import type { AuthPrincipal } from '../../common/types/index.js';
 import { AuditService } from '../audit/audit.service.js';
 import { toWireSession, type SessionWireRow } from './mapper/index.js';
 
@@ -159,10 +159,10 @@ export class SessionsService {
 	}
 
 	async list({
-		actor,
+		principal,
 		query,
 	}: {
-		actor: AuthActor;
+		principal: AuthPrincipal;
 		query: ListSessionsQuery;
 	}): Promise<Paginated<WireLoginSession>> {
 		const now = new Date();
@@ -174,7 +174,7 @@ export class SessionsService {
 			find: ({ client, window }) => {
 				const collection = sessionsIn({
 					client,
-					workspaceId: actor.workspaceId,
+					workspaceId: principal.workspaceId,
 					search: query.search,
 					userId: query.userId,
 					status: query.status,
@@ -197,7 +197,7 @@ export class SessionsService {
 			count: ({ client }) =>
 				sessionsIn({
 					client,
-					workspaceId: actor.workspaceId,
+					workspaceId: principal.workspaceId,
 					search: query.search,
 					userId: query.userId,
 					status: query.status,
@@ -210,14 +210,14 @@ export class SessionsService {
 		return {
 			...page,
 			items: page.items.map((row) =>
-				toWireSession({ row, now, currentSessionId: actor.sessionId }),
+				toWireSession({ row, now, currentSessionId: principal.sessionId }),
 			),
 		};
 	}
 
-	async revoke({ actor, id }: { actor: AuthActor; id: string }): Promise<void> {
+	async revoke({ principal, id }: { principal: AuthPrincipal; id: string }): Promise<void> {
 		const row = await sessionView(this.db)
-			.where({ workspaceId: actor.workspaceId })
+			.where({ workspaceId: principal.workspaceId })
 			.where({ id })
 			.first();
 
@@ -241,7 +241,7 @@ export class SessionsService {
 				.updateAll({ revokedAt: now });
 			await this.audit.record({
 				client: tx,
-				actor,
+				principal,
 				action: 'session.revoked',
 				targetType: 'session',
 				targetId: id,

@@ -23,13 +23,13 @@ import {
 } from '@lumo/shared';
 import type { NodeRequest, NodeResponse } from '@nestjs/platform-node';
 import { AuthenticatedOnly } from '../../common/decorators/authenticated-only.decorator.js';
-import { CurrentActor } from '../../common/decorators/current-user.decorator.js';
+import { CurrentPrincipal } from '../../common/decorators/current-principal.decorator.js';
 import { Public } from '../../common/decorators/public.decorator.js';
 import { SkipEnvelope } from '../../common/decorators/skip-envelope.decorator.js';
 import { AppException } from '../../common/errors/app.exception.js';
 import { ZodBody } from '../../common/pipes/zod-validation.pipe.js';
 import { ApiZodBody } from '../../common/swagger/zod-openapi/index.js';
-import type { AuthActor } from '../../common/types/index.js';
+import type { AuthPrincipal } from '../../common/types/index.js';
 import { AuthService } from './auth.service.js';
 import { clientOf } from './client/index.js';
 import { REFRESH_COOKIE, clearRefreshCookie, setRefreshCookie } from './refresh-cookie/index.js';
@@ -87,13 +87,13 @@ export class AuthController {
 	@HttpCode(HttpStatus.OK)
 	@ApiZodBody(switchWorkspaceSchema)
 	async switchWorkspace(
-		@CurrentActor() actor: AuthActor,
+		@CurrentPrincipal() principal: AuthPrincipal,
 		@ZodBody(switchWorkspaceSchema) input: SwitchWorkspaceInput,
 		@Req() request: NodeRequest,
 		@Res({ passthrough: true }) res: NodeResponse,
 	) {
 		const result = await this.auth.switchWorkspace({
-			userId: actor.id,
+			userId: principal.id,
 			workspaceId: input.workspaceId,
 			client: clientOf({ request }),
 		});
@@ -115,21 +115,21 @@ export class AuthController {
 
 	@AuthenticatedOnly()
 	@Get('me')
-	async me(@CurrentActor() actor: AuthActor) {
-		return this.auth.session({ userId: actor.id, workspaceId: actor.workspaceId });
+	async me(@CurrentPrincipal() principal: AuthPrincipal) {
+		return this.auth.session({ userId: principal.id, workspaceId: principal.workspaceId });
 	}
 
 	@AuthenticatedOnly()
 	@Patch('me')
 	@ApiZodBody(patchProfileSchema)
 	async updateMe(
-		@CurrentActor() actor: AuthActor,
+		@CurrentPrincipal() principal: AuthPrincipal,
 		@ZodBody(patchProfileSchema) input: PatchProfileInput,
 	) {
 		return {
 			user: await this.auth.updateProfile({
-				userId: actor.id,
-				workspaceId: actor.workspaceId,
+				userId: principal.id,
+				workspaceId: principal.workspaceId,
 				input,
 			}),
 		};

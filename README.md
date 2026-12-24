@@ -203,7 +203,7 @@ The catalog is also checked in the other direction: `RouteAccessAudit` refuses t
 Nothing expands a role into actions on the client. The API resolves the grant and hands the session
 its `permissions` array; the client only reads it. A key that is no longer in the catalog is dropped
 on the way out of `apps/api/src/common/db/codec/index.ts` with a warning naming it — a stale row must
-not turn every request of one actor into a 500.
+not turn every request of one principal into a 500.
 
 ---
 
@@ -219,7 +219,7 @@ GET    /api/auth/me           → session
 PATCH  /api/auth/me           { username?, email? } → { user }   (the signed-in user)
 
 session = { accessToken, user, permissions, workspace, workspaces }
-          // permissions = what this actor may do in `workspace`; the token carries only sub + wid
+          // permissions = what this principal may do in `workspace`; the token carries only sub + wid
 
 GET    /api/members           ?page&pageSize&search&sort&order      (member:read)
 GET    /api/members/export    ?search&email&sort&order              (member:export)  CSV, not enveloped
@@ -318,7 +318,7 @@ front", and every choice below exists to keep that true.
   `max_connections` (100 in the compose file) in total, so past ~9 instances add PgBouncer in
   transaction mode and lower `max`, or lower `max` and add replicas — either way the number to watch
   lives in this repository, not on a server.
-- **Rate limits count a principal** (`ActorThrottlerGuard`), not an address: behind a balancer every
+- **Rate limits count a principal** (`PrincipalThrottlerGuard`), not an address: behind a balancer every
   client can share one address, and one client can hold many. The counter is per instance, so the
   effective limit is `instances × THROTTLE.limit` until a shared store is plugged in.
 - **Overload fails fast, handshakes do not.** `DB.pool.acquireTimeoutMillis` (3 s) bounds waiting
@@ -586,15 +586,15 @@ believable.
 - **Roles live on `role_assignments`, not on `users`** — the same person can be OWNER in one workspace
   and MEMBER in another, so nothing may read a role from the user row.
 - **Roles are offered, not listed** — the member editor asks `GET /members/assignable-roles` (gated by
-  `member:read`), which answers with the roles this actor actually covers. So editing members no
+  `member:read`), which answers with the roles this principal actually covers. So editing members no
   longer needs `role:read`, and a role that may edit members does not have to read the role catalog.
-- **A role-blind actor can still invite** — an empty `roles` on `POST /api/members` falls back to the
-  base role (`BASE_ROLE_KEY`, i.e. `MEMBER`), and an actor without `role:read` may name nothing else.
+- **A role-blind principal can still invite** — an empty `roles` on `POST /api/members` falls back to the
+  base role (`BASE_ROLE_KEY`, i.e. `MEMBER`), and a principal without `role:read` may name nothing else.
 - **A route with no access rule does not open, it crashes** — `PermissionsGuard` refuses a handler
   that carries none of `@Public`, `@AuthenticatedOnly` or `@RequirePermissions`, and
   `RouteAccessAudit` reads the controller tree on boot and refuses to start when it finds one. Deny by
   default is the whole point: the next controller someone adds either names a permission or says out
-  loud that any signed-in actor may reach it.
+  loud that any signed-in principal may reach it.
 - **Privileges only move down** — `AssignmentGuard` holds both sides of a change: you cannot **grant**
   a permission you do not hold, and you cannot **touch a subject** (a member, a role) carrying one you
   do not hold. Only the first check is the obvious one; without the second, a manager with

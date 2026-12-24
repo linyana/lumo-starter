@@ -19,7 +19,7 @@ import { required } from '../../common/db/required/index.js';
 import { assertUserFieldFree } from '../../common/db/unique/index.js';
 import { AppException } from '../../common/errors/app.exception.js';
 import { paginate } from '../../common/pagination/index.js';
-import type { AuthActor } from '../../common/types/index.js';
+import type { AuthPrincipal } from '../../common/types/index.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AssignmentGuard } from '../roles/assignments/guard.js';
 import {
@@ -168,14 +168,14 @@ export class MembersService {
 		return toWireMemberRow(membership);
 	}
 
-	async assignableRoles({ actor }: { actor: AuthActor }): Promise<RoleRef[]> {
-		const rows = await visibleRoles({ client: this.db, workspaceId: actor.workspaceId })
+	async assignableRoles({ principal }: { principal: AuthPrincipal }): Promise<RoleRef[]> {
+		const rows = await visibleRoles({ client: this.db, workspaceId: principal.workspaceId })
 			.orderBy((role) => role.key.asc())
 			.select('key', 'name', 'system')
 			.include('permissions', (permissions) => permissions.select('permissionKey'))
 			.all();
 
-		const canRead = canReadRoles(actor);
+		const canRead = canReadRoles(principal);
 
 		return rows
 			.sort(
@@ -185,7 +185,7 @@ export class MembersService {
 			.filter((role) => canRead || role.key === BASE_ROLE_KEY)
 			.filter((role) =>
 				this.guard.covers({
-					actor,
+					principal,
 					permissions: permissionsOf([role]),
 				}),
 			)
@@ -193,10 +193,10 @@ export class MembersService {
 	}
 
 	async create({
-		actor,
+		principal,
 		input,
 	}: {
-		actor: AuthActor;
+		principal: AuthPrincipal;
 		input: CreateMemberInput;
 	}): Promise<WireMember> {
 		await assertUserFieldFree({ db: this.db, field: 'email', value: input.email });
@@ -204,12 +204,12 @@ export class MembersService {
 
 		const roles = await rolesByKey({
 			client: this.db,
-			workspaceId: actor.workspaceId,
-			keys: this.assignableKeys({ actor, roles: input.roles }),
+			workspaceId: principal.workspaceId,
+			keys: this.assignableKeys({ principal, roles: input.roles }),
 		});
 
 		this.guard.assertCanGrantPermissions({
-			actor,
+			principal,
 			permissions: permissionsOf(roles),
 		});
 
@@ -225,7 +225,7 @@ export class MembersService {
 
 			const created = await tx.orm.public.Membership.create({
 				userId: user.id,
-				workspaceId: actor.workspaceId,
+				workspaceId: principal.workspaceId,
 			});
 
 			await replaceAssignments({
@@ -236,7 +236,7 @@ export class MembersService {
 
 			await this.audit.record({
 				client: tx,
-				actor,
+				principal,
 				action: 'member.added',
 				targetType: 'membership',
 				targetId: created.id,
@@ -250,16 +250,16 @@ export class MembersService {
 	}
 
 	async update({
-		actor,
+		principal,
 		id,
 		input,
 	}: {
-		actor: AuthActor;
+		principal: AuthPrincipal;
 		id: string;
 		input: UpdateMemberInput;
 	}): Promise<WireMember> {
 		const membership = await memberView(this.db)
-			.whereUnique({ userId: id, workspaceId: actor.workspaceId })
+			.whereUnique({ userId: id, workspaceId: principal.workspaceId })
 			.first();
 
 		if (!membership) throw new AppException('NOT_FOUND');
@@ -272,7 +272,7 @@ export class MembersService {
 			await assertUserFieldFree({ db: this.db, field: 'username', value: input.username });
 
 		const updated = await this.db.transaction(async (tx) => {
-			await lockWorkspace({ client: tx, workspaceId: actor.workspaceId });
+			await lockWorkspace({ client: tx, workspaceId: principal.workspaceId });
 
 			const fresh = await memberView(tx).whereUnique({ id: membership.id }).firstOrThrow();
 			const held = toWireMemberRow(fresh).roles;
@@ -282,13 +282,13 @@ export class MembersService {
 					? null
 					: await rolesByKey({
 							client: tx,
-							workspaceId: actor.workspaceId,
-							keys: this.assignableKeys({ actor, roles: input.roles }),
+							workspaceId: principal.workspaceId,
+							keys: this.assignableKeys({ principal, roles: input.roles }),
 						});
 
 			if (next !== null) {
 				await this.guard.assertCanAssign({
-					actor,
+					principal,
 					membership: {
 						id: membership.id,
 						roles: held,
@@ -321,7 +321,7 @@ export class MembersService {
 			if (before.join(',') !== after.join(',')) {
 				await this.audit.record({
 					client: tx,
-					actor,
+					principal,
 					action: 'member.roles_changed',
 					targetType: 'membership',
 					targetId: membership.id,
@@ -336,18 +336,24 @@ export class MembersService {
 		return toWireMemberRow(updated);
 	}
 
-	async remove({ actor, id }: { actor: AuthActor; id: string }): Promise<void> {
-		await this.removeMany({ actor, ids: [id] });
+	async remove({ principal, id }: { principal: AuthPrincipal; id: string }): Promise<void> {
+		await this.removeMany({ principal, ids: [id] });
 	}
 
-	async removeMany({ actor, ids }: { actor: AuthActor; ids: readonly string[] }): Promise<void> {
+	async removeMany({
+		principal,
+		ids,
+	}: {
+		principal: AuthPrincipal;
+		ids: readonly string[];
+	}): Promise<void> {
 		const userIds = [...new Set(ids)];
 
 		await this.db.transaction(async (client) => {
-			await lockWorkspace({ client, workspaceId: actor.workspaceId });
+			await lockWorkspace({ client, workspaceId: principal.workspaceId });
 
 			const memberships = await client.orm.public.Membership.where({
-				workspaceId: actor.workspaceId,
+				workspaceId: principal.workspaceId,
 			})
 				.where((membership) => membership.userId.in(userIds))
 				.select('id', 'userId')
@@ -368,7 +374,7 @@ export class MembersService {
 
 			for (const membership of memberships) {
 				this.guard.assertCanManage({
-					actor,
+					principal,
 					permissions: permissionsOf(rolesOfMember(membership)),
 					target: 'those members',
 				});
@@ -379,10 +385,10 @@ export class MembersService {
 			);
 
 			if (owners.length > 0) {
-				const left = await ownersLeft({ client, workspaceId: actor.workspaceId });
+				const left = await ownersLeft({ client, workspaceId: principal.workspaceId });
 
 				if (left - owners.length < 1) {
-					const self = owners.some((membership) => membership.userId === actor.id);
+					const self = owners.some((membership) => membership.userId === principal.id);
 
 					throw new AppException({
 						code: 'FORBIDDEN',
@@ -393,14 +399,14 @@ export class MembersService {
 				}
 			}
 
-			await client.orm.public.Membership.where({ workspaceId: actor.workspaceId })
+			await client.orm.public.Membership.where({ workspaceId: principal.workspaceId })
 				.where((membership) => membership.userId.in(userIds))
 				.deleteAndCount();
 
 			for (const membership of memberships) {
 				await this.audit.record({
 					client,
-					actor,
+					principal,
 					action: 'member.removed',
 					targetType: 'membership',
 					targetId: membership.id,
@@ -416,15 +422,15 @@ export class MembersService {
 	}
 
 	private assignableKeys({
-		actor,
+		principal,
 		roles,
 	}: {
-		actor: AuthActor;
+		principal: AuthPrincipal;
 		roles?: readonly string[];
 	}): string[] {
 		const keys = roles === undefined || roles.length === 0 ? [BASE_ROLE_KEY] : [...roles];
 
-		if (canReadRoles(actor)) return keys;
+		if (canReadRoles(principal)) return keys;
 
 		const beyond = keys.filter((key) => key !== BASE_ROLE_KEY);
 		if (beyond.length === 0) return keys;
@@ -436,4 +442,5 @@ export class MembersService {
 	}
 }
 
-const canReadRoles = (actor: AuthActor): boolean => actor.permissions.includes('role:read');
+const canReadRoles = (principal: AuthPrincipal): boolean =>
+	principal.permissions.includes('role:read');

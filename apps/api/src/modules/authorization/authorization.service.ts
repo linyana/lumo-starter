@@ -3,7 +3,7 @@ import type { AccessGrant, RoleRef } from '@lumo/shared';
 import type { OrmSource } from '../../common/db/db.service.js';
 import { DbService } from '../../common/db/db.service.js';
 import { required } from '../../common/db/required/index.js';
-import type { ResolvedActor } from '../../common/types/index.js';
+import type { ResolvedPrincipal } from '../../common/types/index.js';
 import { permissionsOf, toRoleRef } from '../roles/mapper/index.js';
 
 type AssignedRole = {
@@ -33,13 +33,13 @@ const rolesOf = async ({ client, membershipId }: { client: OrmSource; membership
 export class AuthorizationService {
 	constructor(private readonly db: DbService) {}
 
-	async resolveActor({
+	async resolvePrincipal({
 		userId,
 		workspaceId,
 	}: {
 		userId: string;
 		workspaceId: string;
-	}): Promise<ResolvedActor | null> {
+	}): Promise<ResolvedPrincipal | null> {
 		const membership = await this.db.orm.public.Membership.whereUnique({ userId, workspaceId })
 			.include('user', (user) =>
 				user.select('id', 'email', 'username', 'avatar', 'createdAt', 'lastActiveAt'),

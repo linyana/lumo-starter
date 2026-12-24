@@ -3,7 +3,7 @@ import type { AuditAction, AuditEvent, ListAuditQuery, Paginated } from '@lumo/s
 import type { OrmSource } from '../../common/db/db.service.js';
 import { DbService } from '../../common/db/db.service.js';
 import { paginate } from '../../common/pagination/index.js';
-import type { AuthActor } from '../../common/types/index.js';
+import type { AuthPrincipal } from '../../common/types/index.js';
 import { auditWireFields, toWireAuditEvent, type AuditWireRow } from './mapper/index.js';
 
 type AuditWriter = OrmSource;
@@ -13,7 +13,7 @@ export class AuditService {
 	constructor(private readonly db: DbService) {}
 
 	async record({
-		actor,
+		principal,
 		action,
 		targetType,
 		targetId,
@@ -21,7 +21,7 @@ export class AuditService {
 		after,
 		client,
 	}: {
-		actor: AuthActor;
+		principal: AuthPrincipal;
 		action: AuditAction;
 		targetType: string;
 		targetId: string;
@@ -32,9 +32,9 @@ export class AuditService {
 		const writer: AuditWriter = client ?? this.db;
 
 		await writer.orm.public.AuditEvent.create({
-			workspaceId: actor.workspaceId,
-			actorUserId: actor.id,
-			actorEmail: actor.email,
+			workspaceId: principal.workspaceId,
+			actorUserId: principal.id,
+			actorEmail: principal.email,
 			action,
 			targetType,
 			targetId,

@@ -12,7 +12,7 @@ import { DbService } from '../../common/db/db.service.js';
 import type { Db, OrmSource, Queryable } from '../../common/db/db.service.js';
 import { AppException } from '../../common/errors/app.exception.js';
 import { paginate } from '../../common/pagination/index.js';
-import type { AuthActor } from '../../common/types/index.js';
+import type { AuthPrincipal } from '../../common/types/index.js';
 import { AuditService } from '../audit/audit.service.js';
 import { AssignmentGuard } from './assignments/guard.js';
 import { visibleRoles } from './assignments/index.js';
@@ -127,10 +127,16 @@ export class RolesService {
 		return toWireRole(row);
 	}
 
-	async create({ actor, input }: { actor: AuthActor; input: CreateRoleInput }): Promise<WireRole> {
-		this.guard.assertCanGrantPermissions({ actor, permissions: input.permissions });
+	async create({
+		principal,
+		input,
+	}: {
+		principal: AuthPrincipal;
+		input: CreateRoleInput;
+	}): Promise<WireRole> {
+		this.guard.assertCanGrantPermissions({ principal, permissions: input.permissions });
 
-		const key = await this.freeKey({ workspaceId: actor.workspaceId, name: input.name });
+		const key = await this.freeKey({ workspaceId: principal.workspaceId, name: input.name });
 
 		const row = await this.db.transaction(async (tx) => {
 			const created = await tx.orm.public.Role.create({
@@ -138,18 +144,18 @@ export class RolesService {
 				name: input.name,
 				description: nullable(input.description),
 				system: false,
-				workspaceId: actor.workspaceId,
+				workspaceId: principal.workspaceId,
 			});
 
 			await addPermissions({ tx, roleId: created.id, permissions: input.permissions });
 
-			const written = await roleView({ client: tx, workspaceId: actor.workspaceId })
+			const written = await roleView({ client: tx, workspaceId: principal.workspaceId })
 				.whereUnique({ id: created.id })
 				.firstOrThrow();
 
 			await this.audit.record({
 				client: tx,
-				actor,
+				principal,
 				action: 'role.created',
 				targetType: 'role',
 				targetId: written.id,
@@ -163,18 +169,18 @@ export class RolesService {
 	}
 
 	async update({
-		actor,
+		principal,
 		id,
 		input,
 	}: {
-		actor: AuthActor;
+		principal: AuthPrincipal;
 		id: string;
 		input: UpdateRoleInput;
 	}): Promise<WireRole> {
-		const existing = await this.editableRole({ actor, id });
+		const existing = await this.editableRole({ principal, id });
 
 		if (input.permissions !== undefined)
-			this.guard.assertCanGrantPermissions({ actor, permissions: input.permissions });
+			this.guard.assertCanGrantPermissions({ principal, permissions: input.permissions });
 
 		const row = await this.db.transaction(async (tx) => {
 			if (input.permissions !== undefined) {
@@ -189,13 +195,13 @@ export class RolesService {
 						input.description === undefined ? existing.description : nullable(input.description),
 				});
 
-			const written = await roleView({ client: tx, workspaceId: actor.workspaceId })
+			const written = await roleView({ client: tx, workspaceId: principal.workspaceId })
 				.whereUnique({ id: existing.id })
 				.firstOrThrow();
 
 			await this.audit.record({
 				client: tx,
-				actor,
+				principal,
 				action: 'role.updated',
 				targetType: 'role',
 				targetId: written.id,
@@ -209,15 +215,15 @@ export class RolesService {
 		return toWireRole(row);
 	}
 
-	async remove({ actor, id }: { actor: AuthActor; id: string }): Promise<void> {
-		const existing = await this.editableRole({ actor, id });
+	async remove({ principal, id }: { principal: AuthPrincipal; id: string }): Promise<void> {
+		const existing = await this.editableRole({ principal, id });
 
 		await this.db.transaction(async (tx) => {
 			await tx.orm.public.Role.whereUnique({ id: existing.id }).delete();
 
 			await this.audit.record({
 				client: tx,
-				actor,
+				principal,
 				action: 'role.deleted',
 				targetType: 'role',
 				targetId: existing.id,
@@ -226,9 +232,9 @@ export class RolesService {
 		});
 	}
 
-	/** A role this workspace may write: visible here, custom, and not above the actor. */
-	private async editableRole({ actor, id }: { actor: AuthActor; id: string }) {
-		const role = await visibleRoles({ client: this.db, workspaceId: actor.workspaceId })
+	/** A role this workspace may write: visible here, custom, and not above the principal. */
+	private async editableRole({ principal, id }: { principal: AuthPrincipal; id: string }) {
+		const role = await visibleRoles({ client: this.db, workspaceId: principal.workspaceId })
 			.where((row) => row.id.eq(id))
 			.select('id', 'key', 'name', 'description', 'system')
 			.include('permissions', (permissions) => permissions.select(...permissionFields))
@@ -242,7 +248,7 @@ export class RolesService {
 			});
 
 		this.guard.assertCanManage({
-			actor,
+			principal,
 			permissions: permissionsOf([role]),
 			target: 'that role',
 		});

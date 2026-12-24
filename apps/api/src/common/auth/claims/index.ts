@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { permissionSchema, type RoleRef } from '@lumo/shared';
-import type { AuthActor, ResolvedActor } from '../../types/index.js';
+import type { AuthPrincipal, ResolvedPrincipal } from '../../types/index.js';
 
 const roleRefSchema = z.object({
 	key: z.string().min(1),
@@ -25,22 +25,22 @@ export const accessClaimsSchema = z.object({
 export type AccessClaims = z.infer<typeof accessClaimsSchema>;
 
 export const claimsOf = ({
-	actor,
+	principal,
 	sessionId,
 }: {
-	actor: ResolvedActor;
+	principal: ResolvedPrincipal;
 	sessionId: string;
 }): AccessClaims => ({
-	sub: actor.id,
-	wid: actor.workspaceId,
-	mid: actor.membershipId,
+	sub: principal.id,
+	wid: principal.workspaceId,
+	mid: principal.membershipId,
 	sid: sessionId,
-	email: actor.email,
-	roles: actor.roles.map(({ key, name }): RoleRef => ({ key, name })),
-	perms: actor.permissions,
+	email: principal.email,
+	roles: principal.roles.map(({ key, name }): RoleRef => ({ key, name })),
+	perms: principal.permissions,
 });
 
-export const actorOf = ({ claims }: { claims: AccessClaims }): AuthActor => ({
+export const principalOf = ({ claims }: { claims: AccessClaims }): AuthPrincipal => ({
 	id: claims.sub,
 	email: claims.email,
 	workspaceId: claims.wid,

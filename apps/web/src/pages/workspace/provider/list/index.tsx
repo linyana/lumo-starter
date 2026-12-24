@@ -6,12 +6,10 @@ import type { ProviderListResult } from '../types';
 type MemberSortKey = SortKeyOf<ListProvidersQuery>;
 
 type IPropsType = {
-  list: ProviderListResult;
+	list: ProviderListResult;
 };
 
-export const ProviderList = ({
-  list,
-}: IPropsType) => {
+export const ProviderList = ({ list }: IPropsType) => {
 	const columns: TableColumn<Provider, MemberSortKey>[] = [
 		{
 			key: 'id',

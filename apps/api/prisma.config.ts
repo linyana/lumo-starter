@@ -14,5 +14,9 @@ export default definePrismaConfig({
 		db: {
 			connection: process.env['DATABASE_URL']!,
 		},
+		formatter: {
+			indent: 2,
+			newline: 'LF',
+		},
 	}),
 });

@@ -9,7 +9,7 @@ import {
 } from '@lumo/shared';
 import { DbService } from '../../common/db/db.service.js';
 import { AppException } from '../../common/errors/app.exception.js';
-import type { AuthActor } from '../../common/types/index.js';
+import type { AuthPrincipal } from '../../common/types/index.js';
 import { replaceAssignments, roleByKey } from '../roles/assignments/index.js';
 import { toWireWorkspace } from './mapper/index.js';
 
@@ -18,10 +18,10 @@ export class WorkspacesService {
 	constructor(private readonly db: DbService) {}
 
 	async create({
-		actor,
+		principal,
 		input,
 	}: {
-		actor: AuthActor;
+		principal: AuthPrincipal;
 		input: CreateWorkspaceInput;
 	}): Promise<WireWorkspace> {
 		const taken = await this.db.orm.public.Workspace.whereUnique({ slug: input.slug })
@@ -42,7 +42,7 @@ export class WorkspacesService {
 			});
 
 			const membership = await tx.orm.public.Membership.create({
-				userId: actor.id,
+				userId: principal.id,
 				workspaceId: workspace.id,
 			});
 
@@ -61,15 +61,15 @@ export class WorkspacesService {
 	}
 
 	async update({
-		actor,
+		principal,
 		id,
 		input,
 	}: {
-		actor: AuthActor;
+		principal: AuthPrincipal;
 		id: string;
 		input: UpdateWorkspaceInput;
 	}): Promise<WireWorkspace> {
-		if (id !== actor.workspaceId) throw new AppException('NOT_FOUND');
+		if (id !== principal.workspaceId) throw new AppException('NOT_FOUND');
 
 		const row = await this.db.orm.public.Workspace.whereUnique({ id }).first();
 		if (!row) throw new AppException('NOT_FOUND');

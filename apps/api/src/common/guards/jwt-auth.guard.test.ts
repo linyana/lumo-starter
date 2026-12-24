@@ -63,11 +63,11 @@ const codeOf = async (run: () => Promise<unknown>): Promise<string | undefined> 
 };
 
 describe('JwtAuthGuard', () => {
-	it('builds the actor from the token, without reading the database', async () => {
+	it('builds the principal from the token, without reading the database', async () => {
 		const { context, request } = requestOf({ authorization: `Bearer ${await token(grant)}` });
 
 		await expect(guard.canActivate(context)).resolves.toBe(true);
-		expect(request.actor).toEqual({
+		expect(request.principal).toEqual({
 			id: grant.sub,
 			email: grant.email,
 			workspaceId: grant.wid,

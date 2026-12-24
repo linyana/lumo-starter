@@ -24,6 +24,7 @@
 		"db:down": "docker compose down",
 		"db:reset": "docker compose down -v && docker compose up -d --wait postgres",
 		"db:contract": "pnpm --filter @lumo/api db:contract",
+		"db:format": "pnpm --filter @lumo/api db:format",
 		"db:plan": "pnpm --filter @lumo/api db:plan",
 		"db:migrate": "pnpm --filter @lumo/api db:migrate",
 		"db:verify": "pnpm --filter @lumo/api db:verify",

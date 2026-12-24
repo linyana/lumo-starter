@@ -23,12 +23,12 @@ import {
 	type MemberParams,
 	type UpdateMemberInput,
 } from '@lumo/shared';
-import { CurrentActor } from '../../common/decorators/current-user.decorator.js';
+import { CurrentPrincipal } from '../../common/decorators/current-principal.decorator.js';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator.js';
 import { SkipEnvelope } from '../../common/decorators/skip-envelope.decorator.js';
 import { ZodBody, ZodParams, ZodQuery } from '../../common/pipes/zod-validation.pipe.js';
 import { ApiZodBody } from '../../common/swagger/zod-openapi/index.js';
-import type { AuthActor } from '../../common/types/index.js';
+import type { AuthPrincipal } from '../../common/types/index.js';
 import { MembersService } from './members.service.js';
 
 @ApiTags('members')
@@ -40,15 +40,15 @@ export class MembersController {
 	@RequirePermissions('member:read')
 	async list(
 		@ZodQuery(listMembersQuerySchema) query: ListMembersQuery,
-		@CurrentActor() actor: AuthActor,
+		@CurrentPrincipal() principal: AuthPrincipal,
 	) {
-		return this.members.list({ query, workspaceId: actor.workspaceId });
+		return this.members.list({ query, workspaceId: principal.workspaceId });
 	}
 
 	@Get('assignable-roles')
 	@RequirePermissions('member:read')
-	async assignableRoles(@CurrentActor() actor: AuthActor) {
-		return { roles: await this.members.assignableRoles({ actor }) };
+	async assignableRoles(@CurrentPrincipal() principal: AuthPrincipal) {
+		return { roles: await this.members.assignableRoles({ principal }) };
 	}
 
 	@Get('export')
@@ -58,17 +58,20 @@ export class MembersController {
 	@Header('content-disposition', 'attachment; filename="members.csv"')
 	async exportCsv(
 		@ZodQuery(listMembersQuerySchema) query: ListMembersQuery,
-		@CurrentActor() actor: AuthActor,
+		@CurrentPrincipal() principal: AuthPrincipal,
 	) {
 		return new StreamableFile(
-			Readable.from(this.members.exportCsv({ query, workspaceId: actor.workspaceId })),
+			Readable.from(this.members.exportCsv({ query, workspaceId: principal.workspaceId })),
 		);
 	}
 
 	@Get(':id')
 	@RequirePermissions('member:read')
-	async get(@ZodParams(memberParamsSchema) { id }: MemberParams, @CurrentActor() actor: AuthActor) {
-		return { member: await this.members.getById({ id, workspaceId: actor.workspaceId }) };
+	async get(
+		@ZodParams(memberParamsSchema) { id }: MemberParams,
+		@CurrentPrincipal() principal: AuthPrincipal,
+	) {
+		return { member: await this.members.getById({ id, workspaceId: principal.workspaceId }) };
 	}
 
 	@Post()
@@ -76,9 +79,9 @@ export class MembersController {
 	@ApiZodBody(createMemberSchema)
 	async create(
 		@ZodBody(createMemberSchema) input: CreateMemberInput,
-		@CurrentActor() actor: AuthActor,
+		@CurrentPrincipal() principal: AuthPrincipal,
 	) {
-		return { member: await this.members.create({ actor, input }) };
+		return { member: await this.members.create({ principal, input }) };
 	}
 
 	@Patch(':id')
@@ -87,9 +90,9 @@ export class MembersController {
 	async update(
 		@ZodParams(memberParamsSchema) { id }: MemberParams,
 		@ZodBody(updateMemberSchema) input: UpdateMemberInput,
-		@CurrentActor() actor: AuthActor,
+		@CurrentPrincipal() principal: AuthPrincipal,
 	) {
-		return { member: await this.members.update({ actor, id, input }) };
+		return { member: await this.members.update({ principal, id, input }) };
 	}
 
 	@Delete(':id')
@@ -98,9 +101,9 @@ export class MembersController {
 	@SkipEnvelope()
 	async remove(
 		@ZodParams(memberParamsSchema) { id }: MemberParams,
-		@CurrentActor() actor: AuthActor,
+		@CurrentPrincipal() principal: AuthPrincipal,
 	) {
-		await this.members.remove({ actor, id });
+		await this.members.remove({ principal, id });
 	}
 
 	@Post('batch-delete')
@@ -110,8 +113,8 @@ export class MembersController {
 	@ApiZodBody(batchDeleteMembersSchema)
 	async removeMany(
 		@ZodBody(batchDeleteMembersSchema) { ids }: BatchDeleteMembersInput,
-		@CurrentActor() actor: AuthActor,
+		@CurrentPrincipal() principal: AuthPrincipal,
 	): Promise<void> {
-		await this.members.removeMany({ actor, ids });
+		await this.members.removeMany({ principal, ids });
 	}
 }

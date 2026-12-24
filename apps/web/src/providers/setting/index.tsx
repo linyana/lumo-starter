@@ -59,4 +59,3 @@ export const SettingProvider = ({ children }: { children: ReactNode }) => {
 
 	return <SettingContext.Provider value={value}>{children}</SettingContext.Provider>;
 };
-

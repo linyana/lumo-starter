@@ -5,7 +5,6 @@ import { ActionBar, Button, FormWatcherContext, Spinner } from '@/components';
 import type { FormWatcher } from '@/components';
 import { refuse, registerGuard, syncEdits, useEdits } from './store';
 
-
 const WATCHER: FormWatcher = { register: registerGuard, refresh: syncEdits };
 
 /**

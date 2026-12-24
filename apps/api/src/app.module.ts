@@ -8,7 +8,7 @@ import { validateEnv } from './common/config/env/index.js';
 import { LOG_LEVEL, THROTTLE, isProduction } from './common/config/runtime/index.js';
 import { DbModule } from './common/db/db.module.js';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter.js';
-import { ActorThrottlerGuard } from './common/guards/actor-throttler.guard.js';
+import { PrincipalThrottlerGuard } from './common/guards/principal-throttler.guard.js';
 import { JwtAuthGuard } from './common/guards/jwt-auth.guard.js';
 import { PermissionsGuard } from './common/guards/permissions.guard.js';
 import { RouteAccessAudit } from './common/guards/route-access.audit.js';
@@ -70,7 +70,7 @@ import { ProviderModule } from './modules/providers/provider.module.js';
 		// The order is the order a request meets them: prove the grant, then count the request against
 		// the principal that grant names, then ask whether the grant covers the route.
 		{ provide: APP_GUARD, useClass: JwtAuthGuard },
-		{ provide: APP_GUARD, useClass: ActorThrottlerGuard },
+		{ provide: APP_GUARD, useClass: PrincipalThrottlerGuard },
 		{ provide: APP_GUARD, useClass: PermissionsGuard },
 		RouteAccessAudit,
 		{ provide: APP_FILTER, useClass: AllExceptionsFilter },

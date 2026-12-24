@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import { JwtService } from '@nestjs/jwt';
 import type { NodeRequest } from '@nestjs/platform-node';
-import { accessClaimsSchema, actorOf } from '../auth/claims/index.js';
+import { accessClaimsSchema, principalOf } from '../auth/claims/index.js';
 import { IS_PUBLIC_KEY } from '../decorators/public.decorator.js';
 import { AppException } from '../errors/app.exception.js';
 import { PresenceService } from '../presence/index.js';
@@ -46,9 +46,9 @@ export class JwtAuthGuard implements CanActivate {
 				secret: this.config.getOrThrow<string>('JWT_ACCESS_SECRET'),
 			});
 
-			const actor = actorOf({ claims: accessClaimsSchema.parse(payload) });
-			request.actor = actor;
-			this.presence.touch({ sessionId: actor.sessionId, userId: actor.id });
+			const principal = principalOf({ claims: accessClaimsSchema.parse(payload) });
+			request.principal = principal;
+			this.presence.touch({ sessionId: principal.sessionId, userId: principal.id });
 			return true;
 		} catch (error) {
 			const expired = error instanceof Error && error.name === 'TokenExpiredError';

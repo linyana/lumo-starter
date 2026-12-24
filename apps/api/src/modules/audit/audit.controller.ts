@@ -1,10 +1,10 @@
 import { Controller, Get } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import { listAuditQuerySchema, type ListAuditQuery } from '@lumo/shared';
-import { CurrentActor } from '../../common/decorators/current-user.decorator.js';
+import { CurrentPrincipal } from '../../common/decorators/current-principal.decorator.js';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator.js';
 import { ZodQuery } from '../../common/pipes/zod-validation.pipe.js';
-import type { AuthActor } from '../../common/types/index.js';
+import type { AuthPrincipal } from '../../common/types/index.js';
 import { AuditService } from './audit.service.js';
 
 @ApiTags('audit')
@@ -15,9 +15,9 @@ export class AuditController {
 	@Get()
 	@RequirePermissions('audit:read')
 	async list(
-		@CurrentActor() actor: AuthActor,
+		@CurrentPrincipal() principal: AuthPrincipal,
 		@ZodQuery(listAuditQuerySchema) query: ListAuditQuery,
 	) {
-		return this.audit.list({ workspaceId: actor.workspaceId, query });
+		return this.audit.list({ workspaceId: principal.workspaceId, query });
 	}
 }

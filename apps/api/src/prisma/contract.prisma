@@ -1,16 +1,16 @@
 // use prisma-8
-
-extension pg_trgm {}
+extension pg_trgm {
+}
 
 model User {
-  id           Uuid   @id @onCreate(uuid())
-  email        String(storage: varchar, length: 254) @unique
-  username     String(storage: varchar, length: 32) @unique
-  passwordHash String
-  avatar       String(storage: varchar, length: 96)?
-  createdAt    DateTime @default(now())
-  updatedAt    temporal.UpdatedAt
-  lastActiveAt DateTime?
+  id            Uuid                                  @id @onCreate(uuid())
+  email         String(storage: varchar, length: 254) @unique
+  username      String(storage: varchar, length: 32)  @unique
+  passwordHash  String
+  avatar        String(storage: varchar, length: 96)?
+  createdAt     DateTime                              @default(now())
+  updatedAt     temporal.UpdatedAt
+  lastActiveAt  DateTime?
 
   memberships   Membership[]
   refreshTokens RefreshToken[]
@@ -22,12 +22,12 @@ model User {
 }
 
 model Workspace {
-  id        Uuid   @id @onCreate(uuid())
-  slug      String(storage: varchar, length: 32) @unique
-  name      String(storage: varchar, length: 80)
-  avatar    String(storage: varchar, length: 96)?
-  createdAt DateTime @default(now())
-  updatedAt temporal.UpdatedAt
+  id            Uuid                                  @id @onCreate(uuid())
+  slug          String(storage: varchar, length: 32)  @unique
+  name          String(storage: varchar, length: 80)
+  avatar        String(storage: varchar, length: 96)?
+  createdAt     DateTime                              @default(now())
+  updatedAt     temporal.UpdatedAt
 
   memberships   Membership[]
   roles         Role[]
@@ -38,14 +38,14 @@ model Workspace {
 }
 
 model Membership {
-  id          Uuid   @id @onCreate(uuid())
+  id          Uuid               @id @onCreate(uuid())
   userId      Uuid
   workspaceId Uuid
-  createdAt   DateTime @default(now())
+  createdAt   DateTime           @default(now())
   updatedAt   temporal.UpdatedAt
 
-  user        User             @relation(fields: [userId], references: [id], onDelete: Cascade)
-  workspace   Workspace        @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user        User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace   Workspace          @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   assignments RoleAssignment[]
 
   @@unique([userId, workspaceId])
@@ -54,25 +54,25 @@ model Membership {
 }
 
 model Permission {
-  key         String(storage: varchar, length: 64) @id
+  key         String(storage: varchar, length: 64)  @id
   description String(storage: varchar, length: 160)
 
-  roles RolePermission[]
+  roles       RolePermission[]
 
   @@map("permissions")
 }
 
 model Role {
-  id          Uuid    @id @onCreate(uuid())
+  id          Uuid                                   @id @onCreate(uuid())
   key         String(storage: varchar, length: 32)
   name        String(storage: varchar, length: 80)
   description String(storage: varchar, length: 255)?
-  system      Boolean @default(false)
+  system      Boolean                                @default(false)
   workspaceId Uuid?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime                               @default(now())
   updatedAt   temporal.UpdatedAt
 
-  workspace   Workspace?       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspace   Workspace?                             @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   permissions RolePermission[]
   assignments RoleAssignment[]
 
@@ -84,8 +84,8 @@ model RolePermission {
   roleId        Uuid
   permissionKey String(storage: varchar, length: 64)
 
-  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
-  permission Permission @relation(fields: [permissionKey], references: [key], onDelete: Cascade)
+  role          Role                                 @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission    Permission                           @relation(fields: [permissionKey], references: [key], onDelete: Cascade)
 
   @@id([roleId, permissionKey])
   @@index([permissionKey])
@@ -95,10 +95,10 @@ model RolePermission {
 model RoleAssignment {
   membershipId Uuid
   roleId       Uuid
-  createdAt    DateTime @default(now())
+  createdAt    DateTime   @default(now())
 
-  membership Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
-  role       Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  membership   Membership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
 
   @@id([membershipId, roleId])
   @@index([roleId])
@@ -106,7 +106,7 @@ model RoleAssignment {
 }
 
 model AuditEvent {
-  id          Uuid   @id @onCreate(uuid())
+  id          Uuid                                   @id @onCreate(uuid())
   workspaceId Uuid
   actorUserId Uuid?
   actorEmail  String(storage: varchar, length: 254)?
@@ -115,7 +115,7 @@ model AuditEvent {
   targetId    Uuid
   before      Jsonb?
   after       Jsonb?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime                               @default(now())
 
   @@index([workspaceId, createdAt])
   @@index([targetType, targetId])
@@ -124,37 +124,34 @@ model AuditEvent {
 }
 
 model Setting {
-  id      Uuid   @id @onCreate(uuid())
-  type    String(storage: varchar, length: 32)
-  ownerId Uuid
-  content Jsonb  @default(json`{}`)
+  id        Uuid                                 @id @onCreate(uuid())
+  type      String(storage: varchar, length: 32)
+  ownerId   Uuid
+  content   Jsonb                                @default(json`{}`)
 
-  createdAt DateTime @default(now())
+  createdAt DateTime                             @default(now())
   updatedAt temporal.UpdatedAt
 
-  owner User @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  owner     User                                 @relation(fields: [ownerId], references: [id], onDelete: Cascade)
 
   @@unique([type, ownerId])
   @@map("settings")
 }
 
-/// One sign-in chain: created when a token pair is issued, kept alive through refresh rotations,
-/// and ended by logout, expiry or an administrator revoking it. `lastActiveAt` is stamped by the
-/// auth guard (throttled) and is what online presence reads.
 model LoginSession {
-  id           Uuid      @id @onCreate(uuid())
-  userId       Uuid
-  workspaceId  Uuid
-  loginAt      DateTime  @default(now())
-  lastActiveAt DateTime  @default(now())
-  expiresAt    DateTime
-  logoutAt     DateTime?
-  revokedAt    DateTime?
-  ipAddress    String(storage: varchar, length: 64)?
-  userAgent    String(storage: varchar, length: 512)?
+  id            Uuid                                   @id @onCreate(uuid())
+  userId        Uuid
+  workspaceId   Uuid
+  loginAt       DateTime                               @default(now())
+  lastActiveAt  DateTime                               @default(now())
+  expiresAt     DateTime
+  logoutAt      DateTime?
+  revokedAt     DateTime?
+  ipAddress     String(storage: varchar, length: 64)?
+  userAgent     String(storage: varchar, length: 512)?
 
-  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  workspace     Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user          User                                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace     Workspace                              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   refreshTokens RefreshToken[]
 
   @@index([workspaceId, loginAt])
@@ -164,22 +161,27 @@ model LoginSession {
 }
 
 model RefreshToken {
-  id          Uuid   @id @onCreate(uuid())
-  tokenHash   String @unique
+  id          Uuid          @id @onCreate(uuid())
+  tokenHash   String        @unique
   userId      Uuid
-  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
   workspaceId Uuid
-  workspace   Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  workspace   Workspace     @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   sessionId   Uuid?
   session     LoginSession? @relation(fields: [sessionId], references: [id], onDelete: SetNull)
   expiresAt   DateTime
   revokedAt   DateTime?
   replacedBy  Uuid?
-  createdAt   DateTime @default(now())
+  createdAt   DateTime      @default(now())
 
   @@index([userId])
   @@index([workspaceId])
   @@index([sessionId])
   @@index([expiresAt])
   @@map("refresh_tokens")
+}
+
+model Provider {
+  id   Uuid   @id @onCreate(uuid())
+  name String
 }

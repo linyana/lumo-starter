@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Permission } from '@lumo/shared';
-import type { AuthActor } from '../../../common/types/index.js';
+import type { AuthPrincipal } from '../../../common/types/index.js';
 import { AppException } from '../../../common/errors/app.exception.js';
 import type { ResolvedRole } from './index.js';
 import { AssignmentGuard } from './guard.js';
 
-const actorHolding = (permissions: Permission[]): AuthActor => ({
+const principalHolding = (permissions: Permission[]): AuthPrincipal => ({
 	id: 'user-1',
 	email: 'manager@lumo.dev',
 	workspaceId: 'workspace-1',
@@ -43,19 +43,19 @@ const clientWithOwners = (owners: number): AssignClient => {
 describe('AssignmentGuard.assertCanGrantPermissions', () => {
 	const guard = new AssignmentGuard();
 
-	it('lets an actor hand over what it already holds', () => {
+	it('lets a principal hand over what it already holds', () => {
 		expect(() =>
 			guard.assertCanGrantPermissions({
-				actor: actorHolding(['member:read', 'member:update']),
+				principal: principalHolding(['member:read', 'member:update']),
 				permissions: ['member:read'],
 			}),
 		).not.toThrow();
 	});
 
-	it('stops an actor from minting permissions it does not hold', () => {
+	it('stops a principal from minting permissions it does not hold', () => {
 		expect(() =>
 			guard.assertCanGrantPermissions({
-				actor: actorHolding(['member:read']),
+				principal: principalHolding(['member:read']),
 				permissions: ['member:read', 'role:update'],
 			}),
 		).toThrow(/cannot grant permissions you do not hold: role:update/);
@@ -65,20 +65,20 @@ describe('AssignmentGuard.assertCanGrantPermissions', () => {
 describe('AssignmentGuard.assertCanManage', () => {
 	const guard = new AssignmentGuard();
 
-	it('lets an actor change a subject that carries no more than it does', () => {
+	it('lets a principal change a subject that carries no more than it does', () => {
 		expect(() =>
 			guard.assertCanManage({
-				actor: actorHolding(['member:read', 'member:update']),
+				principal: principalHolding(['member:read', 'member:update']),
 				permissions: ['member:read'],
 				target: 'that member',
 			}),
 		).not.toThrow();
 	});
 
-	it('stops an actor from touching a subject that outranks it', () => {
+	it('stops a principal from touching a subject that outranks it', () => {
 		try {
 			guard.assertCanManage({
-				actor: actorHolding(['member:read', 'member:update']),
+				principal: principalHolding(['member:read', 'member:update']),
 				permissions: ['member:read', 'member:update', 'audit:read'],
 				target: 'that member',
 			});
@@ -123,12 +123,12 @@ describe('AssignmentGuard.heldBy', () => {
 
 describe('AssignmentGuard.assertCanAssign', () => {
 	const guard = new AssignmentGuard();
-	const manager = actorHolding(['member:read', 'member:update', 'role:update']);
+	const manager = principalHolding(['member:read', 'member:update', 'role:update']);
 
-	it('refuses a subject that carries a permission the actor lacks', async () => {
+	it('refuses a subject that carries a permission the principal lacks', async () => {
 		await expect(
 			guard.assertCanAssign({
-				actor: manager,
+				principal: manager,
 				membership: {
 					id: 'membership-2',
 					roles: [{ key: 'OWNER', name: 'Owner' }],
@@ -141,11 +141,11 @@ describe('AssignmentGuard.assertCanAssign', () => {
 	});
 
 	it('refuses to strip the last owner', async () => {
-		const owner = actorHolding(['member:read', 'member:update', 'role:update', 'audit:read']);
+		const owner = principalHolding(['member:read', 'member:update', 'role:update', 'audit:read']);
 
 		await expect(
 			guard.assertCanAssign({
-				actor: owner,
+				principal: owner,
 				membership: {
 					id: 'membership-2',
 					roles: [{ key: 'OWNER', name: 'Owner' }],
@@ -157,10 +157,10 @@ describe('AssignmentGuard.assertCanAssign', () => {
 		).rejects.toThrow(/only owner/);
 	});
 
-	it('refuses to hand over a permission the actor lacks', async () => {
+	it('refuses to hand over a permission the principal lacks', async () => {
 		await expect(
 			guard.assertCanAssign({
-				actor: manager,
+				principal: manager,
 				membership: { id: 'membership-2', roles: [], permissions: [] },
 				next: [role('ADMIN', ['member:read', 'audit:read'])],
 				client: clientWithOwners(2),
@@ -168,10 +168,10 @@ describe('AssignmentGuard.assertCanAssign', () => {
 		).rejects.toThrow(/cannot grant permissions you do not hold: audit:read/);
 	});
 
-	it('accepts an assignment the actor fully covers', async () => {
+	it('accepts an assignment the principal fully covers', async () => {
 		await expect(
 			guard.assertCanAssign({
-				actor: manager,
+				principal: manager,
 				membership: { id: 'membership-2', roles: [], permissions: [] },
 				next: [role('EDITOR', ['member:read'])],
 				client: clientWithOwners(2),

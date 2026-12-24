@@ -8,9 +8,9 @@ import {
 } from '@lumo/shared';
 import { ProviderService } from './provider.service.js';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator.js';
-import { CurrentActor } from '../../common/decorators/current-user.decorator.js';
+import { CurrentPrincipal } from '../../common/decorators/current-principal.decorator.js';
 import { ZodBody, ZodQuery } from '../../common/pipes/zod-validation.pipe.js';
-import type { AuthActor } from '../../common/types/index.js';
+import type { AuthPrincipal } from '../../common/types/index.js';
 
 @ApiTags('provider')
 @Controller('provider')
@@ -20,18 +20,18 @@ export class ProviderController {
 	@Post()
 	@RequirePermissions('provider:create')
 	async create(
-		@CurrentActor() actor: AuthActor,
+		@CurrentPrincipal() principal: AuthPrincipal,
 		@ZodBody(createProviderSchema) input: CreateProviderInput,
 	) {
-		return { provider: await this.providerService.create({ actor, input }) };
+		return { provider: await this.providerService.create({ principal, input }) };
 	}
 
 	@Get()
 	@RequirePermissions('provider:read')
 	async list(
-		@CurrentActor() actor: AuthActor,
+		@CurrentPrincipal() principal: AuthPrincipal,
 		@ZodQuery(listProvidersQuerySchema) query: ListProvidersQuery,
 	) {
-		return this.providerService.list({ workspaceId: actor.workspaceId, query });
+		return this.providerService.list({ workspaceId: principal.workspaceId, query });
 	}
 }

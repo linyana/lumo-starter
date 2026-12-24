@@ -18,7 +18,7 @@ import { DbService } from '../../common/db/db.service.js';
 import { required } from '../../common/db/required/index.js';
 import { assertUserFieldFree } from '../../common/db/unique/index.js';
 import { AppException } from '../../common/errors/app.exception.js';
-import type { ResolvedActor } from '../../common/types/index.js';
+import type { ResolvedPrincipal } from '../../common/types/index.js';
 import { AuthorizationService } from '../authorization/authorization.service.js';
 import { replaceAssignments, roleByKey } from '../roles/assignments/index.js';
 import { toWireMember } from '../members/mapper/index.js';
@@ -126,13 +126,16 @@ export class AuthService {
 		client: ClientInfo;
 	}): Promise<AuthenticatedResult> {
 		const rotated = await this.tokens.rotate(rawToken);
-		const actor = await this.actorOf({ userId: rotated.userId, workspaceId: rotated.workspaceId });
+		const principal = await this.principalOf({
+			userId: rotated.userId,
+			workspaceId: rotated.workspaceId,
+		});
 		const sessionId = await this.sessionIdOf({ rotated, client });
 
 		const accessToken = await this.tokens.signAccess({
-			claims: claimsOf({ actor, sessionId }),
+			claims: claimsOf({ principal, sessionId }),
 		});
-		const session = await this.sessionOf({ actor });
+		const session = await this.sessionOf({ principal });
 
 		return {
 			...session,
@@ -177,7 +180,7 @@ export class AuthService {
 		userId: string;
 		workspaceId: string;
 	}): Promise<Session> {
-		return this.sessionOf({ actor: await this.actorOf({ userId, workspaceId }) });
+		return this.sessionOf({ principal: await this.principalOf({ userId, workspaceId }) });
 	}
 
 	async updateProfile({
@@ -258,7 +261,7 @@ export class AuthService {
 		workspaceId: string;
 		client: ClientInfo;
 	}): Promise<AuthenticatedResult> {
-		const actor = await this.actorOf({ userId, workspaceId });
+		const principal = await this.principalOf({ userId, workspaceId });
 		const opened = await this.sessions.open({
 			userId,
 			workspaceId,
@@ -267,46 +270,46 @@ export class AuthService {
 			userAgent: client.userAgent,
 		});
 		const tokens = await this.tokens.issue({
-			claims: claimsOf({ actor, sessionId: opened.id }),
+			claims: claimsOf({ principal, sessionId: opened.id }),
 			sessionId: opened.id,
 		});
-		const session = await this.sessionOf({ actor });
+		const session = await this.sessionOf({ principal });
 
 		return { ...session, accessToken: tokens.accessToken, tokens };
 	}
 
-	private async actorOf({
+	private async principalOf({
 		userId,
 		workspaceId,
 	}: {
 		userId: string;
 		workspaceId: string;
-	}): Promise<ResolvedActor> {
-		const actor = await this.authorization.resolveActor({ userId, workspaceId });
+	}): Promise<ResolvedPrincipal> {
+		const principal = await this.authorization.resolvePrincipal({ userId, workspaceId });
 
-		if (!actor)
+		if (!principal)
 			throw new AppException({
 				code: 'FORBIDDEN',
 				message: 'You are not a member of that workspace',
 			});
 
-		return actor;
+		return principal;
 	}
 
-	private async sessionOf({ actor }: { actor: ResolvedActor }): Promise<Session> {
-		const memberships = await this.db.orm.public.Membership.where({ userId: actor.id })
+	private async sessionOf({ principal }: { principal: ResolvedPrincipal }): Promise<Session> {
+		const memberships = await this.db.orm.public.Membership.where({ userId: principal.id })
 			.include('workspace', (workspace) => workspace.select(...workspaceWireFields))
 			.orderBy((member) => member.createdAt.asc())
 			.all();
 
 		const workspaces = memberships.map((member) => required(member.workspace));
-		const workspace = workspaces.find((candidate) => candidate.id === actor.workspaceId);
+		const workspace = workspaces.find((candidate) => candidate.id === principal.workspaceId);
 
 		if (!workspace) throw new AppException('NOT_FOUND');
 
 		return {
-			user: toWireMember({ row: actor, roles: actor.roles }),
-			permissions: actor.permissions,
+			user: toWireMember({ row: principal, roles: principal.roles }),
+			permissions: principal.permissions,
 			workspace: toWireWorkspace(workspace),
 			workspaces: workspaces.map(toWireWorkspace),
 		};
