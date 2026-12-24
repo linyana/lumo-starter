@@ -34,10 +34,6 @@ const slugify = (value: string): string =>
 		.slice(0, PROVIDER_SLUG_MAX)
 		.replace(/-+$/, '');
 
-/**
- * The slug a provider takes when the user leaves it out: from the name, else the vendor, else
- * "provider". Callers append a numeric suffix when the result is taken in the workspace.
- */
 export const providerSlugFrom = ({
 	name,
 	vendor,

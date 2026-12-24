@@ -4,7 +4,6 @@ import { MODEL_ID_MAX, MODEL_PRICE_MAX, MODEL_PRICE_SCALE } from '../../constant
 
 const PRICE_PATTERN = /^\d{1,6}(?:\.\d{1,6})?$/;
 
-/** USD per 1M tokens, normalized to the decimal text the numeric(12, 6) column reads back. */
 export const modelPriceSchema = z
 	.union([
 		z.number().finite().min(0).max(MODEL_PRICE_MAX),
