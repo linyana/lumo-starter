@@ -1,0 +1,444 @@
+[
+  {
+    "id": "table.models",
+    "label": "Create table \"models\"",
+    "summary": "Creates table \"models\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "models"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"models\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"models\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"models\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"models\"",
+        "sql": "CREATE TABLE \"public\".\"models\" (\n  \"cacheReadPricePerMTok\" numeric(12,6),\n  \"cacheWritePricePerMTok\" numeric(12,6),\n  \"contextWindow\" int4,\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"enabled\" bool DEFAULT true NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"inputPricePerMTok\" numeric(12,6),\n  \"maxOutput\" int4,\n  \"modelId\" character varying(128) NOT NULL,\n  \"name\" character varying(80),\n  \"options\" jsonb DEFAULT '{}'::jsonb NOT NULL,\n  \"outputPricePerMTok\" numeric(12,6),\n  \"providerId\" uuid NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"models\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"models\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"models\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.providers",
+    "label": "Create table \"providers\"",
+    "summary": "Creates table \"providers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "providers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"providers\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"providers\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"providers\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"providers\"",
+        "sql": "CREATE TABLE \"public\".\"providers\" (\n  \"apiKeyCiphertext\" text,\n  \"apiKeyHint\" character varying(16),\n  \"baseUrl\" character varying(512),\n  \"catalog\" jsonb DEFAULT '[]'::jsonb NOT NULL,\n  \"catalogSyncedAt\" timestamptz(3),\n  \"createdAt\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"enabled\" bool DEFAULT true NOT NULL,\n  \"id\" uuid NOT NULL,\n  \"name\" character varying(80) NOT NULL,\n  \"options\" jsonb DEFAULT '{}'::jsonb NOT NULL,\n  \"protocol\" character varying(16) DEFAULT 'chat' NOT NULL,\n  \"slug\" character varying(48) NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  \"vendor\" character varying(64),\n  \"workspaceId\" uuid NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"providers\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"providers\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"providers\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.models.models_providerId_modelId_key",
+    "label": "Add unique constraint on \"models\" (providerId, modelId)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "models_providerId_modelId_key",
+        "table": "models"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"models_providerId_modelId_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "models_providerId_modelId_key",
+          "public",
+          "\"public\".\"models\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"models_providerId_modelId_key\" on \"models\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"models_providerId_modelId_key\"",
+        "sql": "ALTER TABLE \"public\".\"models\" ADD CONSTRAINT \"models_providerId_modelId_key\" UNIQUE (\"providerId\", \"modelId\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"models_providerId_modelId_key\" exists on (providerId, modelId)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "models_providerId_modelId_key",
+          "public",
+          "\"public\".\"models\"",
+          "u",
+          "[\"providerId\",\"modelId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.providers.providers_workspaceId_name_key",
+    "label": "Add unique constraint on \"providers\" (workspaceId, name)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "providers_workspaceId_name_key",
+        "table": "providers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"providers_workspaceId_name_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "providers_workspaceId_name_key",
+          "public",
+          "\"public\".\"providers\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"providers_workspaceId_name_key\" on \"providers\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"providers_workspaceId_name_key\"",
+        "sql": "ALTER TABLE \"public\".\"providers\" ADD CONSTRAINT \"providers_workspaceId_name_key\" UNIQUE (\"workspaceId\", \"name\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"providers_workspaceId_name_key\" exists on (workspaceId, name)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "providers_workspaceId_name_key",
+          "public",
+          "\"public\".\"providers\"",
+          "u",
+          "[\"workspaceId\",\"name\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "unique.providers.providers_workspaceId_slug_key",
+    "label": "Add unique constraint on \"providers\" (workspaceId, slug)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "providers_workspaceId_slug_key",
+        "table": "providers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"providers_workspaceId_slug_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "providers_workspaceId_slug_key",
+          "public",
+          "\"public\".\"providers\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"providers_workspaceId_slug_key\" on \"providers\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"providers_workspaceId_slug_key\"",
+        "sql": "ALTER TABLE \"public\".\"providers\" ADD CONSTRAINT \"providers_workspaceId_slug_key\" UNIQUE (\"workspaceId\", \"slug\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"providers_workspaceId_slug_key\" exists on (workspaceId, slug)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "providers_workspaceId_slug_key",
+          "public",
+          "\"public\".\"providers\"",
+          "u",
+          "[\"workspaceId\",\"slug\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.models.models_providerId_idx_d1904c54",
+    "label": "Create index \"models_providerId_idx_d1904c54\" on \"models\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "models_providerId_idx_d1904c54",
+        "table": "models"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"models_providerId_idx_d1904c54\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"models_providerId_idx_d1904c54\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"models_providerId_idx_d1904c54\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"models_providerId_idx_d1904c54\"",
+        "sql": "CREATE INDEX \"models_providerId_idx_d1904c54\" ON \"public\".\"models\" (\"providerId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"models_providerId_idx_d1904c54\" exists on \"models\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"models_providerId_idx_d1904c54\"",
+          "i",
+          "I",
+          "\"public\".\"models\"",
+          "btree",
+          "[\"providerId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.providers.providers_workspaceId_idx_ba65f874",
+    "label": "Create index \"providers_workspaceId_idx_ba65f874\" on \"providers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "providers_workspaceId_idx_ba65f874",
+        "table": "providers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"providers_workspaceId_idx_ba65f874\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"providers_workspaceId_idx_ba65f874\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"providers_workspaceId_idx_ba65f874\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"providers_workspaceId_idx_ba65f874\"",
+        "sql": "CREATE INDEX \"providers_workspaceId_idx_ba65f874\" ON \"public\".\"providers\" (\"workspaceId\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"providers_workspaceId_idx_ba65f874\" exists on \"providers\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"providers_workspaceId_idx_ba65f874\"",
+          "i",
+          "I",
+          "\"public\".\"providers\"",
+          "btree",
+          "[\"workspaceId\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.models.models_providerId_fkey",
+    "label": "Add foreign key \"models_providerId_fkey\" on \"models\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "models_providerId_fkey",
+        "table": "models"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"models_providerId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "models_providerId_fkey",
+          "public",
+          "\"public\".\"models\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"models_providerId_fkey\" on \"models\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"models_providerId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"models\"\nADD CONSTRAINT \"models_providerId_fkey\"\nFOREIGN KEY (\"providerId\")\nREFERENCES \"public\".\"providers\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"models_providerId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "models_providerId_fkey",
+          "public",
+          "\"public\".\"models\"",
+          "f",
+          "[\"providerId\"]",
+          "\"public\".\"providers\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.providers.providers_workspaceId_fkey",
+    "label": "Add foreign key \"providers_workspaceId_fkey\" on \"providers\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "providers_workspaceId_fkey",
+        "table": "providers"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"providers_workspaceId_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "providers_workspaceId_fkey",
+          "public",
+          "\"public\".\"providers\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"providers_workspaceId_fkey\" on \"providers\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"providers_workspaceId_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"providers\"\nADD CONSTRAINT \"providers_workspaceId_fkey\"\nFOREIGN KEY (\"workspaceId\")\nREFERENCES \"public\".\"workspaces\" (\"id\")\nON DELETE CASCADE"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"providers_workspaceId_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "providers_workspaceId_fkey",
+          "public",
+          "\"public\".\"providers\"",
+          "f",
+          "[\"workspaceId\"]",
+          "\"public\".\"workspaces\"",
+          "[\"id\"]",
+          "c",
+          "a"
+        ]
+      }
+    ]
+  }
+]

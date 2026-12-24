@@ -33,6 +33,7 @@ model Workspace {
   roles         Role[]
   refreshTokens RefreshToken[]
   loginSessions LoginSession[]
+  providers     Provider[]
 
   @@map("workspaces")
 }
@@ -182,6 +183,48 @@ model RefreshToken {
 }
 
 model Provider {
-  id   Uuid   @id @onCreate(uuid())
-  name String
+  id               Uuid                                   @id @onCreate(uuid())
+  workspaceId      Uuid
+  slug             String(storage: varchar, length: 48)
+  name             String(storage: varchar, length: 80)
+  vendor           String(storage: varchar, length: 64)?
+  baseUrl          String(storage: varchar, length: 512)?
+  protocol         String(storage: varchar, length: 16)   @default("chat")
+  apiKeyCiphertext String?
+  apiKeyHint       String(storage: varchar, length: 16)?
+  enabled          Boolean                                @default(true)
+  catalog          Jsonb                                  @default(json`[]`)
+  catalogSyncedAt  DateTime?
+  options          Jsonb                                  @default(json`{}`)
+  createdAt        DateTime                               @default(now())
+  updatedAt        temporal.UpdatedAt
+
+  workspace        Workspace                              @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  models           Model[]
+
+  @@unique([workspaceId, slug])
+  @@unique([workspaceId, name])
+  @@map("providers")
+}
+
+model Model {
+  id                     Uuid                                  @id @onCreate(uuid())
+  providerId             Uuid
+  modelId                String(storage: varchar, length: 128)
+  name                   String(storage: varchar, length: 80)?
+  enabled                Boolean                               @default(true)
+  contextWindow          Int?
+  maxOutput              Int?
+  inputPricePerMTok      Decimal(precision: 12, scale: 6)?
+  outputPricePerMTok     Decimal(precision: 12, scale: 6)?
+  cacheReadPricePerMTok  Decimal(precision: 12, scale: 6)?
+  cacheWritePricePerMTok Decimal(precision: 12, scale: 6)?
+  options                Jsonb                                 @default(json`{}`)
+  createdAt              DateTime                              @default(now())
+  updatedAt              temporal.UpdatedAt
+
+  provider               Provider                              @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@unique([providerId, modelId])
+  @@map("models")
 }
