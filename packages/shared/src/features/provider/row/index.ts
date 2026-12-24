@@ -1,7 +1,17 @@
 import { z } from 'zod';
-import { nameSchema } from '../../../common';
+import { PROVIDER_PROTOCOLS } from '../constants';
+
+export const providerProtocolSchema = z.enum(PROVIDER_PROTOCOLS);
 
 export const providerSchema = z.object({
 	id: z.string(),
-	name: nameSchema,
+	vendor: z.string().nullable(),
+	slug: z.string(),
+	name: z.string(),
+	baseUrl: z.string().nullable(),
+	protocol: providerProtocolSchema,
+	apiKeyHint: z.string().nullable(),
+	enabled: z.boolean(),
+	catalogSyncedAt: z.iso.datetime().nullable(),
+	createdAt: z.iso.datetime(),
 });

@@ -21,6 +21,17 @@ export class ProviderService {
 		input: CreateProviderInput;
 	}): Promise<Provider> {
 		void principal;
-		return { id: '', name: input.name };
+		return {
+			id: '',
+			vendor: input.vendor ?? null,
+			slug: input.slug ?? '',
+			name: input.name,
+			baseUrl: input.baseUrl ?? null,
+			protocol: input.protocol ?? 'chat',
+			apiKeyHint: null,
+			enabled: input.enabled ?? true,
+			catalogSyncedAt: null,
+			createdAt: new Date().toISOString(),
+		};
 	}
 }
