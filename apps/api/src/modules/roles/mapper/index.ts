@@ -1,32 +1,35 @@
 import type { Permission, Role as WireRole, RoleRef } from '@lumo/shared';
+import type { ResultType } from '@prisma/orm-postgres/components/runtime';
+import type { Db } from '../../../common/db/db.service.js';
+import type { Plain } from '../../../common/db/plain/index.js';
 import { decodePermissions } from '../../../common/db/codec/index.js';
 
-export const roleRefFields = ['key', 'name'] as const;
+export const roleRefRow = (role: Pick<Db['orm']['public']['Role'], 'select'>) =>
+	role.select('key', 'name');
 
-export type RoleRefRow = { key: string; name: string };
+export type RoleRefRow = Plain<ResultType<ReturnType<typeof roleRefRow>>>;
 
 export const toRoleRef = (row: RoleRefRow): RoleRef => ({ key: row.key, name: row.name });
 
-export const roleWireFields = ['id', 'key', 'name', 'description', 'system'] as const;
+export const permissionRow = (permission: Pick<Db['orm']['public']['RolePermission'], 'select'>) =>
+	permission.select('permissionKey');
 
-export const permissionFields = ['permissionKey'] as const;
+export type PermissionRow = ResultType<ReturnType<typeof permissionRow>>;
+
+export const roleRow = (role: Pick<Db['orm']['public']['Role'], 'select'>) =>
+	role
+		.select('id', 'key', 'name', 'description', 'system')
+		.include('permissions', permissionRow);
+
+export type RoleRow = Plain<ResultType<ReturnType<typeof roleRow>>>;
 
 /** Holding several roles holds what each of them carries: one definition, many callers. */
 export const permissionsOf = (
-	roles: readonly { permissions: { permissionKey: string }[] }[],
+	roles: readonly { permissions: readonly { permissionKey: string }[] }[],
 ): Permission[] =>
 	decodePermissions(roles.flatMap((role) => role.permissions.map((row) => row.permissionKey)));
 
-export type RoleWireRow = {
-	id: string;
-	key: string;
-	name: string;
-	description: string | null;
-	system: boolean;
-	permissions: { permissionKey: string }[];
-};
-
-export const toWireRole = (row: RoleWireRow): WireRole => ({
+export const toWireRole = (row: RoleRow): WireRole => ({
 	id: row.id,
 	key: row.key,
 	name: row.name,

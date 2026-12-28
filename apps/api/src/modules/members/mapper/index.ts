@@ -6,26 +6,16 @@ import {
 	type Member as WireMember,
 	type RoleRef,
 } from '@lumo/shared';
+import type { ResultType } from '@prisma/orm-postgres/components/runtime';
+import type { Db } from '../../../common/db/db.service.js';
+import type { Plain } from '../../../common/db/plain/index.js';
 
-export const memberWireFields = [
-	'id',
-	'email',
-	'username',
-	'avatar',
-	'createdAt',
-	'lastActiveAt',
-] as const;
+export const memberRow = (user: Pick<Db['orm']['public']['User'], 'select'>) =>
+	user.select('id', 'email', 'username', 'avatar', 'createdAt', 'lastActiveAt');
 
-export type MemberWireRow = {
-	id: string;
-	email: string;
-	username: string;
-	avatar: string | null;
-	createdAt: Date;
-	lastActiveAt: Date | null;
-};
+export type MemberRow = Plain<ResultType<ReturnType<typeof memberRow>>>;
 
-const avatarOf = (row: MemberWireRow): string => {
+const avatarOf = (row: MemberRow): string => {
 	const parsed = row.avatar === null ? null : parseAvatarDescriptor(row.avatar);
 	const valid = parsed !== null && (USER_AVATAR_STYLES as readonly string[]).includes(parsed.style);
 
@@ -42,7 +32,7 @@ export const toWireMember = ({
 	row,
 	roles,
 }: {
-	row: MemberWireRow;
+	row: MemberRow;
 	roles: readonly RoleRef[];
 }): WireMember => ({
 	id: row.id,

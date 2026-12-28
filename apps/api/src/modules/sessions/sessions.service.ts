@@ -1,14 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import {
 	IP_ADDRESS_MAX,
-	ONLINE_WINDOW_MS,
 	USER_AGENT_MAX,
 	type ListSessionsQuery,
 	type LoginSession as WireLoginSession,
 	type Paginated,
-	type SessionStatus,
 } from '@lumo/shared';
-import { all, or } from '@prisma/orm-postgres/orm-client';
 import { DbService } from '../../common/db/db.service.js';
 import type { OrmSource } from '../../common/db/db.service.js';
 import { required } from '../../common/db/required/index.js';
@@ -16,67 +13,8 @@ import { AppException } from '../../common/errors/app.exception.js';
 import { paginate } from '../../common/pagination/index.js';
 import type { AuthPrincipal } from '../../common/types/index.js';
 import { AuditService } from '../audit/audit.service.js';
-import { toWireSession, type SessionWireRow } from './mapper/index.js';
-
-const sessionView = (client: OrmSource) =>
-	client.orm.public.LoginSession.include('user', (user) => user.select('email', 'username'));
-
-const sessionsIn = ({
-	client,
-	workspaceId,
-	search,
-	userId,
-	status,
-	now,
-}: {
-	client: OrmSource;
-	workspaceId: string;
-	search?: string;
-	userId?: string;
-	status?: SessionStatus;
-	now: Date;
-}) => {
-	const cutoff = new Date(now.getTime() - ONLINE_WINDOW_MS);
-	const filtered = client.orm.public.LoginSession.where({ workspaceId })
-		.where((session) =>
-			search === undefined
-				? all()
-				: session.user.some((user) =>
-						or(user.email.ilike(`%${search}%`), user.username.ilike(`%${search}%`)),
-					),
-		)
-		.where((session) => (userId === undefined ? all() : session.userId.eq(userId)));
-
-	if (status === undefined) return filtered;
-
-	if (status === 'revoked') {
-		return filtered.where((session) => session.revokedAt.isNotNull());
-	}
-
-	const open = filtered
-		.where((session) => session.revokedAt.isNull())
-		.where((session) => session.logoutAt.isNull());
-
-	if (status === 'ended') {
-		return filtered
-			.where((session) => session.revokedAt.isNull())
-			.where((session) => session.logoutAt.isNotNull());
-	}
-
-	if (status === 'expired') {
-		return open.where((session) => session.expiresAt.lte(now));
-	}
-
-	if (status === 'online') {
-		return open
-			.where((session) => session.expiresAt.gt(now))
-			.where((session) => session.lastActiveAt.gte(cutoff));
-	}
-
-	return open
-		.where((session) => session.expiresAt.gt(now))
-		.where((session) => session.lastActiveAt.lt(cutoff));
-};
+import { sessionRow, toWireSession, type SessionRow } from './mapper/index.js';
+import { sessionView, sessionsIn } from './view/index.js';
 
 @Injectable()
 export class SessionsService {
@@ -166,31 +104,31 @@ export class SessionsService {
 		query: ListSessionsQuery;
 	}): Promise<Paginated<WireLoginSession>> {
 		const now = new Date();
-		const descending = (query.order ?? 'desc') === 'desc';
 
-		const page = await paginate<SessionWireRow>({
+		const page = await paginate<SessionRow>({
 			db: this.db,
 			query,
 			find: ({ client, window }) => {
-				const sortField = query.sort ?? 'loginAt';
-				const direction = descending ? 'desc' : 'asc';
+				const sortBy = query.sort ?? 'loginAt';
+				const orderBy = query.order ?? 'desc';
 
-				return sessionsIn({
-					client,
-					workspaceId: principal.workspaceId,
-					search: query.search,
-					userId: query.userId,
-					status: query.status,
-					now,
-				})
-					.include('user', (user) => user.select('email', 'username'))
+				return sessionRow(
+					sessionsIn({
+						client,
+						workspaceId: principal.workspaceId,
+						search: query.search,
+						userId: query.userId,
+						status: query.status,
+						now,
+					}),
+				)
 					.orderBy((session) => {
 						const column = {
 							loginAt: session.loginAt,
 							lastActiveAt: session.lastActiveAt,
-						}[sortField];
+						}[sortBy];
 
-						return column[direction]();
+						return column[orderBy]();
 					})
 					.limit(window.limit)
 					.offset(window.offset)

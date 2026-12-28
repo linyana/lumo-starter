@@ -11,10 +11,8 @@ import {
 	type RoleRef,
 	type UpdateMemberInput,
 } from '@lumo/shared';
-import { all, and, or } from '@prisma/orm-postgres/orm-client';
 import argon2 from 'argon2';
 import { DbService } from '../../common/db/db.service.js';
-import type { OrmSource } from '../../common/db/db.service.js';
 import { required } from '../../common/db/required/index.js';
 import { assertUserFieldFree } from '../../common/db/unique/index.js';
 import { AppException } from '../../common/errors/app.exception.js';
@@ -29,59 +27,19 @@ import {
 	rolesByKey,
 	visibleRoles,
 } from '../roles/assignments/index.js';
-import { permissionsOf, roleRefFields, toRoleRef } from '../roles/mapper/index.js';
+import {
+	permissionRow,
+	permissionsOf,
+	roleRefRow,
+	toRoleRef,
+} from '../roles/mapper/index.js';
 import { MEMBER_CSV_HEADER, memberCsvLine } from './csv/index.js';
-import { memberWireFields, toWireMember } from './mapper/index.js';
-
-type MembershipRow = {
-	id: string;
-	userId: string;
-	user: {
-		id: string;
-		email: string;
-		username: string;
-		avatar: string | null;
-		createdAt: Date;
-		lastActiveAt: Date | null;
-	} | null;
-	assignments: { role: { key: string; name: string } | null }[];
-};
-
-const toWireMemberRow = (row: MembershipRow): WireMember =>
-	toWireMember({
-		row: required(row.user),
-		roles: row.assignments.map((assignment) => toRoleRef(required(assignment.role))),
-	});
-
-const memberView = (client: OrmSource) =>
-	client.orm.public.Membership.include('user', (user) => user.select(...memberWireFields)).include(
-		'assignments',
-		(assignments) => assignments.include('role', (role) => role.select(...roleRefFields)),
-	);
-
-const membersIn = ({
-	client,
-	principal,
-	search,
-	email,
-}: {
-	client: OrmSource;
-	principal: AuthPrincipal
-	search?: string;
-	email?: string;
-}) =>
-	memberView(client)
-		.where({ workspaceId: principal.workspaceId })
-		.where((membership) =>
-			membership.user.some((user) =>
-				and(
-					email === undefined ? all() : user.email.ilike(`%${email}%`),
-					search === undefined
-						? all()
-						: or(user.email.ilike(`%${search}%`), user.username.ilike(`%${search}%`)),
-				),
-			),
-		);
+import {
+	memberView,
+	membersIn,
+	toWireMemberRow,
+	type MembershipRow,
+} from './view/index.js';
 
 @Injectable()
 export class MembersService {
@@ -100,29 +58,26 @@ export class MembersService {
 	}): Promise<Paginated<WireMember>> {
 		const search = query.search;
 		const email = query.email;
-		const sortField = query.sort ?? 'createdAt';
-		const descending = (query.order ?? 'desc') === 'desc';
+		const sortBy = query.sort ?? 'createdAt';
+		const orderBy = query.order ?? 'desc';
 
 		const page = await paginate<MembershipRow>({
 			db: this.db,
 			query,
-			find: ({ client, window }) => {
-				const direction = descending ? 'desc' : 'asc';
-
-				return membersIn({ client, principal, search, email })
+			find: ({ client, window }) =>
+				membersIn({ client, principal, search, email })
 					.orderBy((row) => {
 						const column = {
 							createdAt: row.createdAt,
 							email: row.user.email,
 							username: row.user.username,
-						}[sortField];
+						}[sortBy];
 
-						return column[direction]();
+						return column[orderBy]();
 					})
 					.limit(window.limit)
 					.offset(window.offset)
-					.all();
-			},
+					.all(),
 			count: ({ client }) =>
 				membersIn({ client, principal, search, email })
 					.aggregate((aggregate) => ({ total: aggregate.count() }))
@@ -132,11 +87,6 @@ export class MembersService {
 		return { ...page, items: page.items.map(toWireMemberRow) };
 	}
 
-	/**
-	 * One query for the whole filtered set, written to the caller row by row. Paging here would cost
-	 * a round trip per page, keep the last page's connection busy while the client waits, and hold
-	 * the entire set in memory before a single byte left the process.
-	 */
 	async *exportCsv({
 		query,
 		principal,
@@ -159,7 +109,9 @@ export class MembersService {
 	}
 
 	async getById({ id, principal }: { id: string; principal: AuthPrincipal }): Promise<WireMember> {
-		const membership = await memberView(this.db).whereUnique({ userId: id, workspaceId: principal.workspaceId }).first();
+		const membership = await memberView(this.db)
+			.whereUnique({ userId: id, workspaceId: principal.workspaceId })
+			.first();
 		if (!membership) throw new AppException('NOT_FOUND');
 		return toWireMemberRow(membership);
 	}
@@ -168,7 +120,7 @@ export class MembersService {
 		const rows = await visibleRoles({ client: this.db, workspaceId: principal.workspaceId })
 			.orderBy((role) => role.key.asc())
 			.select('key', 'name', 'system')
-			.include('permissions', (permissions) => permissions.select('permissionKey'))
+			.include('permissions', permissionRow)
 			.all();
 
 		const canRead = canReadRoles(principal);
@@ -356,9 +308,7 @@ export class MembersService {
 				.include('user', (user) => user.select('email'))
 				.include('assignments', (assignments) =>
 					assignments.include('role', (role) =>
-						role
-							.select('key')
-							.include('permissions', (permissions) => permissions.select('permissionKey')),
+						roleRefRow(role).include('permissions', permissionRow),
 					),
 				)
 				.all();

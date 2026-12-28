@@ -4,7 +4,7 @@ import type { OrmSource, Queryable } from '../../../common/db/db.service.js';
 import { required } from '../../../common/db/required/index.js';
 import { AppException } from '../../../common/errors/app.exception.js';
 import type { AuthPrincipal } from '../../../common/types/index.js';
-import { permissionsOf } from '../mapper/index.js';
+import { permissionRow, permissionsOf } from '../mapper/index.js';
 import { lockWorkspace, ownersLeft, type ResolvedRole } from './index.js';
 
 const holds = (roles: readonly { key: string }[], key: string): boolean =>
@@ -75,9 +75,7 @@ export class AssignmentGuard {
 		membershipId: string;
 	}): Promise<Permission[]> {
 		const assignments = await client.orm.public.RoleAssignment.where({ membershipId })
-			.include('role', (role) =>
-				role.include('permissions', (permissions) => permissions.select('permissionKey')),
-			)
+			.include('role', (role) => role.include('permissions', permissionRow))
 			.all();
 
 		return permissionsOf(assignments.map((assignment) => required(assignment.role)));

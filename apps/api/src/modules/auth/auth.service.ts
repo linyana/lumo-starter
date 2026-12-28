@@ -22,7 +22,7 @@ import type { ResolvedPrincipal } from '../../common/types/index.js';
 import { AuthorizationService } from '../authorization/authorization.service.js';
 import { replaceAssignments, roleByKey } from '../roles/assignments/index.js';
 import { toWireMember } from '../members/mapper/index.js';
-import { toWireWorkspace, workspaceWireFields } from '../workspaces/mapper/index.js';
+import { toWireWorkspace, workspaceRow } from '../workspaces/mapper/index.js';
 import { SessionsService } from '../sessions/sessions.service.js';
 import type { ClientInfo } from './client/index.js';
 import { TokenService, type IssuedTokens, type RotatedSession } from './token.service.js';
@@ -298,7 +298,7 @@ export class AuthService {
 
 	private async sessionOf({ principal }: { principal: ResolvedPrincipal }): Promise<Session> {
 		const memberships = await this.db.orm.public.Membership.where({ userId: principal.id })
-			.include('workspace', (workspace) => workspace.select(...workspaceWireFields))
+			.include('workspace', workspaceRow)
 			.orderBy((member) => member.createdAt.asc())
 			.all();
 

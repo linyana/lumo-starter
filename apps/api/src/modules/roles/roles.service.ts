@@ -7,9 +7,8 @@ import type {
 	Role as WireRole,
 	UpdateRoleInput,
 } from '@lumo/shared';
-import { all, and, or } from '@prisma/orm-postgres/orm-client';
 import { DbService } from '../../common/db/db.service.js';
-import type { Db, OrmSource, Queryable } from '../../common/db/db.service.js';
+import type { Queryable } from '../../common/db/db.service.js';
 import { AppException } from '../../common/errors/app.exception.js';
 import { paginate } from '../../common/pagination/index.js';
 import type { AuthPrincipal } from '../../common/types/index.js';
@@ -17,18 +16,8 @@ import { AuditService } from '../audit/audit.service.js';
 import { AssignmentGuard } from './assignments/guard.js';
 import { visibleRoles } from './assignments/index.js';
 import { freeKeyOf } from './key/index.js';
-import {
-	permissionFields,
-	permissionsOf,
-	roleWireFields,
-	toWireRole,
-	type RoleWireRow,
-} from './mapper/index.js';
-
-const roleView = ({ client, workspaceId }: { client: OrmSource; workspaceId: string }) =>
-	visibleRoles({ client, workspaceId })
-		.select(...roleWireFields)
-		.include('permissions', (permissions) => permissions.select(...permissionFields));
+import { permissionsOf, toWireRole, type RoleRow } from './mapper/index.js';
+import { roleView, rolesIn } from './view/index.js';
 
 /** The audit trail and the API speak the same shape, so one cannot drift from the other. */
 const snapshot = (role: WireRole): Record<string, unknown> => ({
@@ -73,41 +62,30 @@ export class RolesService {
 	}): Promise<Paginated<WireRole>> {
 		const search = query.search;
 		const name = query.name;
-		const sortField = query.sort;
-		const descending = query.order === 'desc';
+		const sortBy = query.sort;
+		const orderBy = query.order ?? 'asc';
 
-		const rolesIn = (client: Db) =>
-			roleView({ client, workspaceId }).where((role) =>
-				and(
-					name === undefined ? all() : role.name.ilike(`%${name}%`),
-					search === undefined
-						? all()
-						: or(role.name.ilike(`%${search}%`), role.key.ilike(`%${search}%`)),
-				),
-			);
-
-		const page = await paginate<RoleWireRow>({
+		const page = await paginate<RoleRow>({
 			db: this.db,
 			query,
 			find: ({ client, window }) => {
-				const direction = descending ? 'desc' : 'asc';
-				const collection = rolesIn(client);
+				const collection = rolesIn({ client, workspaceId, search, name });
 
 				const ordered =
-					sortField === undefined
+					sortBy === undefined
 						? collection.orderBy([
 								(role) => role.workspaceId.asc({ nulls: 'first' }),
 								(role) => role.key.asc(),
 							])
 						: collection.orderBy((role) => {
-								const column = { name: role.name, key: role.key }[sortField];
-								return column[direction]();
+								const column = { name: role.name, key: role.key }[sortBy];
+								return column[orderBy]();
 							});
 
 				return ordered.limit(window.limit).offset(window.offset).all();
 			},
 			count: ({ client }) =>
-				rolesIn(client)
+				rolesIn({ client, workspaceId, search, name })
 					.aggregate((aggregate) => ({ total: aggregate.count() }))
 					.then(({ total }) => total),
 		});
@@ -232,10 +210,8 @@ export class RolesService {
 
 	/** A role this workspace may write: visible here, custom, and not above the principal. */
 	private async editableRole({ principal, id }: { principal: AuthPrincipal; id: string }) {
-		const role = await visibleRoles({ client: this.db, workspaceId: principal.workspaceId })
+		const role = await roleView({ client: this.db, workspaceId: principal.workspaceId })
 			.where((row) => row.id.eq(id))
-			.select('id', 'key', 'name', 'description', 'system')
-			.include('permissions', (permissions) => permissions.select(...permissionFields))
 			.first();
 
 		if (!role) throw new AppException('NOT_FOUND');

@@ -3,22 +3,20 @@ import {
 	type LoginSession as WireLoginSession,
 	type SessionStatus,
 } from '@lumo/shared';
+import type { ResultType } from '@prisma/orm-postgres/components/runtime';
+import type { Db } from '../../../common/db/db.service.js';
+import type { Plain } from '../../../common/db/plain/index.js';
 import { required } from '../../../common/db/required/index.js';
 
-export type SessionWireRow = {
-	id: string;
-	userId: string;
-	loginAt: Date;
-	lastActiveAt: Date;
-	expiresAt: Date;
-	logoutAt: Date | null;
-	revokedAt: Date | null;
-	ipAddress: string | null;
-	userAgent: string | null;
-	user: { email: string; username: string } | null;
-};
+export const sessionUserRow = (user: Pick<Db['orm']['public']['User'], 'select'>) =>
+	user.select('email', 'username');
 
-type SessionTiming = Pick<SessionWireRow, 'lastActiveAt' | 'expiresAt' | 'logoutAt' | 'revokedAt'>;
+export const sessionRow = (session: Db['orm']['public']['LoginSession']) =>
+	session.include('user', sessionUserRow);
+
+export type SessionRow = Plain<ResultType<ReturnType<typeof sessionRow>>>;
+
+type SessionTiming = Pick<SessionRow, 'lastActiveAt' | 'expiresAt' | 'logoutAt' | 'revokedAt'>;
 
 export const sessionStatusOf = ({ row, now }: { row: SessionTiming; now: Date }): SessionStatus => {
 	if (row.revokedAt !== null) return 'revoked';
@@ -34,7 +32,7 @@ export const toWireSession = ({
 	now,
 	currentSessionId,
 }: {
-	row: SessionWireRow;
+	row: SessionRow;
 	now: Date;
 	currentSessionId: string;
 }): WireLoginSession => {

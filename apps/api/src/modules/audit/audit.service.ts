@@ -4,7 +4,7 @@ import type { OrmSource } from '../../common/db/db.service.js';
 import { DbService } from '../../common/db/db.service.js';
 import { paginate } from '../../common/pagination/index.js';
 import type { AuthPrincipal } from '../../common/types/index.js';
-import { auditWireFields, toWireAuditEvent, type AuditWireRow } from './mapper/index.js';
+import { auditRow, toWireAuditEvent, type AuditRow } from './mapper/index.js';
 
 type AuditWriter = OrmSource;
 
@@ -54,15 +54,14 @@ export class AuditService {
 		if (query.action !== undefined) where.action = query.action;
 		if (query.targetId !== undefined) where.targetId = query.targetId;
 
-		const page = await paginate<AuditWireRow>({
+		const page = await paginate<AuditRow>({
 			db: this.db,
 			query,
 			find: ({ client, window }) =>
-				client.orm.public.AuditEvent.where(where)
+				auditRow(client.orm.public.AuditEvent.where(where))
 					.orderBy((event) => event.createdAt.desc())
 					.limit(window.limit)
 					.offset(window.offset)
-					.select(...auditWireFields)
 					.all(),
 			count: ({ client }) =>
 				client.orm.public.AuditEvent.where(where)

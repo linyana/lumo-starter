@@ -4,7 +4,8 @@ import type { OrmSource } from '../../common/db/db.service.js';
 import { DbService } from '../../common/db/db.service.js';
 import { required } from '../../common/db/required/index.js';
 import type { ResolvedPrincipal } from '../../common/types/index.js';
-import { permissionsOf, toRoleRef } from '../roles/mapper/index.js';
+import { permissionRow, permissionsOf, roleRefRow, toRoleRef } from '../roles/mapper/index.js';
+import { memberRow } from '../members/mapper/index.js';
 
 type AssignedRole = {
 	key: string;
@@ -20,9 +21,7 @@ const grantFrom = (roles: readonly AssignedRole[]): AccessGrant => ({
 const rolesOf = async ({ client, membershipId }: { client: OrmSource; membershipId: string }) => {
 	const assignments = await client.orm.public.RoleAssignment.where({ membershipId })
 		.include('role', (role) =>
-			role
-				.select('key', 'name')
-				.include('permissions', (permissions) => permissions.select('permissionKey')),
+			roleRefRow(role).include('permissions', permissionRow),
 		)
 		.all();
 
@@ -41,14 +40,10 @@ export class AuthorizationService {
 		workspaceId: string;
 	}): Promise<ResolvedPrincipal | null> {
 		const membership = await this.db.orm.public.Membership.whereUnique({ userId, workspaceId })
-			.include('user', (user) =>
-				user.select('id', 'email', 'username', 'avatar', 'createdAt', 'lastActiveAt'),
-			)
+			.include('user', memberRow)
 			.include('assignments', (assignments) =>
 				assignments.include('role', (role) =>
-					role
-						.select('key', 'name')
-						.include('permissions', (permissions) => permissions.select('permissionKey')),
+					roleRefRow(role).include('permissions', permissionRow),
 				),
 			)
 			.first();

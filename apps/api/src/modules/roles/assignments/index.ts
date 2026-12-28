@@ -1,6 +1,7 @@
 import { and, or } from '@prisma/orm-postgres/orm-client';
 import type { OrmSource, RawSource } from '../../../common/db/db.service.js';
 import { AppException } from '../../../common/errors/app.exception.js';
+import { permissionRow } from '../mapper/index.js';
 
 type AssignmentClient = OrmSource & RawSource;
 
@@ -29,7 +30,7 @@ export const rolesByKey = async ({
 
 	const rows = await visibleRoles({ client, workspaceId })
 		.where((role) => role.key.in(wanted))
-		.include('permissions', (permissions) => permissions.select('permissionKey'))
+		.include('permissions', permissionRow)
 		.all();
 
 	if (rows.length !== wanted.length)
