@@ -12,6 +12,7 @@ export const providerSchema = z.object({
 	protocol: providerProtocolSchema,
 	apiKeyHint: z.string().nullable(),
 	enabled: z.boolean(),
+	modelCount: z.number().int(),
 	catalogSyncedAt: z.iso.datetime().nullable(),
 	createdAt: z.iso.datetime(),
 });

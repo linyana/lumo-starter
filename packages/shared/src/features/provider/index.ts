@@ -3,6 +3,8 @@ export * from './create';
 export * from './list';
 export * from './model';
 export * from './params';
+export * from './probe';
+export * from './presets';
 export * from './row';
 export * from './types';
 export * from './update';

@@ -1,6 +1,7 @@
 export * from '@/components/ui/overlay/dialog/parts/backdrop';
 export * from '@/components/ui/overlay/dialog/parts/close';
 export * from '@/components/ui/overlay/dialog/parts/description';
+export * from '@/components/ui/overlay/dialog/parts/layer';
 export * from '@/components/ui/overlay/dialog/parts/popup';
 export * from '@/components/ui/overlay/dialog/parts/portal';
 export * from '@/components/ui/overlay/dialog/parts/root';

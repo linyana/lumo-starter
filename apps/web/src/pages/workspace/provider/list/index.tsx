@@ -1,94 +1,222 @@
-import type { ListProvidersQuery, Provider } from '@lumo/shared';
-import { Badge, Field, Form, Input, Table, type TableColumn } from '@/components';
-import type { SortKeyOf, UseQueryResult } from '@/hooks';
-import { formatDateTime } from '@/lib';
-import { ProtocolBadge } from '../common/protocol';
-
-type ProviderSortKey = SortKeyOf<ListProvidersQuery>;
+import {
+	providerPresetEndpoint,
+	providerPresetOf,
+	type ListProvidersQuery,
+	type Provider,
+} from '@lumo/shared';
+import { ChevronRight } from 'lucide-react';
+import { useState } from 'react';
+import { providerApi } from '@/api';
+import {
+	Badge,
+	BrandIcon,
+	Button,
+	Field,
+	Form,
+	Input,
+	List,
+	Switch,
+	Tooltip,
+	type ListState,
+} from '@/components';
+import type { UseQueryResult } from '@/hooks';
+import { caret, cn, toastError, toastSuccess, toApiError } from '@/lib';
+import { Can } from '@/providers';
 
 type IPropsType = {
 	list: UseQueryResult<Provider, ListProvidersQuery>;
 };
 
-const Empty = () => <span className="text-muted-foreground">—</span>;
+const presetOf = (provider: Provider) => providerPresetOf({ vendor: provider.vendor });
+
+const availableOf = (provider: Provider): boolean => {
+	const preset = presetOf(provider);
+	const endpoint =
+		provider.baseUrl ??
+		providerPresetEndpoint({ preset: preset ?? null, protocol: provider.protocol });
+	return endpoint !== undefined && (provider.apiKeyHint !== null || preset?.noKey === true);
+};
+
+const stateOf = ({
+	list,
+	items,
+}: {
+	list: UseQueryResult<Provider, ListProvidersQuery>;
+	items: Provider[];
+}): ListState<Provider> => ({
+	items,
+	page: list.page,
+	wait: list.wait,
+	error: list.error,
+	reload: list.reload,
+	narrowed: list.narrowed,
+	clearFilters: list.clearFilters,
+});
+
+const ProviderItem = ({
+	provider,
+	busy,
+	onToggle,
+}: {
+	provider: Provider;
+	busy: boolean;
+	onToggle: (input: { provider: Provider; enabled: boolean }) => void;
+}) => {
+	const preset = presetOf(provider);
+	const available = availableOf(provider);
+
+	return (
+		<div className="flex min-w-0 items-center gap-3">
+			<BrandIcon
+				name={preset?.icon ?? 'generic'}
+				className="size-6 shrink-0 text-muted-foreground"
+			/>
+			<div className="min-w-0 flex-1">
+				<div className="flex min-w-0 items-center gap-2">
+					<span className="truncate font-medium">{provider.name}</span>
+					{!provider.enabled && (
+						<Badge variant="soft" color="neutral">
+							Switched off
+						</Badge>
+					)}
+				</div>
+				<div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+					<span className="shrink-0">
+						{provider.modelCount} {provider.modelCount === 1 ? 'model' : 'models'}
+					</span>
+					<span aria-hidden="true">·</span>
+					<span className="truncate font-mono">{provider.baseUrl ?? 'Default endpoint'}</span>
+				</div>
+			</div>
+			<Tooltip
+				content={
+					available ? 'Available · ready to use' : 'Unavailable · needs an endpoint and an API key'
+				}
+			>
+				<Badge
+					variant="ghost"
+					color="neutral"
+					size="sm"
+					mono={provider.apiKeyHint !== null}
+					className="w-32 min-w-0"
+					aria-label={available ? 'Available' : 'Unavailable'}
+				>
+					<span
+						aria-hidden="true"
+						className={cn(
+							'size-1.5 shrink-0 rounded-full',
+							available ? 'bg-success' : 'bg-warning',
+						)}
+					/>
+					<span className="min-w-0 truncate text-muted-foreground">
+						{provider.apiKeyHint ?? 'No key'}
+					</span>
+				</Badge>
+			</Tooltip>
+			<Can access={{ permission: 'provider:update' }}>
+				<Switch
+					value={provider.enabled}
+					loading={busy}
+					aria-label={
+						provider.enabled ? `Switch off ${provider.name}` : `Switch on ${provider.name}`
+					}
+					onChange={(enabled) => onToggle({ provider, enabled })}
+				/>
+			</Can>
+		</div>
+	);
+};
 
 export const ProviderList = ({ list }: IPropsType) => {
-	const columns: TableColumn<Provider, ProviderSortKey>[] = [
-		{
-			key: 'name',
-			header: 'Name',
-			sortKey: 'name',
-			cell: (row) => (
-				<div className="flex min-w-0 flex-col">
-					<span className="truncate font-medium">{row.name}</span>
-					<span className="truncate font-mono text-xs text-muted-foreground">{row.slug}</span>
-				</div>
-			),
-		},
-		{
-			key: 'vendor',
-			header: 'Vendor',
-			filter: list.filterOf({ name: 'vendor', placeholder: 'Filter vendor' }),
-			cell: (row) =>
-				row.vendor === null ? (
-					<Empty />
-				) : (
-					<span className="text-muted-foreground">{row.vendor}</span>
-				),
-		},
-		{
-			key: 'protocol',
-			header: 'Protocol',
-			cell: (row) => <ProtocolBadge protocol={row.protocol} />,
-		},
-		{
-			key: 'baseUrl',
-			header: 'Base URL',
-			cell: (row) =>
-				row.baseUrl === null ? (
-					<Empty />
-				) : (
-					<span className="font-mono text-xs text-muted-foreground">{row.baseUrl}</span>
-				),
-		},
-		{
-			key: 'apiKeyHint',
-			header: 'API key',
-			cell: (row) =>
-				row.apiKeyHint === null ? (
-					<Empty />
-				) : (
-					<span className="font-mono text-xs">{row.apiKeyHint}</span>
-				),
-		},
-		{
-			key: 'enabled',
-			header: 'Status',
-			cell: (row) => (
-				<Badge variant="soft" color={row.enabled ? 'success' : 'neutral'}>
-					{row.enabled ? 'Enabled' : 'Disabled'}
-				</Badge>
-			),
-		},
-		{
-			key: 'createdAt',
-			header: 'Created',
-			sortKey: 'createdAt',
-			cell: (row) => <span className="text-muted-foreground">{formatDateTime(row.createdAt)}</span>,
-		},
-	];
+	const [pendingId, setPendingId] = useState<string | null>(null);
+	const [offOpen, setOffOpen] = useState(false);
+
+	const search = typeof list.filters.search === 'string' ? list.filters.search.trim() : '';
+	const searching = search !== '';
+	const onItems = list.items.filter((item) => item.enabled);
+	const offItems = list.items.filter((item) => !item.enabled);
+	const showOff = offOpen || searching;
+
+	const toggle = async ({
+		provider,
+		enabled,
+	}: {
+		provider: Provider;
+		enabled: boolean;
+	}): Promise<void> => {
+		setPendingId(provider.id);
+		try {
+			await providerApi.update({ id: provider.id, input: { enabled } });
+			list.reload();
+			toastSuccess(enabled ? `${provider.name} switched on` : `${provider.name} switched off`);
+		} catch (cause) {
+			toastError(toApiError(cause).message);
+		} finally {
+			setPendingId(null);
+		}
+	};
+
+	const renderItem = ({ item }: { item: Provider }) => (
+		<ProviderItem
+			provider={item}
+			busy={pendingId === item.id}
+			onToggle={(input) => {
+				void toggle(input);
+			}}
+		/>
+	);
 
 	return (
 		<Form form={list.form} initial={list.opened} onChange={list.write} settle={300}>
 			<Field name="search">
-				<Input placeholder="Search name or slug" aria-label="Search providers" clearable />
+				<Input
+					placeholder="Search name or slug"
+					aria-label="Search providers"
+					clearable
+					autoComplete="off"
+				/>
 			</Field>
-			<Table
-				columns={columns}
-				list={list}
-				pagination={{ items: 'provider' }}
-				rowLabel={(item) => item.name}
+
+			<List
+				variant="outlined"
+				list={stateOf({ list, items: onItems })}
+				rowKey={(provider) => provider.id}
+				rowHeight={64}
+				empty={
+					<p>
+						{searching
+							? `No provider matches “${search}”.`
+							: offItems.length > 0
+								? 'No switched-on providers.'
+								: 'No providers yet.'}
+					</p>
+				}
+				itemRender={renderItem}
 			/>
+
+			{offItems.length > 0 && (
+				<section className="space-y-2">
+					<Button
+						variant="ghost"
+						size="sm"
+						icon={<ChevronRight aria-hidden="true" className={cn(caret, showOff && 'rotate-90')} />}
+						aria-expanded={showOff}
+						onClick={() => setOffOpen((open) => !open)}
+					>
+						Switched off
+						<span className="text-muted-foreground">{offItems.length}</span>
+					</Button>
+					{showOff && (
+						<List
+							variant="outlined"
+							list={stateOf({ list, items: offItems })}
+							rowKey={(provider) => provider.id}
+							rowHeight={64}
+							itemRender={renderItem}
+						/>
+					)}
+				</section>
+			)}
 		</Form>
 	);
 };

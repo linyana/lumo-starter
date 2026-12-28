@@ -1,4 +1,13 @@
-import type { CreateProviderInput, ListProvidersQuery, Paginated, Provider } from '@lumo/shared';
+import type {
+	CreateProviderInput,
+	ListProvidersQuery,
+	Paginated,
+	Provider,
+	ProviderModelsResult,
+	ProviderProbeInput,
+	ProviderVerifyResult,
+	UpdateProviderInput,
+} from '@lumo/shared';
 import { api } from '@/lib';
 
 const list = (query: ListProvidersQuery): Promise<Paginated<Provider>> =>
@@ -9,4 +18,15 @@ const create = (input: CreateProviderInput): Promise<Provider> =>
 		.post<{ provider: Provider }>({ url: '/provider', body: input })
 		.then((payload) => payload.provider);
 
-export const providerApi = { list, create };
+const update = ({ id, input }: { id: string; input: UpdateProviderInput }): Promise<Provider> =>
+	api
+		.patch<{ provider: Provider }>({ url: `/provider/${id}`, body: input })
+		.then((payload) => payload.provider);
+
+const verify = (input: ProviderProbeInput): Promise<ProviderVerifyResult> =>
+	api.post<ProviderVerifyResult>({ url: '/provider/verify', body: input });
+
+const models = (input: ProviderProbeInput): Promise<ProviderModelsResult> =>
+	api.post<ProviderModelsResult>({ url: '/provider/models', body: input });
+
+export const providerApi = { list, create, update, verify, models };

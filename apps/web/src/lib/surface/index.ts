@@ -15,7 +15,6 @@ export const panel = cn(
 	'starting:opacity-0',
 	'data-ending-style:opacity-0',
 	'data-ending-style:duration-(--duration-modal-exit) data-ending-style:ease-out',
-	'data-nested-dialog-open:pointer-events-none data-nested-dialog-open:scale-95 data-nested-dialog-open:opacity-0',
 );
 
 export const scrollArea = cn('min-h-0 overflow-y-auto overscroll-contain');

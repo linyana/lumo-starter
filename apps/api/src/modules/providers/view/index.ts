@@ -3,13 +3,8 @@ import type { ProviderProtocol } from '@lumo/shared';
 import type { OrmSource } from '../../../common/db/db.service.js';
 import { providerRow } from '../mapper/index.js';
 
-export const providerView = ({
-	client,
-	workspaceId,
-}: {
-	client: OrmSource;
-	workspaceId: string;
-}) => providerRow(client.orm.public.Provider.where({ workspaceId }));
+export const providerView = ({ client, workspaceId }: { client: OrmSource; workspaceId: string }) =>
+	providerRow(client.orm.public.Provider.where({ workspaceId }));
 
 export const providersIn = ({
 	client,

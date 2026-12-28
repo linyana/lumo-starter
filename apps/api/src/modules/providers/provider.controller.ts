@@ -1,15 +1,21 @@
-import { Controller, Get, Post } from '@nestjs/common';
+import { Controller, Get, Patch, Post } from '@nestjs/common';
 import { ApiTags } from '@nestjs/swagger';
 import {
 	createProviderSchema,
 	listProvidersQuerySchema,
+	providerParamsSchema,
+	providerProbeSchema,
+	updateProviderSchema,
 	type CreateProviderInput,
 	type ListProvidersQuery,
+	type ProviderParams,
+	type ProviderProbeInput,
+	type UpdateProviderInput,
 } from '@lumo/shared';
 import { ProviderService } from './provider.service.js';
 import { RequirePermissions } from '../../common/decorators/permissions.decorator.js';
 import { CurrentPrincipal } from '../../common/decorators/current-principal.decorator.js';
-import { ZodBody, ZodQuery } from '../../common/pipes/zod-validation.pipe.js';
+import { ZodBody, ZodParams, ZodQuery } from '../../common/pipes/zod-validation.pipe.js';
 import type { AuthPrincipal } from '../../common/types/index.js';
 
 @ApiTags('provider')
@@ -33,5 +39,27 @@ export class ProviderController {
 		@ZodQuery(listProvidersQuerySchema) query: ListProvidersQuery,
 	) {
 		return this.providerService.list({ principal, query });
+	}
+
+	@Post('verify')
+	@RequirePermissions('provider:create')
+	async verify(@ZodBody(providerProbeSchema) input: ProviderProbeInput) {
+		return this.providerService.verify({ input });
+	}
+
+	@Post('models')
+	@RequirePermissions('provider:create')
+	async models(@ZodBody(providerProbeSchema) input: ProviderProbeInput) {
+		return this.providerService.listModels({ input });
+	}
+
+	@Patch(':id')
+	@RequirePermissions('provider:update')
+	async update(
+		@CurrentPrincipal() principal: AuthPrincipal,
+		@ZodParams(providerParamsSchema) { id }: ProviderParams,
+		@ZodBody(updateProviderSchema) input: UpdateProviderInput,
+	) {
+		return { provider: await this.providerService.update({ principal, id, input }) };
 	}
 }

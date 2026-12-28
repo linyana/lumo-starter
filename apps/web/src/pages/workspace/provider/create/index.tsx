@@ -1,135 +1,589 @@
 import {
-	NAME_MAX,
+	createProviderSchema,
 	PROVIDER_API_KEY_MAX,
 	PROVIDER_BASE_URL_MAX,
+	PROVIDER_PRESETS,
+	providerPresetEndpoint,
+	providerPresetProtocol,
 	PROVIDER_SLUG_MAX,
-	PROVIDER_VENDOR_MAX,
-	createProviderSchema,
+	type CreateProviderInput,
+	type ProviderKind,
+	type ProviderModelCandidate,
+	type ProviderPreset,
+	type ProviderProbeInput,
 	type ProviderProtocol,
 } from '@lumo/shared';
-import { useState } from 'react';
+import { Check, TriangleAlert } from 'lucide-react';
+import { useState, type ReactNode } from 'react';
 import { providerApi } from '@/api';
-import { Button, Dialog, Field, Form, Input, Select, Switch, useForm } from '@/components';
+import {
+	BrandIcon,
+	Button,
+	Checkbox,
+	Collapsible,
+	Dialog,
+	Field,
+	Form,
+	Input,
+	ScrollArea,
+	Select,
+	Switch,
+	useForm,
+	useWatch,
+} from '@/components';
 import { useHttp } from '@/hooks';
+import { toApiError } from '@/lib';
 import { PROTOCOL_OPTIONS } from '../common/protocol';
 
 type IPropsType = {
 	onCreated: () => void;
 };
 
-export const CreateProvider = ({ onCreated }: IPropsType) => {
-	const [open, setOpen] = useState(false);
-	const form = useForm();
+type Pick = ProviderPreset | 'custom';
 
-	const { loading, fetchData } = useHttp({
-		form,
-		endpoint: providerApi.create,
-		successMessage: 'Provider added',
-		onSuccess: () => {
-			setOpen(false);
-			onCreated();
-		},
-	});
+type ProbeNote = { ok: boolean; message: string } | null;
+
+const KIND_SECTIONS: { kind: ProviderKind; title: string; hint: string }[] = [
+	{ kind: 'vendor', title: 'Vendors', hint: "The makers' own APIs" },
+	{ kind: 'relay', title: 'Relays', hint: 'One key, many vendors' },
+];
+
+const hostOf = (url: string): string => {
+	try {
+		return new URL(url).host;
+	} catch {
+		return url;
+	}
+};
+
+const matchesQuery = ({ preset, query }: { preset: ProviderPreset; query: string }): boolean => {
+	const needle = query.trim().toLowerCase();
+	if (needle === '') return true;
+
+	return [
+		preset.name,
+		preset.id,
+		preset.short,
+		preset.note,
+		preset.chat,
+		preset.responses,
+		preset.anthropic,
+	]
+		.filter((part): part is string => part !== undefined)
+		.some((part) => part.toLowerCase().includes(needle));
+};
+
+const PickerDialog = ({
+	open,
+	onOpenChange,
+	onPick,
+	children,
+}: {
+	open: boolean;
+	onOpenChange: (open: boolean) => void;
+	onPick: (pick: Pick) => void;
+	children?: ReactNode;
+}) => {
+	const [query, setQuery] = useState('');
+	const shown = PROVIDER_PRESETS.filter((preset) => matchesQuery({ preset, query }));
 
 	return (
 		<Dialog
 			open={open}
-			onOpenChange={setOpen}
-			trigger={<Button size="sm">Add provider</Button>}
-			title="New provider"
-			description="Connect a model provider this workspace can talk to."
-			className="w-[36rem] max-w-[calc(100dvw-2rem)]"
+			onOpenChange={onOpenChange}
+			title="Add provider"
+			description="Pick a vendor to connect, or set up any OpenAI or Anthropic compatible endpoint."
+			className="w-[52rem] max-w-[calc(100dvw-2rem)]"
+			classNames={{ body: 'pt-1' }}
+			footer={
+				<Button variant="outline" onClick={() => onOpenChange(false)}>
+					Cancel
+				</Button>
+			}
+		>
+			<div className="flex items-center gap-2">
+				<Input
+					value={query}
+					onChange={(event) => setQuery(event.target.value)}
+					placeholder="Find a vendor"
+					aria-label="Find a vendor"
+					autoComplete="off"
+					clearable
+					className="min-w-0 flex-1"
+				/>
+				<Button
+					variant="outline"
+					icon={<BrandIcon name="generic" className="size-4" />}
+					onClick={() => onPick('custom')}
+				>
+					Custom provider
+				</Button>
+			</div>
+
+			<ScrollArea height={460} className="pe-1">
+				<div className="space-y-4 p-1">
+					{KIND_SECTIONS.map(({ kind, title, hint }) => {
+						const items = shown.filter((preset) => preset.kind === kind);
+						if (items.length === 0) return null;
+
+						return (
+							<section key={kind} className="space-y-2">
+								<div className="flex items-baseline gap-2">
+									<h3 className="text-xs font-medium">{title}</h3>
+									{hint !== '' && <span className="text-xs text-muted-foreground">{hint}</span>}
+								</div>
+								<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+									{items.map((preset) => (
+										<Button
+											key={preset.id}
+											variant="outline"
+											size="sm"
+											icon={<BrandIcon name={preset.icon} className="size-4" />}
+											className="justify-start"
+											title={preset.note ?? preset.name}
+											onClick={() => onPick(preset)}
+										>
+											<span className="truncate">{preset.short ?? preset.name}</span>
+										</Button>
+									))}
+								</div>
+							</section>
+						);
+					})}
+
+					{shown.length === 0 && (
+						<div className="space-y-2 py-6 text-center">
+							<p className="text-sm text-muted-foreground">Nothing called “{query.trim()}”.</p>
+							<Button variant="link" onClick={() => onPick('custom')}>
+								Add it as a custom provider
+							</Button>
+						</div>
+					)}
+				</div>
+			</ScrollArea>
+			{children}
+		</Dialog>
+	);
+};
+
+const EditorDialog = ({
+	preset,
+	onOpenChange,
+	onCreated,
+}: {
+	preset: ProviderPreset | null;
+	onOpenChange: (open: boolean) => void;
+	onCreated: () => void;
+}) => {
+	const form = useForm();
+	const defaultProtocol = preset === null ? 'chat' : providerPresetProtocol(preset);
+	const protocol = useWatch<ProviderProtocol>({ form, name: 'protocol' }) ?? defaultProtocol;
+	const placeholder =
+		providerPresetEndpoint({ preset, protocol }) ??
+		(protocol === 'anthropic' ? 'https://api.anthropic.com' : 'https://api.openai.com/v1');
+
+	const [verifyNote, setVerifyNote] = useState<ProbeNote>(null);
+	const [verifying, setVerifying] = useState(false);
+	const [fetching, setFetching] = useState(false);
+	const [modelsError, setModelsError] = useState<string | null>(null);
+	const [models, setModels] = useState<ProviderModelCandidate[] | null>(null);
+	const [selected, setSelected] = useState<string[]>([]);
+	const [filter, setFilter] = useState('');
+
+	const initial = {
+		name: preset?.name ?? '',
+		...(preset === null ? {} : { vendor: preset.id }),
+		protocol: defaultProtocol,
+		enabled: true,
+	};
+
+	const { loading: saving, fetchData } = useHttp({
+		form,
+		endpoint: providerApi.create,
+		successMessage: 'Provider added',
+		onSuccess: () => {
+			onOpenChange(false);
+			onCreated();
+		},
+	});
+
+	const probeInput = (): ProviderProbeInput | null => {
+		const values = form.values();
+		const nextProtocol =
+			typeof values.protocol === 'string' ? (values.protocol as ProviderProtocol) : defaultProtocol;
+		const typed = typeof values.baseUrl === 'string' ? values.baseUrl.trim() : '';
+		const baseUrl =
+			typed !== '' ? typed : providerPresetEndpoint({ preset, protocol: nextProtocol });
+		if (baseUrl === undefined) return null;
+
+		const key = typeof values.apiKey === 'string' ? values.apiKey.trim() : '';
+		return key === ''
+			? { protocol: nextProtocol, baseUrl }
+			: { protocol: nextProtocol, baseUrl, apiKey: key };
+	};
+
+	const verify = async (): Promise<void> => {
+		const input = probeInput();
+		if (input === null) {
+			setVerifyNote({ ok: false, message: 'Enter an endpoint first' });
+			return;
+		}
+
+		setVerifying(true);
+		setVerifyNote(null);
+		try {
+			const result = await providerApi.verify(input);
+			setVerifyNote({
+				ok: true,
+				message:
+					result.modelCount === 0
+						? 'Connected · the vendor listed no models'
+						: `Connected · ${result.modelCount} models available`,
+			});
+		} catch (cause) {
+			setVerifyNote({ ok: false, message: toApiError(cause).message });
+		} finally {
+			setVerifying(false);
+		}
+	};
+
+	const fetchModels = async (): Promise<void> => {
+		const input = probeInput();
+		if (input === null) {
+			setModelsError('Enter an endpoint first');
+			return;
+		}
+
+		setFetching(true);
+		setModelsError(null);
+		setModels(null);
+		try {
+			const result = await providerApi.models(input);
+			setModels(result.models);
+			setFilter('');
+			const listed = new Set(result.models.map((model) => model.id));
+			setSelected((current) => current.filter((id) => listed.has(id)));
+		} catch (cause) {
+			setModelsError(toApiError(cause).message);
+		} finally {
+			setFetching(false);
+		}
+	};
+
+	const filtered = (models ?? []).filter((model) => {
+		const needle = filter.trim().toLowerCase();
+		if (needle === '') return true;
+		return (
+			model.id.toLowerCase().includes(needle) || (model.name ?? '').toLowerCase().includes(needle)
+		);
+	});
+
+	const toggleModel = ({ id, checked }: { id: string; checked: boolean }): void => {
+		setSelected((current) => (checked ? [...current, id] : current.filter((item) => item !== id)));
+	};
+
+	const selectShown = (): void => {
+		const ids = filtered.map((model) => model.id);
+		setSelected((current) => [...new Set([...current, ...ids])]);
+	};
+
+	const submit = async (values: CreateProviderInput): Promise<boolean> => {
+		const nextProtocol = values.protocol ?? defaultProtocol;
+		const baseUrl = values.baseUrl ?? providerPresetEndpoint({ preset, protocol: nextProtocol });
+		const byId = new Map((models ?? []).map((model) => [model.id, model]));
+		const pickedModels = selected.map((id) => {
+			const name = byId.get(id)?.name;
+			return name === undefined ? { modelId: id } : { modelId: id, name };
+		});
+
+		const result = await fetchData({
+			...values,
+			...(baseUrl === undefined ? {} : { baseUrl }),
+			models: pickedModels,
+		});
+		return result?.ok === true;
+	};
+
+	return (
+		<Dialog
+			open
+			onOpenChange={onOpenChange}
+			title={
+				<span className="flex items-center gap-2">
+					<BrandIcon name={preset?.icon ?? 'generic'} className="size-5" />
+					{preset?.name ?? 'Custom provider'}
+				</span>
+			}
+			description={
+				<span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+					<span>{preset?.note ?? 'Connect any OpenAI or Anthropic compatible endpoint.'}</span>
+					{preset?.website !== undefined && (
+						<a
+							href={preset.website}
+							target="_blank"
+							rel="noreferrer"
+							className="underline decoration-dotted underline-offset-2 hover:text-foreground"
+						>
+							{hostOf(preset.website)} ↗
+						</a>
+					)}
+				</span>
+			}
+			className="w-[48rem] max-w-[calc(100dvw-2rem)]"
+			classNames={{ body: 'pt-1' }}
 			footer={
 				<>
-					<Button variant="outline" disabled={loading} onClick={() => setOpen(false)}>
+					<Button variant="outline" disabled={saving} onClick={() => onOpenChange(false)}>
 						Cancel
 					</Button>
-					<Button loading={loading} onClick={form.submit}>
+					<Button loading={saving} onClick={form.submit}>
 						Add provider
 					</Button>
 				</>
 			}
 		>
-			<Form
-				form={form}
-				schema={createProviderSchema}
-				initial={{ protocol: 'chat', enabled: true }}
-				onSubmit={fetchData}
-			>
-				<Field
-					name="name"
-					label="Name"
-					description="How this provider appears across the workspace."
-				>
-					<Input autoComplete="off" maxLength={NAME_MAX} placeholder="OpenRouter personal" />
-				</Field>
-
-				<Field
-					name="slug"
-					label="Slug"
-					description="Optional. Derived from the name when left empty."
-				>
-					<Input
-						autoComplete="off"
-						autoCapitalize="none"
-						spellCheck={false}
-						maxLength={PROVIDER_SLUG_MAX}
-						placeholder="openrouter-personal"
-					/>
-				</Field>
-
-				<div className="grid gap-3 sm:grid-cols-2">
+			<Form form={form} schema={createProviderSchema} initial={initial} onSubmit={submit}>
+				{preset === null && (
 					<Field
-						name="vendor"
-						label="Vendor"
-						description="Optional. Lowercase letters, numbers and hyphens."
+						name="name"
+						label="Name"
+						description="How this provider appears across the workspace."
 					>
-						<Input
-							autoComplete="off"
-							autoCapitalize="none"
-							spellCheck={false}
-							maxLength={PROVIDER_VENDOR_MAX}
-							placeholder="openrouter"
-						/>
+						<Input autoComplete="off" placeholder="My relay" />
 					</Field>
-
-					<Field name="protocol" label="Protocol">
-						<Select<ProviderProtocol>
-							options={PROTOCOL_OPTIONS}
-							ariaLabel="Protocol"
-							placeholder="Choose a protocol"
-						/>
-					</Field>
-				</div>
+				)}
 
 				<Field
 					name="baseUrl"
-					label="Base URL"
-					description="Optional. Override the vendor's default endpoint."
+					label="Endpoint"
+					description="Leave empty to use the default endpoint shown in the field."
 				>
 					<Input
-						type="url"
 						autoComplete="off"
+						spellCheck={false}
 						maxLength={PROVIDER_BASE_URL_MAX}
-						placeholder="https://openrouter.ai/api/v1"
+						placeholder={placeholder}
+						clearable
 					/>
 				</Field>
 
 				<Field
 					name="apiKey"
 					label="API key"
-					description="Optional. Stored encrypted; only the last four characters are shown later."
+					description={
+						<span>
+							{preset?.noKey === true
+								? 'Optional for this provider: its local or free models need no key.'
+								: 'Stored encrypted; only its first four and last four characters are shown later.'}
+							{preset?.keysUrl !== undefined && (
+								<>
+									{' '}
+									<a
+										href={preset.keysUrl}
+										target="_blank"
+										rel="noreferrer"
+										className="underline decoration-dotted underline-offset-2 hover:text-foreground"
+									>
+										Get a key ↗
+									</a>
+								</>
+							)}
+						</span>
+					}
 				>
-					<Input type="password" autoComplete="off" maxLength={PROVIDER_API_KEY_MAX} />
-				</Field>
-
-				<Field name="enabled">
-					<Switch
-						label="Enabled"
-						description="Turn off to keep this provider here without offering it to chats."
+					<Input
+						type="password"
+						autoComplete="new-password"
+						maxLength={PROVIDER_API_KEY_MAX}
+						placeholder={
+							preset?.keyHint ?? (preset?.noKey === true ? 'Optional' : 'Paste the API key')
+						}
 					/>
 				</Field>
+
+				<div className="flex flex-wrap items-center gap-2">
+					<Button variant="outline" loading={verifying} onClick={verify}>
+						Verify connection
+					</Button>
+					{verifyNote !== null && (
+						<span
+							className={
+								verifyNote.ok
+									? 'inline-flex items-center gap-1 text-xs text-success'
+									: 'inline-flex items-start gap-1 text-xs text-destructive'
+							}
+						>
+							{verifyNote.ok ? (
+								<Check aria-hidden="true" className="size-3.5 shrink-0" />
+							) : (
+								<TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
+							)}
+							<span>{verifyNote.message}</span>
+						</span>
+					)}
+				</div>
+
+				<div className="space-y-2">
+					<div className="flex items-center justify-between gap-2">
+						<span className="text-sm font-medium">Models</span>
+						<div className="flex items-center gap-2">
+							{models !== null && models.length > 0 && (
+								<span className="text-xs text-muted-foreground">
+									{selected.length} of {models.length} selected
+								</span>
+							)}
+							<Button variant="outline" size="sm" loading={fetching} onClick={fetchModels}>
+								Fetch models
+							</Button>
+						</div>
+					</div>
+					<p className="text-xs text-muted-foreground">
+						Ask the vendor for its model list with the endpoint and key above. Only picked models
+						are added.
+					</p>
+
+					{modelsError !== null && <p className="text-xs text-destructive">{modelsError}</p>}
+
+					{models !== null && models.length === 0 && (
+						<p className="text-xs text-muted-foreground">
+							The vendor listed no models. Check the endpoint and protocol, or add models later.
+						</p>
+					)}
+
+					{models !== null && models.length > 0 && (
+						<div className="space-y-2">
+							<div className="flex flex-wrap items-center gap-2">
+								<Input
+									value={filter}
+									onChange={(event) => setFilter(event.target.value)}
+									placeholder={`Filter ${models.length} models`}
+									aria-label="Filter models"
+									autoComplete="off"
+									clearable
+									className="min-w-0 flex-1"
+								/>
+								<Button variant="ghost" size="sm" onClick={selectShown}>
+									Select all
+								</Button>
+								<Button variant="ghost" size="sm" onClick={() => setSelected([])}>
+									Clear
+								</Button>
+							</div>
+
+							{filtered.length === 0 ? (
+								<p className="text-xs text-muted-foreground">No model matches “{filter.trim()}”.</p>
+							) : (
+								<ScrollArea height={220} className="rounded-md border border-border pe-1">
+									<div className="space-y-1.5 p-2">
+										{filtered.map((model) => (
+											<Checkbox
+												key={model.id}
+												label={
+													<span className="block">
+														{model.name ?? model.id}
+														{model.name !== undefined && (
+															<span className="block font-mono text-[11px] text-muted-foreground">
+																{model.id}
+															</span>
+														)}
+													</span>
+												}
+												value={selected.includes(model.id)}
+												onChange={(checked) => toggleModel({ id: model.id, checked })}
+											/>
+										))}
+									</div>
+								</ScrollArea>
+							)}
+						</div>
+					)}
+				</div>
+
+				<div className="-mx-1">
+					<Collapsible title="Advanced" className="mx-1">
+						<div className="space-y-3 px-1 pt-2 pb-1">
+							{preset !== null && (
+								<Field
+									name="name"
+									label="Name"
+									description="How this provider appears across the workspace."
+								>
+									<Input autoComplete="off" placeholder={preset.name} />
+								</Field>
+							)}
+
+							<Field
+								name="slug"
+								label="Slug"
+								description="Optional. Derived from the name when left empty."
+							>
+								<Input
+									autoComplete="off"
+									autoCapitalize="none"
+									spellCheck={false}
+									maxLength={PROVIDER_SLUG_MAX}
+									placeholder={preset?.id ?? 'my-relay'}
+								/>
+							</Field>
+
+							<Field
+								name="protocol"
+								label="Protocol"
+								description="Which API the endpoint speaks. Changing it switches to that endpoint's default."
+							>
+								<Select<ProviderProtocol>
+									options={PROTOCOL_OPTIONS}
+									ariaLabel="Protocol"
+									placeholder="Choose a protocol"
+								/>
+							</Field>
+
+							<Field name="enabled">
+								<Switch
+									label="Enabled"
+									description="Turn off to keep this provider here without offering it to chats."
+								/>
+							</Field>
+						</div>
+					</Collapsible>
+				</div>
 			</Form>
 		</Dialog>
+	);
+};
+
+export const CreateProvider = ({ onCreated }: IPropsType) => {
+	const [picking, setPicking] = useState(false);
+	const [picked, setPicked] = useState<Pick | null>(null);
+
+	return (
+		<>
+			<Button size="sm" onClick={() => setPicking(true)}>
+				Add provider
+			</Button>
+			<PickerDialog
+				open={picking}
+				onOpenChange={(open) => {
+					setPicking(open);
+					if (!open) setPicked(null);
+				}}
+				onPick={setPicked}
+			>
+				{picked !== null && (
+					<EditorDialog
+						key={picked === 'custom' ? 'custom' : picked.id}
+						preset={picked === 'custom' ? null : picked}
+						onOpenChange={(open) => {
+							if (!open) setPicked(null);
+						}}
+						onCreated={() => {
+							setPicked(null);
+							setPicking(false);
+							onCreated();
+						}}
+					/>
+				)}
+			</PickerDialog>
+		</>
 	);
 };

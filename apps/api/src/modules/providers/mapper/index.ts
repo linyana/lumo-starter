@@ -19,7 +19,13 @@ export const providerRow = (provider: Pick<Db['orm']['public']['Provider'], 'sel
 
 export type ProviderRow = Plain<ResultType<ReturnType<typeof providerRow>>>;
 
-export const toWireProvider = (row: ProviderRow): WireProvider => ({
+export const toWireProvider = ({
+	row,
+	modelCount,
+}: {
+	row: ProviderRow;
+	modelCount: number;
+}): WireProvider => ({
 	id: row.id,
 	vendor: row.vendor,
 	slug: row.slug,
@@ -28,6 +34,7 @@ export const toWireProvider = (row: ProviderRow): WireProvider => ({
 	protocol: providerProtocolSchema.parse(row.protocol),
 	apiKeyHint: row.apiKeyHint,
 	enabled: row.enabled,
+	modelCount,
 	catalogSyncedAt: row.catalogSyncedAt === null ? null : row.catalogSyncedAt.toISOString(),
 	createdAt: row.createdAt.toISOString(),
 });

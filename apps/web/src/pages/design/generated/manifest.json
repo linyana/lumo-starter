@@ -774,6 +774,16 @@
 					"optional": true
 				},
 				{
+					"name": "mono",
+					"type": "boolean",
+					"optional": true
+				},
+				{
+					"name": "size",
+					"type": "\"sm\" | \"md\"",
+					"optional": true
+				},
+				{
 					"name": "variant",
 					"type": "\"link\" | \"solid\" | \"soft\" | \"outline\" | \"ghost\" | \"secondary\"",
 					"optional": true
@@ -812,6 +822,23 @@
 				"--warning",
 				"--warning-foreground"
 			]
+		},
+		{
+			"name": "BrandIcon",
+			"category": "display",
+			"path": "components/ui/display/brand-icon",
+			"props": [
+				{
+					"name": "name",
+					"type": "string",
+					"optional": false
+				}
+			],
+			"tokens": [
+				"--muted",
+				"--muted-foreground"
+			],
+			"sharedTokens": []
 		},
 		{
 			"name": "Card",
@@ -2289,6 +2316,11 @@
 				{
 					"name": "defaultValue",
 					"type": "boolean",
+					"optional": true
+				},
+				{
+					"name": "description",
+					"type": "ReactNode",
 					"optional": true
 				},
 				{

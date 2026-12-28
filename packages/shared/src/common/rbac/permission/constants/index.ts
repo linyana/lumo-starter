@@ -33,6 +33,7 @@ export const PERMISSION_KEYS = [
 	'session:revoke',
 	'provider:read',
 	'provider:create',
+	'provider:update',
 ] as const;
 
 /**
@@ -86,6 +87,11 @@ export const PERMISSION_CATALOG = {
 	'provider:create': {
 		group: 'create',
 		label: 'Create AI Providers',
-		hint: 'Create AI Providers',
+		hint: 'Add a provider to this workspace',
+	},
+	'provider:update': {
+		group: 'update',
+		label: 'Edit AI Providers',
+		hint: 'Change a provider or switch it on and off',
 	},
 } satisfies Record<Permission, PermissionEntry>;
