@@ -28,7 +28,6 @@ import {
 	Input,
 	ScrollArea,
 	Select,
-	Switch,
 	useForm,
 	useWatch,
 } from '@/components';
@@ -644,16 +643,6 @@ const EditorDialog = ({
 									placeholder="Choose a protocol"
 								/>
 							</Field>
-
-							<div className={ROW}>
-								<span aria-hidden="true" />
-								<Field name="enabled">
-									<Switch
-										label="Enabled"
-										description="Turn off to keep this provider here without offering it to chats."
-									/>
-								</Field>
-							</div>
 						</div>
 					</Collapsible>
 				</div>
