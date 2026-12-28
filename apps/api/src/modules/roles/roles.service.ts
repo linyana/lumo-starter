@@ -90,23 +90,21 @@ export class RolesService {
 			db: this.db,
 			query,
 			find: ({ client, window }) => {
-				const collection = rolesIn(client).limit(window.limit).offset(window.offset);
+				const direction = descending ? 'desc' : 'asc';
+				const collection = rolesIn(client);
 
-				if (sortField === 'name') {
-					return descending
-						? collection.orderBy((role) => role.name.desc()).all()
-						: collection.orderBy((role) => role.name.asc()).all();
-				}
+				const ordered =
+					sortField === undefined
+						? collection.orderBy([
+								(role) => role.workspaceId.asc({ nulls: 'first' }),
+								(role) => role.key.asc(),
+							])
+						: collection.orderBy((role) => {
+								const column = { name: role.name, key: role.key }[sortField];
+								return column[direction]();
+							});
 
-				if (sortField === 'key') {
-					return descending
-						? collection.orderBy((role) => role.key.desc()).all()
-						: collection.orderBy((role) => role.key.asc()).all();
-				}
-
-				return collection
-					.orderBy([(role) => role.workspaceId.asc({ nulls: 'first' }), (role) => role.key.asc()])
-					.all();
+				return ordered.limit(window.limit).offset(window.offset).all();
 			},
 			count: ({ client }) =>
 				rolesIn(client)

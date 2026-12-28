@@ -172,7 +172,10 @@ export class SessionsService {
 			db: this.db,
 			query,
 			find: ({ client, window }) => {
-				const collection = sessionsIn({
+				const sortField = query.sort ?? 'loginAt';
+				const direction = descending ? 'desc' : 'asc';
+
+				return sessionsIn({
 					client,
 					workspaceId: principal.workspaceId,
 					search: query.search,
@@ -181,18 +184,17 @@ export class SessionsService {
 					now,
 				})
 					.include('user', (user) => user.select('email', 'username'))
+					.orderBy((session) => {
+						const column = {
+							loginAt: session.loginAt,
+							lastActiveAt: session.lastActiveAt,
+						}[sortField];
+
+						return column[direction]();
+					})
 					.limit(window.limit)
-					.offset(window.offset);
-
-				if ((query.sort ?? 'loginAt') === 'loginAt') {
-					return descending
-						? collection.orderBy((session) => session.loginAt.desc()).all()
-						: collection.orderBy((session) => session.loginAt.asc()).all();
-				}
-
-				return descending
-					? collection.orderBy((session) => session.lastActiveAt.desc()).all()
-					: collection.orderBy((session) => session.lastActiveAt.asc()).all();
+					.offset(window.offset)
+					.all();
 			},
 			count: ({ client }) =>
 				sessionsIn({

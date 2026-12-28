@@ -107,25 +107,21 @@ export class MembersService {
 			db: this.db,
 			query,
 			find: ({ client, window }) => {
-				const collection = membersIn({ client, principal, search, email })
+				const direction = descending ? 'desc' : 'asc';
+
+				return membersIn({ client, principal, search, email })
+					.orderBy((row) => {
+						const column = {
+							createdAt: row.createdAt,
+							email: row.user.email,
+							username: row.user.username,
+						}[sortField];
+
+						return column[direction]();
+					})
 					.limit(window.limit)
-					.offset(window.offset);
-
-				if (sortField === 'createdAt') {
-					return descending
-						? collection.orderBy((row) => row.createdAt.desc()).all()
-						: collection.orderBy((row) => row.createdAt.asc()).all();
-				}
-
-				if (sortField === 'email') {
-					return descending
-						? collection.orderBy((row) => row.user.email.desc()).all()
-						: collection.orderBy((row) => row.user.email.asc()).all();
-				}
-
-				return descending
-					? collection.orderBy((row) => row.user.username.desc()).all()
-					: collection.orderBy((row) => row.user.username.asc()).all();
+					.offset(window.offset)
+					.all();
 			},
 			count: ({ client }) =>
 				membersIn({ client, principal, search, email })
