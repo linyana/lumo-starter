@@ -573,7 +573,7 @@ const EditorDialog = ({
 				</Field>
 
 				<div className="-mx-1">
-					<Collapsible title="Advanced" className="mx-1">
+					<Collapsible title="Advanced" className="mx-1 justify-start px-0 py-1 after:hidden">
 						<div className="space-y-3 px-1 pt-2 pb-1">
 							{preset !== null && (
 								<Field
