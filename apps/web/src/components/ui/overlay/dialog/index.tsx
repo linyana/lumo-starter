@@ -3,6 +3,9 @@ import { Button } from '@/components/ui/form/button';
 import { modalBody, modalContent, modalFooter, modalHeader } from '@/lib/surface';
 import { cn } from '@/lib/utils';
 import {
+	DIALOG_BACKDROP_Z,
+	DIALOG_LAYER_STEP,
+	DIALOG_VIEWPORT_Z,
 	DialogBackdrop,
 	DialogClose,
 	DialogDescription,
@@ -16,10 +19,6 @@ import {
 	useDialogLayer,
 } from './parts';
 import type { DialogProps } from './types';
-
-const BACKDROP_Z = 40;
-const VIEWPORT_Z = 50;
-const LAYER_STEP = 20;
 
 export const Dialog = ({
 	trigger,
@@ -43,8 +42,8 @@ export const Dialog = ({
 }: DialogProps) => {
 	const parentLayer = useDialogLayer();
 	const layer = parentLayer + 1;
-	const backdropZ = BACKDROP_Z + parentLayer * LAYER_STEP;
-	const viewportZ = VIEWPORT_Z + parentLayer * LAYER_STEP;
+	const backdropZ = DIALOG_BACKDROP_Z + parentLayer * DIALOG_LAYER_STEP;
+	const viewportZ = DIALOG_VIEWPORT_Z + parentLayer * DIALOG_LAYER_STEP;
 
 	return (
 		<DialogLayerContext.Provider value={layer}>
