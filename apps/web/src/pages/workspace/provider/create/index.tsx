@@ -52,6 +52,15 @@ const KIND_SECTIONS: { kind: ProviderKind; title: string; hint: string }[] = [
 const ROW = 'grid grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-1';
 const FIELD_ROW = `${ROW} [&>*:first-child]:justify-end [&>*:first-child]:pt-[calc((var(--control-h-md)-1.25rem)/2)] [&>*:not(:first-child)]:col-start-2`;
 
+const parseModelIds = (text: string): string[] => [
+	...new Set(
+		text
+			.split(/[,\n]/)
+			.map((id) => id.trim())
+			.filter((id) => id !== ''),
+	),
+];
+
 const hostOf = (url: string): string => {
 	try {
 		return new URL(url).host;
@@ -238,8 +247,9 @@ const EditorDialog = ({
 	const [fetching, setFetching] = useState(false);
 	const [modelsError, setModelsError] = useState<string | null>(null);
 	const [models, setModels] = useState<ProviderModelCandidate[] | null>(null);
-	const [selected, setSelected] = useState<string[]>([]);
+	const [modelText, setModelText] = useState('');
 	const [filter, setFilter] = useState('');
+	const modelIds = parseModelIds(modelText);
 
 	const initial = {
 		name: preset?.name ?? '',
@@ -312,8 +322,6 @@ const EditorDialog = ({
 			const result = await providerApi.models(input);
 			setModels(result.models);
 			setFilter('');
-			const listed = new Set(result.models.map((model) => model.id));
-			setSelected((current) => current.filter((id) => listed.has(id)));
 		} catch (cause) {
 			setModelsError(toApiError(cause).message);
 		} finally {
@@ -330,19 +338,26 @@ const EditorDialog = ({
 	});
 
 	const toggleModel = ({ id, checked }: { id: string; checked: boolean }): void => {
-		setSelected((current) => (checked ? [...current, id] : current.filter((item) => item !== id)));
+		setModelText((current) => {
+			const ids = parseModelIds(current);
+			const next = checked ? [...ids, id] : ids.filter((item) => item !== id);
+			return next.join(', ');
+		});
 	};
 
 	const selectShown = (): void => {
-		const ids = filtered.map((model) => model.id);
-		setSelected((current) => [...new Set([...current, ...ids])]);
+		setModelText((current) => {
+			const ids = parseModelIds(current);
+			const shown = filtered.map((model) => model.id);
+			return [...new Set([...ids, ...shown])].join(', ');
+		});
 	};
 
 	const submit = async (values: CreateProviderInput): Promise<boolean> => {
 		const nextProtocol = values.protocol ?? defaultProtocol;
 		const baseUrl = values.baseUrl ?? providerPresetEndpoint({ preset, protocol: nextProtocol });
 		const byId = new Map((models ?? []).map((model) => [model.id, model]));
-		const pickedModels = selected.map((id) => {
+		const pickedModels = modelIds.map((id) => {
 			const name = byId.get(id)?.name;
 			return name === undefined ? { modelId: id } : { modelId: id, name };
 		});
@@ -384,6 +399,27 @@ const EditorDialog = ({
 			classNames={{ body: 'pt-1' }}
 			footer={
 				<>
+					<div className="mr-auto flex min-w-0 items-center gap-2">
+						<Button variant="outline" loading={verifying} onClick={verify}>
+							Verify connection
+						</Button>
+						{verifyNote !== null && (
+							<span
+								className={
+									verifyNote.ok
+										? 'inline-flex min-w-0 items-center gap-1 text-xs text-success'
+										: 'inline-flex min-w-0 items-start gap-1 text-xs text-destructive'
+								}
+							>
+								{verifyNote.ok ? (
+									<Check aria-hidden="true" className="size-3.5 shrink-0" />
+								) : (
+									<TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
+								)}
+								<span>{verifyNote.message}</span>
+							</span>
+						)}
+					</div>
 					<Button variant="outline" disabled={saving} onClick={() => onOpenChange(false)}>
 						Cancel
 					</Button>
@@ -455,45 +491,24 @@ const EditorDialog = ({
 					/>
 				</Field>
 
-				<Field label="Connection" className={FIELD_ROW}>
-					<div className="flex flex-wrap items-center gap-2">
-						<Button variant="outline" loading={verifying} onClick={verify}>
-							Verify connection
-						</Button>
-						{verifyNote !== null && (
-							<span
-								className={
-									verifyNote.ok
-										? 'inline-flex items-center gap-1 text-xs text-success'
-										: 'inline-flex items-start gap-1 text-xs text-destructive'
-								}
-							>
-								{verifyNote.ok ? (
-									<Check aria-hidden="true" className="size-3.5 shrink-0" />
-								) : (
-									<TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
-								)}
-								<span>{verifyNote.message}</span>
-							</span>
-						)}
-					</div>
-				</Field>
-
 				<Field
 					label="Models"
-					description="Ask the vendor for its model list with the endpoint and key above. Only picked models are added."
+					description="Type model IDs separated by commas, or fetch the vendor's list and pick from it. Only picked models are added."
 					className={FIELD_ROW}
 				>
 					<div className="space-y-2">
 						<div className="flex flex-wrap items-center gap-2">
+							<Input
+								value={modelText}
+								onChange={(event) => setModelText(event.target.value)}
+								placeholder="Model IDs, comma separated · e.g. gpt-5.5, claude-sonnet-5"
+								aria-label="Model IDs"
+								autoComplete="off"
+								className="min-w-0 flex-1"
+							/>
 							<Button variant="outline" size="sm" loading={fetching} onClick={fetchModels}>
 								Fetch models
 							</Button>
-							{models !== null && models.length > 0 && (
-								<span className="text-xs text-muted-foreground">
-									{selected.length} of {models.length} selected
-								</span>
-							)}
 						</div>
 
 						{modelsError !== null && <p className="text-xs text-destructive">{modelsError}</p>}
@@ -516,10 +531,11 @@ const EditorDialog = ({
 										clearable
 										className="min-w-0 flex-1"
 									/>
+									<span className="text-xs text-muted-foreground">{modelIds.length} picked</span>
 									<Button variant="ghost" size="sm" onClick={selectShown}>
 										Select all
 									</Button>
-									<Button variant="ghost" size="sm" onClick={() => setSelected([])}>
+									<Button variant="ghost" size="sm" onClick={() => setModelText('')}>
 										Clear
 									</Button>
 								</div>
@@ -544,7 +560,7 @@ const EditorDialog = ({
 															)}
 														</span>
 													}
-													value={selected.includes(model.id)}
+													value={modelIds.includes(model.id)}
 													onChange={(checked) => toggleModel({ id: model.id, checked })}
 												/>
 											))}
