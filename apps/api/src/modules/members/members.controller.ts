@@ -60,9 +60,7 @@ export class MembersController {
 		@ZodQuery(listMembersQuerySchema) query: ListMembersQuery,
 		@CurrentPrincipal() principal: AuthPrincipal,
 	) {
-		return new StreamableFile(
-			Readable.from(this.members.exportCsv({ query, principal })),
-		);
+		return new StreamableFile(Readable.from(this.members.exportCsv({ query, principal })));
 	}
 
 	@Get(':id')

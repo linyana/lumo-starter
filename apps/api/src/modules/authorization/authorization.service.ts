@@ -20,9 +20,7 @@ const grantFrom = (roles: readonly AssignedRole[]): AccessGrant => ({
 
 const rolesOf = async ({ client, membershipId }: { client: OrmSource; membershipId: string }) => {
 	const assignments = await client.orm.public.RoleAssignment.where({ membershipId })
-		.include('role', (role) =>
-			roleRefRow(role).include('permissions', permissionRow),
-		)
+		.include('role', (role) => roleRefRow(role).include('permissions', permissionRow))
 		.all();
 
 	return assignments.map((assignment) => required(assignment.role));

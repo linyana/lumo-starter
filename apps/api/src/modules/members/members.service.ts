@@ -27,19 +27,9 @@ import {
 	rolesByKey,
 	visibleRoles,
 } from '../roles/assignments/index.js';
-import {
-	permissionRow,
-	permissionsOf,
-	roleRefRow,
-	toRoleRef,
-} from '../roles/mapper/index.js';
+import { permissionRow, permissionsOf, roleRefRow, toRoleRef } from '../roles/mapper/index.js';
 import { MEMBER_CSV_HEADER, memberCsvLine } from './csv/index.js';
-import {
-	memberView,
-	membersIn,
-	toWireMemberRow,
-	type MembershipRow,
-} from './view/index.js';
+import { memberView, membersIn, toWireMemberRow, type MembershipRow } from './view/index.js';
 
 @Injectable()
 export class MembersService {

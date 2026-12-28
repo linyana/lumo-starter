@@ -17,9 +17,7 @@ export const permissionRow = (permission: Pick<Db['orm']['public']['RolePermissi
 export type PermissionRow = ResultType<ReturnType<typeof permissionRow>>;
 
 export const roleRow = (role: Pick<Db['orm']['public']['Role'], 'select'>) =>
-	role
-		.select('id', 'key', 'name', 'description', 'system')
-		.include('permissions', permissionRow);
+	role.select('id', 'key', 'name', 'description', 'system').include('permissions', permissionRow);
 
 export type RoleRow = Plain<ResultType<ReturnType<typeof roleRow>>>;
 
