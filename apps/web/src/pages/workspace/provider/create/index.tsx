@@ -490,7 +490,7 @@ const EditorDialog = ({
 							<Input
 								value={modelText}
 								onChange={(event) => setModelText(event.target.value)}
-								placeholder="Model IDs, comma separated · e.g. gpt-5.5, claude-sonnet-5"
+								placeholder="e.g. gpt-5.5, claude-sonnet-5"
 								aria-label="Model IDs"
 								autoComplete="off"
 								className="min-w-0 flex-1"
