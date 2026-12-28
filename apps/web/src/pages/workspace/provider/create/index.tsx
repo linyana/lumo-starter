@@ -123,11 +123,11 @@ export const CreateProvider = ({ onCreated }: IPropsType) => {
 					<Input type="password" autoComplete="off" maxLength={PROVIDER_API_KEY_MAX} />
 				</Field>
 
-				<Field
-					name="enabled"
-					description="Turn off to keep this provider here without offering it to chats."
-				>
-					<Switch label="Enabled" />
+				<Field name="enabled">
+					<Switch
+						label="Enabled"
+						description="Turn off to keep this provider here without offering it to chats."
+					/>
 				</Field>
 			</Form>
 		</Dialog>

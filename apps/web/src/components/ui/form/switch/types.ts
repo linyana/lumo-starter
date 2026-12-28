@@ -13,6 +13,7 @@ export type SwitchSlots = 'root' | 'track' | 'thumb' | 'label';
 
 export type SwitchProps = SwitchRootPicked & {
 	label?: ReactNode;
+	description?: ReactNode;
 	id?: string;
 	className?: string;
 	classNames?: SlotClassNames<SwitchSlots>;

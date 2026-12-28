@@ -1,4 +1,5 @@
 import { useId } from 'react';
+import { FieldHint } from '@/components/ui/form/field/parts';
 import { ControlSpinner } from '@/components/ui/form/loading';
 import { cn } from '@/lib/utils';
 import { SwitchRoot, SwitchThumb } from './parts';
@@ -6,6 +7,7 @@ import type { SwitchProps } from './types';
 
 export const Switch = ({
 	label,
+	description,
 	id,
 	value,
 	defaultValue,
@@ -46,13 +48,17 @@ export const Switch = ({
 				</SwitchThumb>
 			</SwitchRoot>
 			{label !== undefined && (
-				<label
-					htmlFor={inputId}
-					className={cn('cursor-pointer text-sm select-none', classNames?.label)}
-				>
-					{label}
-				</label>
+				<span className="inline-flex items-center gap-1">
+					<label
+						htmlFor={inputId}
+						className={cn('cursor-pointer text-sm select-none', classNames?.label)}
+					>
+						{label}
+					</label>
+					{description !== undefined && <FieldHint>{description}</FieldHint>}
+				</span>
 			)}
+			{description !== undefined && <span className="sr-only">{description}</span>}
 		</div>
 	);
 };
