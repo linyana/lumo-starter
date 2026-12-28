@@ -49,6 +49,9 @@ const KIND_SECTIONS: { kind: ProviderKind; title: string; hint: string }[] = [
 	{ kind: 'relay', title: 'Relays', hint: 'One key, many vendors' },
 ];
 
+const ROW = 'grid grid-cols-[5.5rem_minmax(0,1fr)] items-start gap-x-4 gap-y-1';
+const FIELD_ROW = `${ROW} [&>*:first-child]:justify-end [&>*:first-child]:pt-[calc((var(--control-h-md)-1.25rem)/2)] [&>*:not(:first-child)]:col-start-2`;
+
 const hostOf = (url: string): string => {
 	try {
 		return new URL(url).host;
@@ -377,7 +380,7 @@ const EditorDialog = ({
 					)}
 				</span>
 			}
-			className="w-[48rem] max-w-[calc(100dvw-2rem)]"
+			className="w-[52rem] max-w-[calc(100dvw-2rem)]"
 			classNames={{ body: 'pt-1' }}
 			footer={
 				<>
@@ -396,6 +399,7 @@ const EditorDialog = ({
 						name="name"
 						label="Name"
 						description="How this provider appears across the workspace."
+						className={FIELD_ROW}
 					>
 						<Input autoComplete="off" placeholder="My relay" />
 					</Field>
@@ -405,6 +409,7 @@ const EditorDialog = ({
 					name="baseUrl"
 					label="Endpoint"
 					description="Leave empty to use the default endpoint shown in the field."
+					className={FIELD_ROW}
 				>
 					<Input
 						autoComplete="off"
@@ -418,6 +423,7 @@ const EditorDialog = ({
 				<Field
 					name="apiKey"
 					label="API key"
+					className={FIELD_ROW}
 					description={
 						<span>
 							{preset?.noKey === true
@@ -449,103 +455,106 @@ const EditorDialog = ({
 					/>
 				</Field>
 
-				<div className="flex flex-wrap items-center gap-2">
-					<Button variant="outline" loading={verifying} onClick={verify}>
-						Verify connection
-					</Button>
-					{verifyNote !== null && (
-						<span
-							className={
-								verifyNote.ok
-									? 'inline-flex items-center gap-1 text-xs text-success'
-									: 'inline-flex items-start gap-1 text-xs text-destructive'
-							}
-						>
-							{verifyNote.ok ? (
-								<Check aria-hidden="true" className="size-3.5 shrink-0" />
-							) : (
-								<TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
-							)}
-							<span>{verifyNote.message}</span>
-						</span>
-					)}
-				</div>
+				<Field label="Connection" className={FIELD_ROW}>
+					<div className="flex flex-wrap items-center gap-2">
+						<Button variant="outline" loading={verifying} onClick={verify}>
+							Verify connection
+						</Button>
+						{verifyNote !== null && (
+							<span
+								className={
+									verifyNote.ok
+										? 'inline-flex items-center gap-1 text-xs text-success'
+										: 'inline-flex items-start gap-1 text-xs text-destructive'
+								}
+							>
+								{verifyNote.ok ? (
+									<Check aria-hidden="true" className="size-3.5 shrink-0" />
+								) : (
+									<TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
+								)}
+								<span>{verifyNote.message}</span>
+							</span>
+						)}
+					</div>
+				</Field>
 
-				<div className="space-y-2">
-					<div className="flex items-center justify-between gap-2">
-						<span className="text-sm font-medium">Models</span>
-						<div className="flex items-center gap-2">
+				<Field
+					label="Models"
+					description="Ask the vendor for its model list with the endpoint and key above. Only picked models are added."
+					className={FIELD_ROW}
+				>
+					<div className="space-y-2">
+						<div className="flex flex-wrap items-center gap-2">
+							<Button variant="outline" size="sm" loading={fetching} onClick={fetchModels}>
+								Fetch models
+							</Button>
 							{models !== null && models.length > 0 && (
 								<span className="text-xs text-muted-foreground">
 									{selected.length} of {models.length} selected
 								</span>
 							)}
-							<Button variant="outline" size="sm" loading={fetching} onClick={fetchModels}>
-								Fetch models
-							</Button>
 						</div>
-					</div>
-					<p className="text-xs text-muted-foreground">
-						Ask the vendor for its model list with the endpoint and key above. Only picked models
-						are added.
-					</p>
 
-					{modelsError !== null && <p className="text-xs text-destructive">{modelsError}</p>}
+						{modelsError !== null && <p className="text-xs text-destructive">{modelsError}</p>}
 
-					{models !== null && models.length === 0 && (
-						<p className="text-xs text-muted-foreground">
-							The vendor listed no models. Check the endpoint and protocol, or add models later.
-						</p>
-					)}
+						{models !== null && models.length === 0 && (
+							<p className="text-xs text-muted-foreground">
+								The vendor listed no models. Check the endpoint and protocol, or add models later.
+							</p>
+						)}
 
-					{models !== null && models.length > 0 && (
-						<div className="space-y-2">
-							<div className="flex flex-wrap items-center gap-2">
-								<Input
-									value={filter}
-									onChange={(event) => setFilter(event.target.value)}
-									placeholder={`Filter ${models.length} models`}
-									aria-label="Filter models"
-									autoComplete="off"
-									clearable
-									className="min-w-0 flex-1"
-								/>
-								<Button variant="ghost" size="sm" onClick={selectShown}>
-									Select all
-								</Button>
-								<Button variant="ghost" size="sm" onClick={() => setSelected([])}>
-									Clear
-								</Button>
+						{models !== null && models.length > 0 && (
+							<div className="space-y-2">
+								<div className="flex flex-wrap items-center gap-2">
+									<Input
+										value={filter}
+										onChange={(event) => setFilter(event.target.value)}
+										placeholder={`Filter ${models.length} models`}
+										aria-label="Filter models"
+										autoComplete="off"
+										clearable
+										className="min-w-0 flex-1"
+									/>
+									<Button variant="ghost" size="sm" onClick={selectShown}>
+										Select all
+									</Button>
+									<Button variant="ghost" size="sm" onClick={() => setSelected([])}>
+										Clear
+									</Button>
+								</div>
+
+								{filtered.length === 0 ? (
+									<p className="text-xs text-muted-foreground">
+										No model matches “{filter.trim()}”.
+									</p>
+								) : (
+									<ScrollArea height={220} className="rounded-md border border-border pe-1">
+										<div className="space-y-1.5 p-2">
+											{filtered.map((model) => (
+												<Checkbox
+													key={model.id}
+													label={
+														<span className="block">
+															{model.name ?? model.id}
+															{model.name !== undefined && (
+																<span className="block font-mono text-[11px] text-muted-foreground">
+																	{model.id}
+																</span>
+															)}
+														</span>
+													}
+													value={selected.includes(model.id)}
+													onChange={(checked) => toggleModel({ id: model.id, checked })}
+												/>
+											))}
+										</div>
+									</ScrollArea>
+								)}
 							</div>
-
-							{filtered.length === 0 ? (
-								<p className="text-xs text-muted-foreground">No model matches “{filter.trim()}”.</p>
-							) : (
-								<ScrollArea height={220} className="rounded-md border border-border pe-1">
-									<div className="space-y-1.5 p-2">
-										{filtered.map((model) => (
-											<Checkbox
-												key={model.id}
-												label={
-													<span className="block">
-														{model.name ?? model.id}
-														{model.name !== undefined && (
-															<span className="block font-mono text-[11px] text-muted-foreground">
-																{model.id}
-															</span>
-														)}
-													</span>
-												}
-												value={selected.includes(model.id)}
-												onChange={(checked) => toggleModel({ id: model.id, checked })}
-											/>
-										))}
-									</div>
-								</ScrollArea>
-							)}
-						</div>
-					)}
-				</div>
+						)}
+					</div>
+				</Field>
 
 				<div className="-mx-1">
 					<Collapsible title="Advanced" className="mx-1">
@@ -555,6 +564,7 @@ const EditorDialog = ({
 									name="name"
 									label="Name"
 									description="How this provider appears across the workspace."
+									className={FIELD_ROW}
 								>
 									<Input autoComplete="off" placeholder={preset.name} />
 								</Field>
@@ -564,6 +574,7 @@ const EditorDialog = ({
 								name="slug"
 								label="Slug"
 								description="Optional. Derived from the name when left empty."
+								className={FIELD_ROW}
 							>
 								<Input
 									autoComplete="off"
@@ -578,6 +589,7 @@ const EditorDialog = ({
 								name="protocol"
 								label="Protocol"
 								description="Which API the endpoint speaks. Changing it switches to that endpoint's default."
+								className={FIELD_ROW}
 							>
 								<Select<ProviderProtocol>
 									options={PROTOCOL_OPTIONS}
@@ -586,12 +598,15 @@ const EditorDialog = ({
 								/>
 							</Field>
 
-							<Field name="enabled">
-								<Switch
-									label="Enabled"
-									description="Turn off to keep this provider here without offering it to chats."
-								/>
-							</Field>
+							<div className={ROW}>
+								<span aria-hidden="true" />
+								<Field name="enabled">
+									<Switch
+										label="Enabled"
+										description="Turn off to keep this provider here without offering it to chats."
+									/>
+								</Field>
+							</div>
 						</div>
 					</Collapsible>
 				</div>
