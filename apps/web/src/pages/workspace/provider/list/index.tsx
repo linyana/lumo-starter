@@ -29,12 +29,28 @@ type IPropsType = {
 
 const presetOf = (provider: Provider) => providerPresetOf({ vendor: provider.vendor });
 
+const endpointOf = (provider: Provider): string | undefined => {
+	const preset = presetOf(provider);
+	return (
+		provider.baseUrl ??
+		providerPresetEndpoint({ preset: preset ?? null, protocol: provider.protocol })
+	);
+};
+
+const hostOf = (url: string | undefined): string | undefined => {
+	if (url === undefined) return undefined;
+	try {
+		return new URL(url).host;
+	} catch {
+		return url;
+	}
+};
+
 const availableOf = (provider: Provider): boolean => {
 	const preset = presetOf(provider);
-	const endpoint =
-		provider.baseUrl ??
-		providerPresetEndpoint({ preset: preset ?? null, protocol: provider.protocol });
-	return endpoint !== undefined && (provider.apiKeyHint !== null || preset?.noKey === true);
+	return (
+		endpointOf(provider) !== undefined && (provider.apiKeyHint !== null || preset?.noKey === true)
+	);
 };
 
 const stateOf = ({
@@ -81,11 +97,13 @@ const ProviderItem = ({
 					)}
 				</div>
 				<div className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+					<span className="truncate font-mono">
+						{hostOf(endpointOf(provider)) ?? 'Default endpoint'}
+					</span>
+					<span aria-hidden="true">·</span>
 					<span className="shrink-0">
 						{provider.modelCount} {provider.modelCount === 1 ? 'model' : 'models'}
 					</span>
-					<span aria-hidden="true">·</span>
-					<span className="truncate font-mono">{provider.baseUrl ?? 'Default endpoint'}</span>
 				</div>
 			</div>
 			<Tooltip

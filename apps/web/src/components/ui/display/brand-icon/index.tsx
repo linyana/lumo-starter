@@ -6,7 +6,8 @@ const PNG_ICONS = new Set(['aigocode', 'typesafe']);
 
 const KNOWN = new Set<string>(PROVIDER_PRESETS.map((preset) => preset.icon));
 
-const GENERIC_PATH = 'M8 2.2 13.2 5.1v5.8L8 13.8 2.8 10.9V5.1Z M8 8v5.8 M2.8 5.1 8 8l5.2-2.9';
+const GENERIC_PATH =
+	'M8 1.04 14.24 4.52v6.96L8 14.96 1.76 11.48V4.52Z M8 8v6.96 M1.76 4.52 8 8l6.24-3.48';
 
 export type BrandIconProps = ComponentProps<'span'> & {
 	name: string;

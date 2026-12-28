@@ -13,8 +13,9 @@ import {
 	type ProviderProbeInput,
 	type ProviderProtocol,
 } from '@lumo/shared';
-import { Check, TriangleAlert } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { Check, Plus, TriangleAlert } from 'lucide-react';
+import { motion } from 'motion/react';
+import { useCallback, useRef, useState, type ReactNode } from 'react';
 import { providerApi } from '@/api';
 import {
 	BrandIcon,
@@ -85,7 +86,22 @@ const PickerDialog = ({
 	children?: ReactNode;
 }) => {
 	const [query, setQuery] = useState('');
+	const [customHidden, setCustomHidden] = useState(false);
+	const observerRef = useRef<IntersectionObserver | null>(null);
 	const shown = PROVIDER_PRESETS.filter((preset) => matchesQuery({ preset, query }));
+
+	const observeCustomSection = useCallback((node: HTMLElement | null) => {
+		observerRef.current?.disconnect();
+		observerRef.current = null;
+		if (node === null) return;
+
+		const observer = new IntersectionObserver(
+			([entry]) => setCustomHidden(entry?.isIntersecting === false),
+			{ threshold: 0 },
+		);
+		observer.observe(node);
+		observerRef.current = observer;
+	}, []);
 
 	return (
 		<Dialog
@@ -93,15 +109,10 @@ const PickerDialog = ({
 			onOpenChange={onOpenChange}
 			title="Add provider"
 			description="Pick a vendor to connect, or set up any OpenAI or Anthropic compatible endpoint."
-			className="w-[52rem] max-w-[calc(100dvw-2rem)]"
+			className="w-[64rem] max-w-[calc(100dvw-2rem)]"
 			classNames={{ body: 'pt-1' }}
-			footer={
-				<Button variant="outline" onClick={() => onOpenChange(false)}>
-					Cancel
-				</Button>
-			}
 		>
-			<div className="flex items-center gap-2">
+			<div className="flex items-center">
 				<Input
 					value={query}
 					onChange={(event) => setQuery(event.target.value)}
@@ -111,17 +122,54 @@ const PickerDialog = ({
 					clearable
 					className="min-w-0 flex-1"
 				/>
-				<Button
-					variant="outline"
-					icon={<BrandIcon name="generic" className="size-4" />}
-					onClick={() => onPick('custom')}
+				<motion.div
+					initial={false}
+					animate={{ width: customHidden ? 'auto' : 0, marginLeft: customHidden ? 8 : 0 }}
+					transition={{ duration: 0.1, ease: 'easeInOut', delay: customHidden ? 0 : 0.1 }}
+					className="overflow-hidden"
 				>
-					Custom provider
-				</Button>
+					<motion.div
+						initial={false}
+						animate={{ y: customHidden ? 0 : '100%' }}
+						transition={{
+							duration: 0.1,
+							ease: 'easeOut',
+							delay: customHidden ? 0.1 : 0,
+						}}
+					>
+						<Button
+							variant="outline"
+							icon={<Plus className="size-4" />}
+							onClick={() => onPick('custom')}
+						>
+							Custom provider
+						</Button>
+					</motion.div>
+				</motion.div>
 			</div>
 
-			<ScrollArea height={460} className="pe-1">
-				<div className="space-y-4 p-1">
+			<ScrollArea height={440} className="-mx-6 mt-3">
+				<div className="space-y-4 px-6 pb-2">
+					<section ref={observeCustomSection} className="space-y-2">
+						<div className="flex items-baseline gap-2">
+							<h3 className="text-xs font-medium">Custom</h3>
+							<span className="text-xs text-muted-foreground">
+								Any OpenAI or Anthropic compatible endpoint
+							</span>
+						</div>
+						<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+							<Button
+								variant="ghost"
+								size="sm"
+								icon={<BrandIcon name="generic" className="size-4" />}
+								className="justify-start"
+								onClick={() => onPick('custom')}
+							>
+								Custom provider
+							</Button>
+						</div>
+					</section>
+
 					{KIND_SECTIONS.map(({ kind, title, hint }) => {
 						const items = shown.filter((preset) => preset.kind === kind);
 						if (items.length === 0) return null;
@@ -136,7 +184,7 @@ const PickerDialog = ({
 									{items.map((preset) => (
 										<Button
 											key={preset.id}
-											variant="outline"
+											variant="ghost"
 											size="sm"
 											icon={<BrandIcon name={preset.icon} className="size-4" />}
 											className="justify-start"
