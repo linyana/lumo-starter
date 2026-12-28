@@ -9,11 +9,10 @@
 		"isolatedModules": false,
 		"types": ["node"],
 		"outDir": "./dist",
-		"rootDir": "./src",
 		"incremental": true,
 		"strictPropertyInitialization": false,
 		"noUnusedLocals": false
 	},
-	"include": ["src/**/*.ts"],
+	"include": ["src/**/*.ts", "perf/**/*.ts"],
 	"exclude": ["node_modules", "dist"]
 }
