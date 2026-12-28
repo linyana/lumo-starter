@@ -242,8 +242,9 @@ const EditorDialog = ({
 		providerPresetEndpoint({ preset, protocol }) ??
 		(protocol === 'anthropic' ? 'https://api.anthropic.com' : 'https://api.openai.com/v1');
 
-	const [verifyNote, setVerifyNote] = useState<ProbeNote>(null);
-	const [verifying, setVerifying] = useState(false);
+	const [testNote, setTestNote] = useState<ProbeNote>(null);
+	const [testing, setTesting] = useState(false);
+	const [tested, setTested] = useState<Record<string, { ok: boolean; message?: string }>>({});
 	const [fetching, setFetching] = useState(false);
 	const [modelsError, setModelsError] = useState<string | null>(null);
 	const [models, setModels] = useState<ProviderModelCandidate[] | null>(null);
@@ -283,28 +284,37 @@ const EditorDialog = ({
 			: { protocol: nextProtocol, baseUrl, apiKey: key };
 	};
 
-	const verify = async (): Promise<void> => {
+	const testModels = async (): Promise<void> => {
 		const input = probeInput();
 		if (input === null) {
-			setVerifyNote({ ok: false, message: 'Enter an endpoint first' });
+			setTestNote({ ok: false, message: 'Enter an endpoint first' });
+			return;
+		}
+		if (modelIds.length === 0) {
+			setTestNote({ ok: false, message: 'Pick a model first' });
 			return;
 		}
 
-		setVerifying(true);
-		setVerifyNote(null);
+		setTesting(true);
+		setTestNote(null);
 		try {
-			const result = await providerApi.verify(input);
-			setVerifyNote({
-				ok: true,
-				message:
-					result.modelCount === 0
-						? 'Connected · the vendor listed no models'
-						: `Connected · ${result.modelCount} models available`,
-			});
+			const result = await providerApi.test({ ...input, models: modelIds });
+			setTested(Object.fromEntries(result.results.map((item) => [item.modelId, item])));
+			const bad = result.results.filter((item) => !item.ok);
+			const first = bad[0];
+			setTestNote(
+				first === undefined
+					? { ok: true, message: `All ${result.results.length} models answered` }
+					: {
+							ok: false,
+							message: `${bad.length} of ${result.results.length} models didn't answer; ${first.modelId}: ${first.message ?? 'failed'}`,
+						},
+			);
 		} catch (cause) {
-			setVerifyNote({ ok: false, message: toApiError(cause).message });
+			setTested({});
+			setTestNote({ ok: false, message: toApiError(cause).message });
 		} finally {
-			setVerifying(false);
+			setTesting(false);
 		}
 	};
 
@@ -318,6 +328,7 @@ const EditorDialog = ({
 		setFetching(true);
 		setModelsError(null);
 		setModels(null);
+		setTested({});
 		try {
 			const result = await providerApi.models(input);
 			setModels(result.models);
@@ -399,27 +410,6 @@ const EditorDialog = ({
 			classNames={{ body: 'pt-1' }}
 			footer={
 				<>
-					<div className="mr-auto flex min-w-0 items-center gap-2">
-						<Button variant="outline" loading={verifying} onClick={verify}>
-							Verify connection
-						</Button>
-						{verifyNote !== null && (
-							<span
-								className={
-									verifyNote.ok
-										? 'inline-flex min-w-0 items-center gap-1 text-xs text-success'
-										: 'inline-flex min-w-0 items-start gap-1 text-xs text-destructive'
-								}
-							>
-								{verifyNote.ok ? (
-									<Check aria-hidden="true" className="size-3.5 shrink-0" />
-								) : (
-									<TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
-								)}
-								<span>{verifyNote.message}</span>
-							</span>
-						)}
-					</div>
 					<Button variant="outline" disabled={saving} onClick={() => onOpenChange(false)}>
 						Cancel
 					</Button>
@@ -509,7 +499,27 @@ const EditorDialog = ({
 							<Button variant="outline" size="sm" loading={fetching} onClick={fetchModels}>
 								Fetch models
 							</Button>
+							<Button variant="outline" size="sm" loading={testing} onClick={testModels}>
+								Test models
+							</Button>
 						</div>
+
+						{testNote !== null && (
+							<span
+								className={
+									testNote.ok
+										? 'inline-flex items-center gap-1 text-xs text-success'
+										: 'inline-flex items-start gap-1 text-xs text-destructive'
+								}
+							>
+								{testNote.ok ? (
+									<Check aria-hidden="true" className="size-3.5 shrink-0" />
+								) : (
+									<TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
+								)}
+								<span>{testNote.message}</span>
+							</span>
+						)}
 
 						{modelsError !== null && <p className="text-xs text-destructive">{modelsError}</p>}
 
@@ -547,23 +557,44 @@ const EditorDialog = ({
 								) : (
 									<ScrollArea height={220} className="rounded-md border border-border pe-1">
 										<div className="space-y-1.5 p-2">
-											{filtered.map((model) => (
-												<Checkbox
-													key={model.id}
-													label={
-														<span className="block">
-															{model.name ?? model.id}
-															{model.name !== undefined && (
-																<span className="block font-mono text-[11px] text-muted-foreground">
-																	{model.id}
+											{filtered.map((model) => {
+												const result = tested[model.id];
+												return (
+													<Checkbox
+														key={model.id}
+														label={
+															<span className="flex min-w-0 items-start justify-between gap-2">
+																<span className="block min-w-0">
+																	{model.name ?? model.id}
+																	{model.name !== undefined && (
+																		<span className="block font-mono text-[11px] text-muted-foreground">
+																			{model.id}
+																		</span>
+																	)}
 																</span>
-															)}
-														</span>
-													}
-													value={modelIds.includes(model.id)}
-													onChange={(checked) => toggleModel({ id: model.id, checked })}
-												/>
-											))}
+																{result !== undefined && (
+																	<span
+																		aria-label={result.ok ? 'Answered' : 'Failed'}
+																		title={result.message}
+																		className={result.ok ? 'text-success' : 'text-destructive'}
+																	>
+																		{result.ok ? (
+																			<Check aria-hidden="true" className="size-3.5 shrink-0" />
+																		) : (
+																			<TriangleAlert
+																				aria-hidden="true"
+																				className="size-3.5 shrink-0"
+																			/>
+																		)}
+																	</span>
+																)}
+															</span>
+														}
+														value={modelIds.includes(model.id)}
+														onChange={(checked) => toggleModel({ id: model.id, checked })}
+													/>
+												);
+											})}
 										</div>
 									</ScrollArea>
 								)}

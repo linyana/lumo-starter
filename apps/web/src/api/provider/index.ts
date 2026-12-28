@@ -5,6 +5,8 @@ import type {
 	Provider,
 	ProviderModelsResult,
 	ProviderProbeInput,
+	ProviderTestInput,
+	ProviderTestResultsResult,
 	ProviderVerifyResult,
 	UpdateProviderInput,
 } from '@lumo/shared';
@@ -29,4 +31,7 @@ const verify = (input: ProviderProbeInput): Promise<ProviderVerifyResult> =>
 const models = (input: ProviderProbeInput): Promise<ProviderModelsResult> =>
 	api.post<ProviderModelsResult>({ url: '/provider/models', body: input });
 
-export const providerApi = { list, create, update, verify, models };
+const test = (input: ProviderTestInput): Promise<ProviderTestResultsResult> =>
+	api.post<ProviderTestResultsResult>({ url: '/provider/test', body: input });
+
+export const providerApi = { list, create, update, verify, models, test };

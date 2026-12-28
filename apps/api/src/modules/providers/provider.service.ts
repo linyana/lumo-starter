@@ -10,6 +10,8 @@ import {
 	type Provider as WireProvider,
 	type ProviderModelsResult,
 	type ProviderProbeInput,
+	type ProviderTestInput,
+	type ProviderTestResultsResult,
 	type ProviderVerifyResult,
 	type UpdateProviderInput,
 } from '@lumo/shared';
@@ -20,7 +22,7 @@ import { AppException } from '../../common/errors/app.exception.js';
 import { paginate } from '../../common/pagination/index.js';
 import type { AuthPrincipal } from '../../common/types/index.js';
 import { toWireProvider, type ProviderRow } from './mapper/index.js';
-import { probeProvider } from './probe/index.js';
+import { probeProvider, testProviderModels } from './probe/index.js';
 import { providerView, providersIn } from './view/index.js';
 
 const modelCountsOf = async ({
@@ -163,6 +165,10 @@ export class ProviderService {
 
 	async listModels({ input }: { input: ProviderProbeInput }): Promise<ProviderModelsResult> {
 		return { models: await probeProvider(input) };
+	}
+
+	async testModels({ input }: { input: ProviderTestInput }): Promise<ProviderTestResultsResult> {
+		return { results: await testProviderModels(input) };
 	}
 
 	async update({

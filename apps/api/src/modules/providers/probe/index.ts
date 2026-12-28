@@ -1,4 +1,10 @@
-import type { ProviderModelCandidate, ProviderProbeInput, ProviderProtocol } from '@lumo/shared';
+import type {
+	ProviderModelCandidate,
+	ProviderProbeInput,
+	ProviderProtocol,
+	ProviderTestInput,
+	ProviderTestResult,
+} from '@lumo/shared';
 import { AppException } from '../../../common/errors/app.exception.js';
 import { reasonOf } from '../../../common/errors/reason/index.js';
 
@@ -113,6 +119,108 @@ const unreachable = (cause: unknown): AppException => {
 			: `Could not reach the endpoint: ${reasonOf(cause)}`,
 	});
 };
+
+const apiBase = ({ baseUrl, fallback }: { baseUrl: string; fallback: string }): string => {
+	const base = baseUrl.trim().replace(/\/+$/, '');
+	return VERSIONED_PATH.test(pathOf(base)) ? base : `${base}/${fallback}`;
+};
+
+const testRequest = ({
+	protocol,
+	baseUrl,
+	apiKey,
+	model,
+}: {
+	protocol: ProviderProtocol;
+	baseUrl: string;
+	apiKey?: string;
+	model: string;
+}): { url: string; headers: Record<string, string>; body: unknown } => {
+	const headers = { ...probeHeaders({ protocol, apiKey }), 'content-type': 'application/json' };
+
+	if (protocol === 'anthropic') {
+		const base = apiBase({ baseUrl, fallback: 'v1' });
+		return {
+			url: `${base}/messages`,
+			headers,
+			body: { model, max_tokens: 1, messages: [{ role: 'user', content: 'ping' }] },
+		};
+	}
+
+	if (protocol === 'gemini') {
+		const base = apiBase({ baseUrl, fallback: 'v1beta' });
+		return {
+			url: `${base}/models/${encodeURIComponent(model)}:generateContent`,
+			headers,
+			body: {
+				contents: [{ parts: [{ text: 'ping' }] }],
+				generationConfig: { maxOutputTokens: 1 },
+			},
+		};
+	}
+
+	const base = apiBase({ baseUrl, fallback: 'v1' });
+	if (protocol === 'responses') {
+		return {
+			url: `${base}/responses`,
+			headers,
+			body: { model, input: 'ping', max_output_tokens: 16 },
+		};
+	}
+
+	return {
+		url: `${base}/chat/completions`,
+		headers,
+		body: {
+			model,
+			messages: [{ role: 'user', content: 'ping' }],
+			max_tokens: 1,
+			stream: false,
+		},
+	};
+};
+
+export const testProviderModels = async (input: ProviderTestInput): Promise<ProviderTestResult[]> =>
+	Promise.all(
+		input.models.map(async (modelId) => {
+			const started = Date.now();
+			const { url, headers, body } = testRequest({
+				protocol: input.protocol,
+				baseUrl: input.baseUrl,
+				apiKey: input.apiKey,
+				model: modelId,
+			});
+
+			try {
+				const response = await fetch(url, {
+					method: 'POST',
+					headers,
+					body: JSON.stringify(body),
+					signal: AbortSignal.timeout(TIMEOUT_MS),
+				});
+				const ms = Date.now() - started;
+				if (response.ok) return { modelId, ok: true, ms };
+
+				return {
+					modelId,
+					ok: false,
+					message: messageOf({ status: response.status, body: await response.text() }),
+					ms,
+				};
+			} catch (cause) {
+				const timedOut =
+					cause instanceof Error && (cause.name === 'TimeoutError' || cause.name === 'AbortError');
+				return {
+					modelId,
+					ok: false,
+					message: timedOut
+						? 'The vendor did not answer in time'
+						: `Could not reach the endpoint: ${reasonOf(cause)}`,
+					ms: Date.now() - started,
+				};
+			}
+		}),
+	);
 
 export const probeProvider = async (
 	input: ProviderProbeInput,

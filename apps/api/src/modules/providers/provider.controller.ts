@@ -5,11 +5,13 @@ import {
 	listProvidersQuerySchema,
 	providerParamsSchema,
 	providerProbeSchema,
+	providerTestSchema,
 	updateProviderSchema,
 	type CreateProviderInput,
 	type ListProvidersQuery,
 	type ProviderParams,
 	type ProviderProbeInput,
+	type ProviderTestInput,
 	type UpdateProviderInput,
 } from '@lumo/shared';
 import { ProviderService } from './provider.service.js';
@@ -51,6 +53,12 @@ export class ProviderController {
 	@RequirePermissions('provider:create')
 	async models(@ZodBody(providerProbeSchema) input: ProviderProbeInput) {
 		return this.providerService.listModels({ input });
+	}
+
+	@Post('test')
+	@RequirePermissions('provider:create')
+	async test(@ZodBody(providerTestSchema) input: ProviderTestInput) {
+		return this.providerService.testModels({ input });
 	}
 
 	@Patch(':id')
