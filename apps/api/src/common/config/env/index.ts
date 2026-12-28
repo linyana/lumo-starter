@@ -3,6 +3,7 @@ import { z } from 'zod';
 export const envSchema = z.object({
 	DATABASE_URL: z.string().min(1),
 	JWT_ACCESS_SECRET: z.string().min(32),
+	PROVIDER_KEY_SECRET: z.string().min(32),
 	API_DELAY_MS: z.coerce.number().int().min(0).default(0),
 });
 
