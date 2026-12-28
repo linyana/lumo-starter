@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+	PROVIDER_SLUG_MAX,
 	providerSlugFrom,
 	type CreateProviderInput,
 	type FieldError,
@@ -8,7 +9,6 @@ import {
 	type Paginated,
 	type Provider as WireProvider,
 } from '@lumo/shared';
-import { or } from '@prisma/orm-postgres/orm-client';
 import { sealSecret } from '../../common/crypto/index.js';
 import { DbService } from '../../common/db/db.service.js';
 import type { OrmSource } from '../../common/db/db.service.js';
@@ -21,30 +21,48 @@ import { providerView, providersIn } from './view/index.js';
 const hintOf = (apiKey: string): string =>
 	apiKey.length <= 4 ? '••••' : `••••${apiKey.slice(-4)}`;
 
+const freeSlugOf = ({ base, taken }: { base: string; taken: ReadonlySet<string> }): string => {
+	for (let suffix = 1; suffix < 100; suffix += 1) {
+		const tail = suffix === 1 ? '' : `-${suffix}`;
+		const candidate =
+			suffix === 1
+				? base
+				: `${base.slice(0, PROVIDER_SLUG_MAX - tail.length).replace(/-+$/, '')}${tail}`;
+		if (!taken.has(candidate)) return candidate;
+	}
+
+	throw new AppException({
+		code: 'CONFLICT',
+		message: 'This workspace has too many providers with that slug',
+	});
+};
+
 const assertProviderFieldsFree = async ({
 	client,
 	workspaceId,
-	slug,
+	explicitSlug,
+	baseSlug,
 	name,
 }: {
 	client: OrmSource;
 	workspaceId: string;
-	slug: string;
+	explicitSlug?: string;
+	baseSlug: string;
 	name: string;
-}): Promise<void> => {
+}): Promise<string> => {
 	const taken = await client.orm.public.Provider.where({ workspaceId })
-		.where((provider) => or(provider.slug.eq(slug), provider.name.eq(name)))
 		.select('slug', 'name')
 		.all();
-
+	const takenSlugs = new Set<string>(taken.map((row) => String(row.slug)));
+	const slug = explicitSlug ?? freeSlugOf({ base: baseSlug, taken: takenSlugs });
 	const details: FieldError[] = [];
 
-	if (taken.some((row) => row.slug === slug))
+	if (explicitSlug !== undefined && takenSlugs.has(explicitSlug))
 		details.push({ path: 'slug', message: 'That provider slug is taken' });
 	if (taken.some((row) => row.name === name))
 		details.push({ path: 'name', message: 'That provider name is taken' });
 
-	if (details.length === 0) return;
+	if (details.length === 0) return slug;
 
 	throw new AppException({
 		code: 'CONFLICT',
@@ -108,15 +126,19 @@ export class ProviderService {
 		principal: AuthPrincipal;
 		input: CreateProviderInput;
 	}): Promise<WireProvider> {
-		const slug = input.slug ?? providerSlugFrom({ name: input.name, vendor: input.vendor ?? null });
+		const baseSlug = providerSlugFrom({
+			name: input.name,
+			vendor: input.vendor ?? null,
+		});
 		const secret = this.config.getOrThrow<string>('PROVIDER_KEY_SECRET');
 		const apiKey = input.apiKey;
 
 		const row = await this.db.transaction(async (tx) => {
-			await assertProviderFieldsFree({
+			const slug = await assertProviderFieldsFree({
 				client: tx,
 				workspaceId: principal.workspaceId,
-				slug,
+				explicitSlug: input.slug,
+				baseSlug,
 				name: input.name,
 			});
 
@@ -127,8 +149,7 @@ export class ProviderService {
 				vendor: input.vendor ?? null,
 				baseUrl: input.baseUrl ?? null,
 				protocol: input.protocol ?? 'chat',
-				apiKeyCiphertext:
-					apiKey === undefined ? null : sealSecret({ plaintext: apiKey, secret }),
+				apiKeyCiphertext: apiKey === undefined ? null : sealSecret({ plaintext: apiKey, secret }),
 				apiKeyHint: apiKey === undefined ? null : hintOf(apiKey),
 				enabled: input.enabled ?? true,
 			});
