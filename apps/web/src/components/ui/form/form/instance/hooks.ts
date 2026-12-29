@@ -79,12 +79,24 @@ export const useForm = (): FormInstance => {
 		nudges.current = { ...nudges.current, [name]: (nudges.current[name] ?? 0) + 1 };
 	}, []);
 
+	const focusField = useCallback((name: string | undefined): void => {
+		if (name === undefined) return;
+
+		const control = config.current.element?.current?.querySelector<HTMLElement>(
+			`[name="${CSS.escape(name)}"]`,
+		);
+		if (control === null || control === undefined) return;
+
+		control.focus();
+	}, []);
+
 	const shake = useCallback(
 		(name: string): void => {
 			bump(name);
+			focusField(name);
 			notify();
 		},
-		[bump, notify],
+		[bump, focusField, notify],
 	);
 
 	const fieldOrder = useCallback((): string[] => {
@@ -97,13 +109,15 @@ export const useForm = (): FormInstance => {
 	}, []);
 
 	const publish = useCallback(
-		(next: FormErrors): void => {
-			const target = repeatErrorName({ shown: shown.current, next, order: fieldOrder() });
+		({ next, focus = false }: { next: FormErrors; focus?: boolean }): void => {
+			const order = fieldOrder();
+			const target = repeatErrorName({ shown: shown.current, next, order });
 			if (target !== undefined) bump(target);
+			if (focus) focusField(firstErrorName({ errors: next, order }));
 
 			show(next);
 		},
-		[bump, fieldOrder, show],
+		[bump, fieldOrder, focusField, show],
 	);
 
 	const read = useCallback((): FormValues => {
@@ -138,7 +152,7 @@ export const useForm = (): FormInstance => {
 
 	const setErrors = useCallback(
 		(input: FormErrors | ZodError): void => {
-			publish(input instanceof ZodError ? toFormErrors(input) : input);
+			publish({ next: input instanceof ZodError ? toFormErrors(input) : input });
 		},
 		[publish],
 	);
@@ -148,7 +162,7 @@ export const useForm = (): FormInstance => {
 			const fields = errorFields(error);
 			if (Object.keys(fields).length === 0) return false;
 
-			publish(fields);
+			publish({ next: fields, focus: true });
 			return true;
 		},
 		[publish],
@@ -202,41 +216,40 @@ export const useForm = (): FormInstance => {
 	);
 
 	const submit = useCallback((): Promise<boolean> => {
-		const { schema, onSubmit, element } = config.current;
+		const { schema, onSubmit } = config.current;
 		const values = prune(held.current);
 		const parsed = schema === undefined ? null : schema.safeParse(values);
 
 		if (parsed !== null && !parsed.success) {
-			const errors = toFormErrors(parsed.error);
-			publish(errors);
-
-			const first = firstErrorName({ errors, order: fieldOrder() });
-			const control =
-				first === undefined
-					? null
-					: element?.current?.querySelector<HTMLElement>(`[name="${CSS.escape(first)}"]`);
-			control?.focus();
-
+			publish({ next: toFormErrors(parsed.error), focus: true });
 			return Promise.resolve(false);
 		}
 
-		show(NO_ERRORS);
-		if (onSubmit === undefined) return Promise.resolve(true);
+		if (onSubmit === undefined) {
+			show(NO_ERRORS);
+			return Promise.resolve(true);
+		}
 
 		try {
 			const result = onSubmit((parsed === null ? values : parsed.data) as never);
 			if (result !== null && typeof result === 'object' && 'then' in result) {
 				return Promise.resolve(result).then(
-					(value) => value !== false,
+					(value) => {
+						const ok = value !== false;
+						if (ok) show(NO_ERRORS);
+						return ok;
+					},
 					() => false,
 				);
 			}
 
-			return Promise.resolve(result !== false);
+			const ok = result !== false;
+			if (ok) show(NO_ERRORS);
+			return Promise.resolve(ok);
 		} catch {
 			return Promise.resolve(false);
 		}
-	}, [fieldOrder, publish, show]);
+	}, [publish, show]);
 
 	return {
 		errors,
