@@ -124,7 +124,12 @@ export function TabsPanels({ className, children, ...props }: TabsPanelsProps) {
 	}, [index, follow]);
 
 	return (
-		<div ref={boxRef} data-slot="tabs-panels" className={cn('overflow-clip', className)} {...props}>
+		<div
+			ref={boxRef}
+			data-slot="tabs-panels"
+			className={cn('overflow-clip p-1 -m-1', className)}
+			{...props}
+		>
 			<div ref={trackRef} data-slot="tabs-track" className="flex items-start">
 				<TrackContext.Provider value>
 					{panes.map((pane, lane) => (

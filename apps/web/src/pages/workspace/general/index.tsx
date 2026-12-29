@@ -156,7 +156,7 @@ export const WorkspaceGeneralPage = () => {
 						width: 'wide',
 						content: (
 							<Field name="name">
-								<Input autoComplete="off" placeholder="Acme" />
+								<Input placeholder="Acme" />
 							</Field>
 						),
 					},

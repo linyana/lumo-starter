@@ -107,7 +107,7 @@ export const EditMember = ({ member, roles: assignable, closePanel, reload }: IP
 				}}
 			>
 				<Field name="email" label="Email">
-					<Input type="email" autoComplete="off" />
+					<Input type="email" />
 				</Field>
 
 				<Field
@@ -115,7 +115,7 @@ export const EditMember = ({ member, roles: assignable, closePanel, reload }: IP
 					label="Username"
 					description="3–32 characters: lowercase letters, numbers and underscores."
 				>
-					<Input autoComplete="off" autoCapitalize="none" spellCheck={false} />
+					<Input autoCapitalize="none" spellCheck={false} />
 				</Field>
 
 				{chooseRoles ? (

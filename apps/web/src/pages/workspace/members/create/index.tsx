@@ -53,11 +53,11 @@ export const CreateMember = ({ roles: assignable, rolesLoading, onCreated }: IPr
 					label="Username"
 					description="3–32 characters: lowercase letters, numbers and underscores."
 				>
-					<Input autoComplete="off" autoCapitalize="none" spellCheck={false} />
+					<Input autoCapitalize="none" spellCheck={false} />
 				</Field>
 
 				<Field name="email" label="Email">
-					<Input type="email" autoComplete="off" />
+					<Input type="email" />
 				</Field>
 
 				<Field

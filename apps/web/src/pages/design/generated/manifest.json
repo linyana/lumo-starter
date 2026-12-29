@@ -2788,11 +2788,6 @@
 					"optional": true
 				},
 				{
-					"name": "keepMounted",
-					"type": "boolean",
-					"optional": true
-				},
-				{
 					"name": "onChange",
 					"type": "((value: string) => void)",
 					"optional": true
@@ -2800,6 +2795,11 @@
 				{
 					"name": "size",
 					"type": "TabsSize",
+					"optional": true
+				},
+				{
+					"name": "slide",
+					"type": "boolean",
 					"optional": true
 				},
 				{

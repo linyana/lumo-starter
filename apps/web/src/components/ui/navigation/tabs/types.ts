@@ -18,9 +18,9 @@ export type TabsProps = {
 	defaultValue?: string;
 	onChange?: (value: string) => void;
 	ariaLabel?: string;
-	keepMounted?: boolean;
 	variant?: TabsVariant;
 	size?: TabsSize;
+	slide?: boolean;
 	className?: string;
 	classNames?: SlotClassNames<TabsSlots>;
 };

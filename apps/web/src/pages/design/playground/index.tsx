@@ -14,7 +14,6 @@ export const DesignPlaygroundPage = () => (
 		<Tabs
 			ariaLabel="Playground examples"
 			size="sm"
-			keepMounted
 			classNames={{
 				list: 'max-w-full overflow-x-auto',
 				tab: 'shrink-0 focus-visible:outline-offset-0',

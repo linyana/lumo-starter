@@ -39,6 +39,7 @@ export function Input({
 	defaultValue,
 	disabled,
 	readOnly,
+	autoComplete = 'off',
 	onChange,
 	...props
 }: InputProps) {
@@ -85,6 +86,7 @@ export function Input({
 				defaultValue={defaultValue}
 				disabled={disabled === true}
 				readOnly={readOnly}
+				autoComplete={autoComplete}
 				data-loading={loading ? '' : undefined}
 				aria-busy={loading || undefined}
 				aria-invalid={invalid || undefined}

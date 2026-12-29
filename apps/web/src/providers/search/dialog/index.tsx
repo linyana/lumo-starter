@@ -180,7 +180,6 @@ export const SearchDialog = ({
 						aria-activedescendant={current === undefined ? undefined : `${listId}-${activeIndex}`}
 						aria-autocomplete="list"
 						placeholder="Search members, roles and pages…"
-						autoComplete="off"
 						spellCheck={false}
 						autoFocus
 						loading={loading}

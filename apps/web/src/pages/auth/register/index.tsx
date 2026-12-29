@@ -50,7 +50,7 @@ export const RegisterPage = () => {
 					label="Workspace handle"
 					description="Lowercase letters, numbers and hyphens. This cannot be changed later."
 				>
-					<Input autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="acme" />
+					<Input autoCapitalize="none" spellCheck={false} placeholder="acme" />
 				</Field>
 
 				<Field

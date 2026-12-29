@@ -360,14 +360,14 @@ export const WorkspaceSwitcher = () => {
 					onSubmit={async (values) => (await create.fetchData(values))?.ok === true}
 				>
 					<Field name="name" label="Name">
-						<Input autoComplete="off" placeholder="Acme" />
+						<Input placeholder="Acme" />
 					</Field>
 					<Field
 						name="slug"
 						label="Workspace handle"
 						description="Lowercase letters, numbers and hyphens. This cannot be changed later."
 					>
-						<Input autoComplete="off" autoCapitalize="none" spellCheck={false} placeholder="acme" />
+						<Input autoCapitalize="none" spellCheck={false} placeholder="acme" />
 					</Field>
 					<div className="grid gap-2">
 						<span className="text-sm font-medium">Avatar</span>

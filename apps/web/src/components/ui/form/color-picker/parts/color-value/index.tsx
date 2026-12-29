@@ -88,7 +88,6 @@ export function ColorValue({
 					disabled={disabled}
 					invalid={invalid}
 					aria-describedby={invalid ? `${id}-error` : undefined}
-					autoComplete="off"
 					spellCheck={false}
 					className="min-w-0"
 					classNames={{ input: 'font-mono text-xs' }}

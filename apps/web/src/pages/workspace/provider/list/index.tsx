@@ -187,12 +187,7 @@ export const ProviderList = ({ list }: IPropsType) => {
 	return (
 		<Form form={list.form} initial={list.opened} onChange={list.write} settle={300}>
 			<Field name="search">
-				<Input
-					placeholder="Search name or slug"
-					aria-label="Search providers"
-					clearable
-					autoComplete="off"
-				/>
+				<Input placeholder="Search name or slug" aria-label="Search providers" clearable />
 			</Field>
 
 			<List

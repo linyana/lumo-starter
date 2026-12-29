@@ -20,7 +20,7 @@ export const RoleIdentityFields = ({ form }: { form: FormInstance }) => {
 				description="What people see. Its key is derived once and never changes."
 			>
 				<div className="relative">
-					<Input autoComplete="off" maxLength={NAME_MAX} classNames={{ input: 'pe-16' }} />
+					<Input maxLength={NAME_MAX} classNames={{ input: 'pe-16' }} />
 					<CharacterCounter value={name} max={NAME_MAX} />
 				</div>
 			</Field>
@@ -31,7 +31,7 @@ export const RoleIdentityFields = ({ form }: { form: FormInstance }) => {
 				description="Optional. Say what this role is for, so the next person does not have to guess."
 			>
 				<div className="relative">
-					<Input autoComplete="off" maxLength={DESCRIPTION_MAX} classNames={{ input: 'pe-20' }} />
+					<Input maxLength={DESCRIPTION_MAX} classNames={{ input: 'pe-20' }} />
 					<CharacterCounter value={description} max={DESCRIPTION_MAX} />
 				</div>
 			</Field>
