@@ -7,7 +7,7 @@ import {
 	PROVIDER_SLUG_MIN,
 	PROVIDER_VENDOR_MAX,
 } from '../constants';
-import { createProviderModelSchema } from '../model';
+import { createProviderModelSchema, providerModelCandidateSchema } from '../model';
 import { providerProtocolSchema } from '../row';
 
 export const providerSlugSchema = z
@@ -81,5 +81,6 @@ export const createProviderSchema = z.object({
 	protocol: providerProtocolSchema.optional(),
 	apiKey: providerApiKeySchema.optional(),
 	enabled: z.boolean().optional(),
+	catalog: z.array(providerModelCandidateSchema).optional(),
 	models: z.array(createProviderModelSchema).optional(),
 });

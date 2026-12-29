@@ -4,10 +4,12 @@ import {
 	PROVIDER_SLUG_MAX,
 	providerSlugFrom,
 	type CreateProviderInput,
+	type CreateProviderModelInput,
 	type FieldError,
 	type ListProvidersQuery,
 	type Paginated,
 	type Provider as WireProvider,
+	type ProviderModel as WireProviderModel,
 	type ProviderModelsResult,
 	type ProviderProbeInput,
 	type ProviderTestInput,
@@ -15,36 +17,112 @@ import {
 	type ProviderVerifyResult,
 	type UpdateProviderInput,
 } from '@lumo/shared';
-import { sealSecret } from '../../common/crypto/index.js';
+import { openSecret, sealSecret } from '../../common/crypto/index.js';
 import { DbService } from '../../common/db/db.service.js';
-import type { OrmSource } from '../../common/db/db.service.js';
+import type { OrmSource, Tx } from '../../common/db/db.service.js';
 import { AppException } from '../../common/errors/app.exception.js';
 import { paginate } from '../../common/pagination/index.js';
 import type { AuthPrincipal } from '../../common/types/index.js';
-import { toWireProvider, type ProviderRow } from './mapper/index.js';
+import {
+	providerModelRow,
+	toWireProvider,
+	toWireProviderModel,
+	type ProviderRow,
+} from './mapper/index.js';
 import { probeProvider, testProviderModels } from './probe/index.js';
 import { providerView, providersIn } from './view/index.js';
 
-const modelCountsOf = async ({
+const modelsOf = async ({
 	client,
 	providerIds,
 }: {
 	client: OrmSource;
 	providerIds: readonly string[];
-}): Promise<Map<string, number>> => {
+}): Promise<Map<string, WireProviderModel[]>> => {
 	if (providerIds.length === 0) return new Map();
 
-	const rows = await client.orm.public.Model.where((model) => model.providerId.in([...providerIds]))
-		.select('providerId')
+	const rows = await providerModelRow(
+		client.orm.public.Model.where((model) => model.providerId.in([...providerIds])),
+	)
+		.orderBy((model) => model.modelId.asc())
 		.all();
 
-	const counts = new Map<string, number>();
+	const models = new Map<string, WireProviderModel[]>();
 	for (const row of rows) {
 		const id = String(row.providerId);
-		counts.set(id, (counts.get(id) ?? 0) + 1);
+		const list = models.get(id) ?? [];
+		list.push(toWireProviderModel(row));
+		models.set(id, list);
 	}
 
-	return counts;
+	return models;
+};
+
+const syncModels = async ({
+	tx,
+	providerId,
+	models,
+}: {
+	tx: Tx;
+	providerId: string;
+	models: readonly CreateProviderModelInput[];
+}): Promise<void> => {
+	const existing = await tx.orm.public.Model.where({ providerId }).select('id', 'modelId').all();
+	const wanted = new Set(models.map((model) => model.modelId));
+	const kept = new Map<string, string>();
+
+	for (const row of existing) {
+		if (wanted.has(row.modelId)) {
+			kept.set(row.modelId, row.id);
+			continue;
+		}
+		await tx.orm.public.Model.whereUnique({ id: row.id }).delete();
+	}
+
+	for (const model of models) {
+		const id = kept.get(model.modelId);
+		if (id === undefined) continue;
+
+		const patch = {
+			...(model.name === undefined ? {} : { name: model.name }),
+			...(model.enabled === undefined ? {} : { enabled: model.enabled }),
+			...(model.contextWindow === undefined ? {} : { contextWindow: model.contextWindow }),
+			...(model.maxOutput === undefined ? {} : { maxOutput: model.maxOutput }),
+			...(model.inputPricePerMTok === undefined
+				? {}
+				: { inputPricePerMTok: model.inputPricePerMTok }),
+			...(model.outputPricePerMTok === undefined
+				? {}
+				: { outputPricePerMTok: model.outputPricePerMTok }),
+			...(model.cacheReadPricePerMTok === undefined
+				? {}
+				: { cacheReadPricePerMTok: model.cacheReadPricePerMTok }),
+			...(model.cacheWritePricePerMTok === undefined
+				? {}
+				: { cacheWritePricePerMTok: model.cacheWritePricePerMTok }),
+		};
+		if (Object.keys(patch).length === 0) continue;
+
+		await tx.orm.public.Model.whereUnique({ id }).update(patch);
+	}
+
+	const additions = models.filter((model) => !kept.has(model.modelId));
+	if (additions.length === 0) return;
+
+	await tx.orm.public.Model.createAndCount(
+		additions.map((model) => ({
+			providerId,
+			modelId: model.modelId,
+			name: model.name ?? null,
+			enabled: model.enabled ?? true,
+			contextWindow: model.contextWindow ?? null,
+			maxOutput: model.maxOutput ?? null,
+			inputPricePerMTok: model.inputPricePerMTok ?? null,
+			outputPricePerMTok: model.outputPricePerMTok ?? null,
+			cacheReadPricePerMTok: model.cacheReadPricePerMTok ?? null,
+			cacheWritePricePerMTok: model.cacheWritePricePerMTok ?? null,
+		})),
+	);
 };
 
 const hintOf = (apiKey: string): string =>
@@ -145,7 +223,7 @@ export class ProviderService {
 					.then(({ total }) => total),
 		});
 
-		const counts = await modelCountsOf({
+		const models = await modelsOf({
 			client: this.db,
 			providerIds: page.items.map((row) => row.id),
 		});
@@ -153,7 +231,7 @@ export class ProviderService {
 		return {
 			...page,
 			items: page.items.map((row) =>
-				toWireProvider({ row, modelCount: counts.get(String(row.id)) ?? 0 }),
+				toWireProvider({ row, models: models.get(String(row.id)) ?? [] }),
 			),
 		};
 	}
@@ -169,6 +247,56 @@ export class ProviderService {
 
 	async testModels({ input }: { input: ProviderTestInput }): Promise<ProviderTestResultsResult> {
 		return { results: await testProviderModels(input) };
+	}
+
+	async probeInputFor({
+		principal,
+		id,
+		input,
+	}: {
+		principal: AuthPrincipal;
+		id: string;
+		input: ProviderProbeInput;
+	}): Promise<ProviderProbeInput> {
+		const existing = await providerView({ client: this.db, workspaceId: principal.workspaceId })
+			.where((provider) => provider.id.eq(id))
+			.first();
+
+		if (!existing) throw new AppException('NOT_FOUND');
+
+		const typed = input.apiKey?.trim();
+		if (typed !== undefined && typed !== '') return { ...input, apiKey: typed };
+		if (existing.apiKeyCiphertext === null) return input;
+
+		const secret = this.config.getOrThrow<string>('PROVIDER_KEY_SECRET');
+		const stored = openSecret({ sealed: existing.apiKeyCiphertext, secret });
+		return stored === null ? input : { ...input, apiKey: stored };
+	}
+
+	async listModelsFor({
+		principal,
+		id,
+		input,
+	}: {
+		principal: AuthPrincipal;
+		id: string;
+		input: ProviderProbeInput;
+	}): Promise<ProviderModelsResult> {
+		const probe = await this.probeInputFor({ principal, id, input });
+		return { models: await probeProvider(probe) };
+	}
+
+	async testModelsFor({
+		principal,
+		id,
+		input,
+	}: {
+		principal: AuthPrincipal;
+		id: string;
+		input: ProviderTestInput;
+	}): Promise<ProviderTestResultsResult> {
+		const probe = await this.probeInputFor({ principal, id, input });
+		return { results: await testProviderModels({ ...probe, models: input.models }) };
 	}
 
 	async update({
@@ -216,18 +344,25 @@ export class ProviderService {
 							apiKeyHint: apiKey === null ? null : hintOf(apiKey),
 						}),
 				...(input.enabled === undefined ? {} : { enabled: input.enabled }),
+				...(input.catalog === undefined
+					? {}
+					: { catalog: input.catalog, catalogSyncedAt: new Date() }),
 			});
+
+			if (input.models !== undefined) {
+				await syncModels({ tx, providerId: existing.id, models: input.models });
+			}
 
 			return providerView({ client: tx, workspaceId: principal.workspaceId })
 				.whereUnique({ id: existing.id })
 				.firstOrThrow();
 		});
 
-		const counts = await modelCountsOf({
+		const models = await modelsOf({
 			client: this.db,
 			providerIds: [row.id],
 		});
-		return toWireProvider({ row, modelCount: counts.get(String(row.id)) ?? 0 });
+		return toWireProvider({ row, models: models.get(String(row.id)) ?? [] });
 	}
 
 	async create({
@@ -263,6 +398,8 @@ export class ProviderService {
 				apiKeyCiphertext: apiKey === undefined ? null : sealSecret({ plaintext: apiKey, secret }),
 				apiKeyHint: apiKey === undefined ? null : hintOf(apiKey),
 				enabled: input.enabled ?? true,
+				catalog: input.catalog ?? [],
+				catalogSyncedAt: input.catalog === undefined ? null : new Date(),
 			});
 
 			const models = input.models ?? [];
@@ -288,6 +425,10 @@ export class ProviderService {
 				.firstOrThrow();
 		});
 
-		return toWireProvider({ row, modelCount: input.models?.length ?? 0 });
+		const models = await modelsOf({
+			client: this.db,
+			providerIds: [row.id],
+		});
+		return toWireProvider({ row, models: models.get(String(row.id)) ?? [] });
 	}
 }

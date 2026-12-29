@@ -1,4 +1,5 @@
 import {
+	allows,
 	providerPresetEndpoint,
 	providerPresetOf,
 	type ListProvidersQuery,
@@ -21,7 +22,9 @@ import {
 } from '@/components';
 import type { UseQueryResult } from '@/hooks';
 import { caret, cn, toastError, toastSuccess, toApiError } from '@/lib';
-import { Can } from '@/providers';
+import { Can, useAccess } from '@/providers';
+import { EditProvider } from '../edit';
+import { hostOf } from '../common/preset';
 
 type IPropsType = {
 	list: UseQueryResult<Provider, ListProvidersQuery>;
@@ -35,15 +38,6 @@ const endpointOf = (provider: Provider): string | undefined => {
 		provider.baseUrl ??
 		providerPresetEndpoint({ preset: preset ?? null, protocol: provider.protocol })
 	);
-};
-
-const hostOf = (url: string | undefined): string | undefined => {
-	if (url === undefined) return undefined;
-	try {
-		return new URL(url).host;
-	} catch {
-		return url;
-	}
 };
 
 const availableOf = (provider: Provider): boolean => {
@@ -131,16 +125,18 @@ const ProviderItem = ({
 					</span>
 				</Badge>
 			</Tooltip>
-			<Can access={{ permission: 'provider:update' }}>
-				<Switch
-					value={provider.enabled}
-					loading={busy}
-					aria-label={
-						provider.enabled ? `Switch off ${provider.name}` : `Switch on ${provider.name}`
-					}
-					onChange={(enabled) => onToggle({ provider, enabled })}
-				/>
-			</Can>
+			<span className="inline-flex" onClick={(event) => event.stopPropagation()}>
+				<Can access={{ permission: 'provider:update' }}>
+					<Switch
+						value={provider.enabled}
+						loading={busy}
+						aria-label={
+							provider.enabled ? `Switch off ${provider.name}` : `Switch on ${provider.name}`
+						}
+						onChange={(enabled) => onToggle({ provider, enabled })}
+					/>
+				</Can>
+			</span>
 		</div>
 	);
 };
@@ -148,6 +144,9 @@ const ProviderItem = ({
 export const ProviderList = ({ list }: IPropsType) => {
 	const [pendingId, setPendingId] = useState<string | null>(null);
 	const [offOpen, setOffOpen] = useState(false);
+	const [editing, setEditing] = useState<Provider | null>(null);
+	const grant = useAccess();
+	const canEdit = allows({ condition: { permission: 'provider:update' }, grant });
 
 	const search = typeof list.filters.search === 'string' ? list.filters.search.trim() : '';
 	const searching = search !== '';
@@ -184,52 +183,68 @@ export const ProviderList = ({ list }: IPropsType) => {
 		/>
 	);
 
+	const select = canEdit ? (provider: Provider) => setEditing(provider) : undefined;
+
 	return (
-		<Form form={list.form} initial={list.opened} onChange={list.write} settle={300}>
-			<Field name="search">
-				<Input placeholder="Search name or slug" aria-label="Search providers" clearable />
-			</Field>
+		<>
+			<Form form={list.form} initial={list.opened} onChange={list.write} settle={300}>
+				<Field name="search">
+					<Input placeholder="Search name or slug" aria-label="Search providers" clearable />
+				</Field>
 
-			<List
-				variant="outlined"
-				list={stateOf({ list, items: onItems })}
-				rowKey={(provider) => provider.id}
-				rowHeight={64}
-				empty={
-					<p>
-						{searching
-							? `No provider matches “${search}”.`
-							: offItems.length > 0
-								? 'No switched-on providers.'
-								: 'No providers yet.'}
-					</p>
-				}
-				itemRender={renderItem}
-			/>
+				<List
+					variant="outlined"
+					list={stateOf({ list, items: onItems })}
+					classNames={{ viewport: 'p-0' }}
+					rowKey={(provider) => provider.id}
+					rowLabel={(provider) => provider.name}
+					onSelect={select}
+					rowHeight={64}
+					empty={
+						<p>
+							{searching
+								? `No provider matches “${search}”.`
+								: offItems.length > 0
+									? 'No switched-on providers.'
+									: 'No providers yet.'}
+						</p>
+					}
+					itemRender={renderItem}
+				/>
 
-			{offItems.length > 0 && (
-				<section className="space-y-2">
-					<Button
-						variant="ghost"
-						size="sm"
-						icon={<ChevronRight aria-hidden="true" className={cn(caret, showOff && 'rotate-90')} />}
-						aria-expanded={showOff}
-						onClick={() => setOffOpen((open) => !open)}
-					>
-						Switched off
-						<span className="text-muted-foreground">{offItems.length}</span>
-					</Button>
-					{showOff && (
-						<List
-							variant="outlined"
-							list={stateOf({ list, items: offItems })}
-							rowKey={(provider) => provider.id}
-							rowHeight={64}
-							itemRender={renderItem}
-						/>
-					)}
-				</section>
+				{offItems.length > 0 && (
+					<section className="space-y-2">
+						<Button
+							variant="ghost"
+							size="sm"
+							icon={
+								<ChevronRight aria-hidden="true" className={cn(caret, showOff && 'rotate-90')} />
+							}
+							aria-expanded={showOff}
+							onClick={() => setOffOpen((open) => !open)}
+						>
+							Switched off
+							<span className="text-muted-foreground">{offItems.length}</span>
+						</Button>
+						{showOff && (
+							<List
+								variant="outlined"
+								list={stateOf({ list, items: offItems })}
+								classNames={{ viewport: 'p-0' }}
+								rowKey={(provider) => provider.id}
+								rowLabel={(provider) => provider.name}
+								onSelect={select}
+								rowHeight={64}
+								itemRender={renderItem}
+							/>
+						)}
+					</section>
+				)}
+			</Form>
+
+			{editing !== null && (
+				<EditProvider provider={editing} closePanel={() => setEditing(null)} reload={list.reload} />
 			)}
-		</Form>
+		</>
 	);
 };

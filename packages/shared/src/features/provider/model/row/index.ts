@@ -1,5 +1,10 @@
 import { z } from 'zod';
 
+export const providerModelCandidateSchema = z.object({
+	id: z.string(),
+	name: z.string().optional(),
+});
+
 export const providerModelSchema = z.object({
 	id: z.string(),
 	modelId: z.string(),

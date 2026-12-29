@@ -1,16 +1,12 @@
 import { z } from 'zod';
 import { providerApiKeySchema, providerBaseUrlSchema } from '../create';
+import { providerModelCandidateSchema } from '../model';
 import { providerProtocolSchema } from '../row';
 
 export const providerProbeSchema = z.object({
 	protocol: providerProtocolSchema.default('chat'),
 	baseUrl: providerBaseUrlSchema,
 	apiKey: providerApiKeySchema.optional(),
-});
-
-export const providerModelCandidateSchema = z.object({
-	id: z.string(),
-	name: z.string().optional(),
 });
 
 export const providerModelsSchema = z.object({

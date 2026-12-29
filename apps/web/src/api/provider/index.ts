@@ -31,7 +31,25 @@ const verify = (input: ProviderProbeInput): Promise<ProviderVerifyResult> =>
 const models = (input: ProviderProbeInput): Promise<ProviderModelsResult> =>
 	api.post<ProviderModelsResult>({ url: '/provider/models', body: input });
 
+const modelsFor = ({
+	id,
+	input,
+}: {
+	id: string;
+	input: ProviderProbeInput;
+}): Promise<ProviderModelsResult> =>
+	api.post<ProviderModelsResult>({ url: `/provider/${id}/models`, body: input });
+
 const test = (input: ProviderTestInput): Promise<ProviderTestResultsResult> =>
 	api.post<ProviderTestResultsResult>({ url: '/provider/test', body: input });
 
-export const providerApi = { list, create, update, verify, models, test };
+const testFor = ({
+	id,
+	input,
+}: {
+	id: string;
+	input: ProviderTestInput;
+}): Promise<ProviderTestResultsResult> =>
+	api.post<ProviderTestResultsResult>({ url: `/provider/${id}/test`, body: input });
+
+export const providerApi = { list, create, update, verify, models, modelsFor, test, testFor };

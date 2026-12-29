@@ -61,6 +61,26 @@ export class ProviderController {
 		return this.providerService.testModels({ input });
 	}
 
+	@Post(':id/models')
+	@RequirePermissions('provider:update')
+	async modelsFor(
+		@CurrentPrincipal() principal: AuthPrincipal,
+		@ZodParams(providerParamsSchema) { id }: ProviderParams,
+		@ZodBody(providerProbeSchema) input: ProviderProbeInput,
+	) {
+		return this.providerService.listModelsFor({ principal, id, input });
+	}
+
+	@Post(':id/test')
+	@RequirePermissions('provider:update')
+	async testFor(
+		@CurrentPrincipal() principal: AuthPrincipal,
+		@ZodParams(providerParamsSchema) { id }: ProviderParams,
+		@ZodBody(providerTestSchema) input: ProviderTestInput,
+	) {
+		return this.providerService.testModelsFor({ principal, id, input });
+	}
+
 	@Patch(':id')
 	@RequirePermissions('provider:update')
 	async update(
