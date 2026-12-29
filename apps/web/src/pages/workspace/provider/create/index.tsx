@@ -27,7 +27,7 @@ import {
 	Form,
 	Input,
 	ScrollArea,
-	Select,
+	Segmented,
 	useForm,
 	useWatch,
 } from '@/components';
@@ -419,16 +419,14 @@ const EditorDialog = ({
 			}
 		>
 			<Form form={form} schema={createProviderSchema} initial={initial} onSubmit={submit}>
-				{preset === null && (
-					<Field
-						name="name"
-						label="Name"
-						description="How this provider appears across the workspace."
-						className={FIELD_ROW}
-					>
-						<Input autoComplete="off" placeholder="My relay" />
-					</Field>
-				)}
+				<Field
+					name="name"
+					label="Name"
+					description="How this provider appears across the workspace."
+					className={FIELD_ROW}
+				>
+					<Input autoComplete="off" placeholder={preset?.name ?? 'My relay'} />
+				</Field>
 
 				<Field
 					name="baseUrl"
@@ -605,17 +603,6 @@ const EditorDialog = ({
 				<div className="-mx-1">
 					<Collapsible title="Advanced" className="mx-1 justify-start px-0 py-1 after:hidden">
 						<div className="space-y-3 px-1 pt-2 pb-1">
-							{preset !== null && (
-								<Field
-									name="name"
-									label="Name"
-									description="How this provider appears across the workspace."
-									className={FIELD_ROW}
-								>
-									<Input autoComplete="off" placeholder={preset.name} />
-								</Field>
-							)}
-
 							<Field
 								name="slug"
 								label="Slug"
@@ -637,11 +624,7 @@ const EditorDialog = ({
 								description="Which API the endpoint speaks. Changing it switches to that endpoint's default."
 								className={FIELD_ROW}
 							>
-								<Select<ProviderProtocol>
-									options={PROTOCOL_OPTIONS}
-									ariaLabel="Protocol"
-									placeholder="Choose a protocol"
-								/>
+								<Segmented<ProviderProtocol> items={PROTOCOL_OPTIONS} aria-label="Protocol" />
 							</Field>
 						</div>
 					</Collapsible>

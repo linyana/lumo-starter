@@ -1,6 +1,7 @@
 import { Tabs as BaseTabs } from '@base-ui/react/tabs';
 import type { ComponentProps } from 'react';
 import { tv, type VariantProps } from 'tailwind-variants';
+import { trackIndicator } from '@/lib/control';
 import { cn } from '@/lib/utils';
 import { useTabs } from '../context';
 
@@ -14,7 +15,7 @@ const indicatorVariants = tv({
 	],
 	variants: {
 		variant: {
-			rounded: 'rounded-md bg-card shadow-sm',
+			rounded: trackIndicator,
 			pill: 'rounded-md bg-secondary',
 			square: [
 				'after:absolute after:inset-x-0 after:bottom-0 after:h-0.5 after:bg-primary',

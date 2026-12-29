@@ -1,6 +1,7 @@
 import { Tabs as BaseTabs } from '@base-ui/react/tabs';
 import type { ComponentProps } from 'react';
 import { tv, type VariantProps } from 'tailwind-variants';
+import { track } from '@/lib/control';
 import { cn } from '@/lib/utils';
 import { useTabs } from '../context';
 
@@ -11,7 +12,7 @@ const listVariants = tv({
 	],
 	variants: {
 		variant: {
-			rounded: 'gap-1 rounded-lg bg-muted p-1',
+			rounded: track,
 			pill: 'gap-1 rounded-lg bg-card p-1',
 			square: [
 				'gap-4',

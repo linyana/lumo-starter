@@ -18,6 +18,7 @@ export * from './input';
 export { inputVariants } from './input/variants';
 export * from './loading';
 export * from './radio-group';
+export * from './segmented';
 export * from './select';
 export * from './slider';
 export * from './switch';

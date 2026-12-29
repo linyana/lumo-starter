@@ -1,7 +1,7 @@
 import { Tabs as BaseTabs } from '@base-ui/react/tabs';
 import type { ComponentProps } from 'react';
 import { tv, type VariantProps } from 'tailwind-variants';
-import { iconSlot } from '@/lib/control';
+import { iconSlot, trackItem } from '@/lib/control';
 import { cn } from '@/lib/utils';
 import { useTabs } from '../context';
 
@@ -17,7 +17,7 @@ const tabVariants = tv({
 	],
 	variants: {
 		variant: {
-			rounded: 'rounded-md',
+			rounded: trackItem,
 			pill: 'rounded-md data-active:text-secondary-foreground',
 			square: 'h-auto! rounded-none py-2',
 			point: 'h-auto! rounded-none pt-1.5 pb-3',

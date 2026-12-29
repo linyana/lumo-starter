@@ -3,6 +3,7 @@ import type { Size } from './axes';
 
 export * from './axes';
 export * from './color';
+export * from './track';
 
 export const controlHeight = {
 	xs: 'h-(--control-h-xs)',
