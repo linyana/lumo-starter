@@ -42,7 +42,8 @@ export function ListViewport({ className, ...props }: ListViewportProps) {
 		<div
 			data-slot="list-viewport"
 			className={cn(
-				'min-h-0 w-full flex-1 overflow-y-auto overscroll-contain',
+				// Padded (not pulled out by a negative margin) so the scrollbar stays inside bordered lists.
+				'min-h-0 w-full flex-1 overflow-y-auto overscroll-contain p-1',
 				'data-waiting:opacity-70 data-waiting:transition-opacity',
 				className,
 			)}

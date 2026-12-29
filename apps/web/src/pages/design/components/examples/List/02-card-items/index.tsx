@@ -18,7 +18,6 @@ export default function Example() {
 	return (
 		<List
 			className="w-full max-w-sm"
-			classNames={{ viewport: 'p-1' }}
 			virtual={false}
 			itemStyle="plain"
 			gap={8}

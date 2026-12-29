@@ -1,6 +1,7 @@
 import { Accordion as BaseAccordion } from '@base-ui/react/accordion';
 import type { ComponentProps, ReactNode } from 'react';
 import { Transition } from '@/components/ui/display/transition';
+import { clipFrame } from '@/lib/surface';
 import { cn } from '@/lib/utils';
 
 export type AccordionPanelProps = Omit<
@@ -21,7 +22,7 @@ export function AccordionPanel({ className, peek = 0, children, ...props }: Acco
 					{...panelProps}
 					data-slot="accordion-panel"
 					inert={!state.open}
-					className={cn('overflow-clip', className)}
+					className={cn(clipFrame, className)}
 				>
 					<Transition height={state.open ? undefined : peek}>
 						<div className="px-3 pb-2 text-sm text-muted-foreground">{children}</div>

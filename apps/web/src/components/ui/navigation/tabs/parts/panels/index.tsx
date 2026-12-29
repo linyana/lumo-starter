@@ -21,6 +21,7 @@ import {
 	useSpring,
 	type Run,
 } from '@/lib/motion';
+import { clipFrame } from '@/lib/surface';
 import { cn } from '@/lib/utils';
 import { ActiveContext, TrackContext } from '../context';
 
@@ -127,7 +128,7 @@ export function TabsPanels({ className, children, ...props }: TabsPanelsProps) {
 		<div
 			ref={boxRef}
 			data-slot="tabs-panels"
-			className={cn('overflow-clip p-1 -m-1', className)}
+			className={cn(clipFrame, className)}
 			{...props}
 		>
 			<div ref={trackRef} data-slot="tabs-track" className="flex items-start">
