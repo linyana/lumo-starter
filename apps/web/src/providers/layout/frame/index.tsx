@@ -13,6 +13,7 @@ import { Content } from './content';
 import { Header } from './header';
 import { MobileNavigation } from './mobile';
 import { Sidebar } from './sidebar';
+export { sidebarNavClassNames } from './sidebar';
 import { SubSidebar, type SubSidebarProps } from './sub-sidebar';
 import type { LayoutNavEntry } from './types';
 import { layoutVariants } from './variants';

@@ -6,7 +6,11 @@ import { workspaceHref } from '@/lib';
 import { paths } from '@/paths';
 import { useAuth } from '@/providers/auth';
 import { SearchDialog, SearchTrigger } from '@/providers/search';
-import { Layout, type LayoutNavEntry } from '../frame';
+import {
+	Layout,
+	sidebarNavClassNames,
+	type LayoutNavEntry,
+} from '../frame';
 import { LayoutHeaderContext, type LayoutHeaderContent } from '../frame/header/context';
 import { ShellFooter } from './footer';
 import { WorkspaceSwitcher } from './workspace';
@@ -156,12 +160,7 @@ export const AppShell = ({ nav, mobileNav, subSidebar }: IPropsType) => {
 					<Nav
 						items={subSidebar?.entries ?? []}
 						selectedKey={subSelectedKey}
-						classNames={{
-							root: 'gap-(--sb-section)',
-							group: 'gap-0 p-0',
-							list: 'gap-0.5',
-							item: 'w-full',
-						}}
+						classNames={sidebarNavClassNames}
 					/>
 				),
 			}}

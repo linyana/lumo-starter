@@ -34,7 +34,7 @@ const row = cn(
 );
 const subRow = row;
 
-const navClassNames = {
+export const sidebarNavClassNames = {
 	root: 'gap-(--sb-section) [&_[data-slot=nav-sub-list]]:mt-0.5 [&_[data-slot=nav-sub-list]]:gap-0.5',
 	group: 'gap-0 p-0',
 	list: 'gap-0.5',
@@ -164,7 +164,7 @@ export function SidebarContent({
 					compact={collapsed}
 					selectedKey={selectedKey}
 					onSelect={onSelect}
-					classNames={navClassNames}
+					classNames={sidebarNavClassNames}
 				/>
 			</ScrollArea>
 			{(footer !== undefined || bottomNav !== undefined) && (
@@ -175,7 +175,7 @@ export function SidebarContent({
 							compact={collapsed}
 							selectedKey={selectedKey}
 							onSelect={onSelect}
-							classNames={navClassNames}
+							classNames={sidebarNavClassNames}
 						/>
 					)}
 					{footer !== undefined && <Nav compact={collapsed}>{footer}</Nav>}
