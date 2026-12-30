@@ -59,6 +59,7 @@ export type UseQueryResult<TItem, TQuery extends ListQuery> = {
 	setPageSize: (pageSize: number) => void;
 	onSort: (next: ListSort<SortKeyOf<TQuery>> | undefined) => void;
 	reload: () => void;
+	replaceItem: (args: { match: (item: TItem) => boolean; item: TItem }) => void;
 	clearFilters: () => void;
 	clearFilter: (name: FilterKey<TQuery>) => void;
 	filterOf: (args: { name: FilterKey<TQuery>; placeholder?: string }) => ListFilter;

@@ -81,10 +81,14 @@ export const useHttp = <TData, TVariables = void>({
 		[],
 	);
 
+	const setData = useCallback((update: (data: TData | null) => TData | null): void => {
+		setState((previous) => ({ ...previous, data: update(previous.data) }));
+	}, []);
+
 	const reset = useCallback(() => {
 		requestId.current += 1;
 		setState(INITIAL_STATE);
 	}, []);
 
-	return { ...state, fetchData, reset };
+	return { ...state, fetchData, setData, reset };
 };

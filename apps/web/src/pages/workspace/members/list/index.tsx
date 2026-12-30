@@ -1,8 +1,8 @@
 import { isOnlineAt, type ListMembersQuery, type Member, type RoleRef } from '@lumo/shared';
 import { Clock, Pencil, Trash2 } from 'lucide-react';
-import { useState, type ReactElement } from 'react';
+import { useState } from 'react';
 import { Badge, Button, Field, Form, Input, Table, Tooltip, type TableColumn } from '@/components';
-import type { SortKeyOf, UseQueryResult } from '@/hooks';
+import { useListSelection, type SortKeyOf, type UseQueryResult } from '@/hooks';
 import type { Color } from '@/lib/control';
 import { formatDateTime, formatRelativeTime } from '@/lib';
 import { Can } from '@/providers/auth';
@@ -11,30 +11,10 @@ import { EditMember } from '../edit';
 
 type MemberSortKey = SortKeyOf<ListMembersQuery>;
 
-type Panel = { kind: 'edit'; member: Member } | { kind: 'delete'; members: readonly Member[] };
-
-type OverlayArgs = {
-	panel: Panel;
-	roles: readonly RoleRef[];
-	closePanel: () => void;
-	reload: () => void;
-};
-
 type IPropsType = {
 	list: UseQueryResult<Member, ListMembersQuery>;
 	roles: readonly RoleRef[];
 	rolesLoading: boolean;
-};
-
-const renderOverlay = ({ panel, roles, closePanel, reload }: OverlayArgs): ReactElement => {
-	switch (panel.kind) {
-		case 'edit':
-			return (
-				<EditMember member={panel.member} roles={roles} closePanel={closePanel} reload={reload} />
-			);
-		case 'delete':
-			return <DeleteMembers members={panel.members} closePanel={closePanel} reload={reload} />;
-	}
 };
 
 const ROLE_COLOR: Record<string, Color> = {
@@ -87,8 +67,8 @@ const MemberPresence = ({ lastActiveAt }: { lastActiveAt: string | null }) => {
 };
 
 export const MemberList = ({ list, roles, rolesLoading }: IPropsType) => {
-	const [panel, setPanel] = useState<Panel | null>(null);
-	const closePanel = () => setPanel(null);
+	const editing = useListSelection({ list });
+	const [deleting, setDeleting] = useState<readonly Member[] | null>(null);
 
 	const columns: TableColumn<Member, MemberSortKey>[] = [
 		{
@@ -141,7 +121,7 @@ export const MemberList = ({ list, roles, rolesLoading }: IPropsType) => {
 								color="destructive"
 								size="md"
 								icon={<Trash2 />}
-								onClick={() => setPanel({ kind: 'delete', members: rows })}
+								onClick={() => setDeleting(rows)}
 							/>
 						</Can>
 					)}
@@ -151,7 +131,7 @@ export const MemberList = ({ list, roles, rolesLoading }: IPropsType) => {
 							icon: <Pencil />,
 							access: { permission: 'member:update' },
 							disabled: rolesLoading,
-							onClick: () => setPanel({ kind: 'edit', member: item }),
+							onClick: () => editing.select(item),
 						},
 						{
 							label: 'Delete',
@@ -159,13 +139,27 @@ export const MemberList = ({ list, roles, rolesLoading }: IPropsType) => {
 							destructive: true,
 							separatorBefore: true,
 							access: { permission: 'member:delete' },
-							onClick: () => setPanel({ kind: 'delete', members: [item] }),
+							onClick: () => setDeleting([item]),
 						},
 					]}
 				/>
 			</Form>
 
-			{panel !== null && renderOverlay({ panel, roles, closePanel, reload: list.reload })}
+			{editing.item !== null && (
+				<EditMember
+					member={editing.item}
+					roles={roles}
+					closePanel={editing.clear}
+					onSaved={editing.save}
+				/>
+			)}
+			{deleting !== null && (
+				<DeleteMembers
+					members={deleting}
+					closePanel={() => setDeleting(null)}
+					reload={list.reload}
+				/>
+			)}
 		</>
 	);
 };

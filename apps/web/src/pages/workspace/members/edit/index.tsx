@@ -25,7 +25,7 @@ type IPropsType = {
 	member: Member;
 	roles: readonly RoleRef[];
 	closePanel: () => void;
-	reload: () => void;
+	onSaved: (member: Member) => void;
 };
 
 const roleOptions = ({
@@ -46,7 +46,7 @@ const roleOptions = ({
 	return [...held, ...rest.map((role) => ({ value: role.key, label: role.name }))];
 };
 
-export const EditMember = ({ member, roles: assignable, closePanel, reload }: IPropsType) => {
+export const EditMember = ({ member, roles: assignable, closePanel, onSaved }: IPropsType) => {
 	const [open, setOpen] = useState(true);
 	const form = useForm();
 	const { user: currentUser, refresh } = useAuth();
@@ -59,9 +59,9 @@ export const EditMember = ({ member, roles: assignable, closePanel, reload }: IP
 		form,
 		endpoint: (input: UpdateMemberInput) => membersApi.update({ id: member.id, input }),
 		successMessage: 'Changes saved',
-		onSuccess: () => {
+		onSuccess: (saved) => {
 			setOpen(false);
-			reload();
+			onSaved(saved);
 
 			if (ownRow) void refresh();
 		},

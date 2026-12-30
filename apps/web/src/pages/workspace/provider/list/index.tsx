@@ -20,7 +20,7 @@ import {
 	Tooltip,
 	type ListState,
 } from '@/components';
-import type { UseQueryResult } from '@/hooks';
+import { useListSelection, type UseQueryResult } from '@/hooks';
 import { caret, cn, toastError, toastSuccess, toApiError } from '@/lib';
 import { Can, useAccess } from '@/providers';
 import { EditProvider } from '../edit';
@@ -144,7 +144,7 @@ const ProviderItem = ({
 export const ProviderList = ({ list }: IPropsType) => {
 	const [pendingId, setPendingId] = useState<string | null>(null);
 	const [offOpen, setOffOpen] = useState(false);
-	const [editing, setEditing] = useState<Provider | null>(null);
+	const editing = useListSelection({ list });
 	const grant = useAccess();
 	const canEdit = allows({ condition: { permission: 'provider:update' }, grant });
 
@@ -183,7 +183,7 @@ export const ProviderList = ({ list }: IPropsType) => {
 		/>
 	);
 
-	const select = canEdit ? (provider: Provider) => setEditing(provider) : undefined;
+	const select = canEdit ? (provider: Provider) => editing.select(provider) : undefined;
 
 	return (
 		<>
@@ -242,8 +242,8 @@ export const ProviderList = ({ list }: IPropsType) => {
 				)}
 			</Form>
 
-			{editing !== null && (
-				<EditProvider provider={editing} closePanel={() => setEditing(null)} reload={list.reload} />
+			{editing.item !== null && (
+				<EditProvider provider={editing.item} closePanel={editing.clear} onSaved={editing.save} />
 			)}
 		</>
 	);

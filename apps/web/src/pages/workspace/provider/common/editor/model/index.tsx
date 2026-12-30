@@ -1,7 +1,7 @@
 import type { ProviderModelCandidate } from '@lumo/shared';
 import { Check, Play, RefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Button, Checkbox, Input, Skeleton, Spinner, Toggle, Tooltip } from '@/components';
+import { Button, Input, Skeleton, Spinner, Toggle, Tooltip } from '@/components';
 import { cn } from '@/lib';
 
 const MAKER_ORDER = [
@@ -253,10 +253,6 @@ export const ProviderModelPicker = ({
 	const groups = useMemo(() => groupModels({ models: shown }), [shown]);
 	const hiddenCount = filtered.length - filteredSelected.length - visibleUnselected.length;
 	const sections = groups.length + (unlisted.length > 0 ? 1 : 0);
-	const labelled = sections > 1;
-	const totalCount = catalogIds.size + picked.filter((id) => !catalogIds.has(id)).length;
-	const allSelected = totalCount > 0 && catalogModels.every((model) => pickedSet.has(model.id));
-	const someSelected = picked.length > 0;
 
 	const toggle = ({ id, pressed }: { id: string; pressed: boolean }): void => {
 		const next = pressed
@@ -267,10 +263,10 @@ export const ProviderModelPicker = ({
 		onPickedChange(next);
 	};
 
-	const toggleAll = ({ checked }: { checked: boolean }): void => {
-		onPickedChange(
-			checked ? [...new Set([...picked, ...catalogModels.map((model) => model.id)])] : [],
-		);
+	const toggleGroup = ({ models }: { models: ProviderModelCandidate[] }): void => {
+		const ids = new Set(models.map((model) => model.id));
+		const all = models.every((model) => pickedSet.has(model.id));
+		onPickedChange(all ? picked.filter((id) => !ids.has(id)) : [...new Set([...picked, ...ids])]);
 	};
 
 	const addId = ({ id }: { id: string }): void => {
@@ -386,17 +382,6 @@ export const ProviderModelPicker = ({
 
 	return (
 		<div className="space-y-2">
-			{totalCount > 0 && (
-				<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-					<Checkbox
-						label={`${picked.length}/${totalCount} models`}
-						value={allSelected}
-						indeterminate={someSelected && !allSelected}
-						onChange={(checked) => toggleAll({ checked })}
-					/>
-				</div>
-			)}
-
 			<div className="flex flex-wrap items-center gap-2">
 				<Input
 					value={filter}
@@ -407,12 +392,7 @@ export const ProviderModelPicker = ({
 					className="min-w-0 flex-1"
 				/>
 				<Tooltip content="Ask the vendor for its model list with the endpoint and key above.">
-					<Button
-						variant="outline"
-						loading={fetching}
-						icon={<RefreshCw />}
-						onClick={onFetch}
-					>
+					<Button variant="outline" loading={fetching} icon={<RefreshCw />} onClick={onFetch}>
 						Fetch models
 					</Button>
 				</Tooltip>
@@ -440,9 +420,11 @@ export const ProviderModelPicker = ({
 				{fetching && sections === 0 ? (
 					<div aria-busy="true" className="flex flex-wrap gap-1.5">
 						<span className="sr-only">Fetching models…</span>
-						{['w-28', 'w-36', 'w-24', 'w-40', 'w-32', 'w-24', 'w-36', 'w-28'].map((width, index) => (
-							<Skeleton key={`${width}-${index}`} className={`h-8 ${width}`} />
-						))}
+						{['w-28', 'w-36', 'w-24', 'w-40', 'w-32', 'w-24', 'w-36', 'w-28'].map(
+							(width, index) => (
+								<Skeleton key={`${width}-${index}`} className={`h-8 ${width}`} />
+							),
+						)}
 					</div>
 				) : (
 					<div className="space-y-2">
@@ -455,16 +437,27 @@ export const ProviderModelPicker = ({
 							</div>
 						)}
 						<div className="space-y-3">
-							{groups.map((group) => (
-								<section key={group.key} className="space-y-1.5">
-									{labelled && (
-										<h4 className="text-xs font-medium text-muted-foreground">{group.label}</h4>
-									)}
-									<div className="flex flex-wrap gap-1.5">
-										{group.models.map((model) => chip({ model }))}
-									</div>
-								</section>
-							))}
+							{groups.map((group) => {
+								const matching = filtered.filter((model) => makerOf({ model }) === group.key);
+								const all = matching.every((model) => pickedSet.has(model.id));
+								return (
+									<section key={group.key} className="space-y-1.5">
+										<div className="flex items-center justify-between gap-2">
+											<h4 className="text-xs font-medium text-muted-foreground">{group.label}</h4>
+											<Button
+												variant="link"
+												size="xs"
+												onClick={() => toggleGroup({ models: matching })}
+											>
+												{all ? 'Clear' : 'Select all'}
+											</Button>
+										</div>
+										<div className="flex flex-wrap gap-1.5">
+											{group.models.map((model) => chip({ model }))}
+										</div>
+									</section>
+								);
+							})}
 
 							{unlisted.length > 0 && (
 								<section className="space-y-1.5">
@@ -477,15 +470,15 @@ export const ProviderModelPicker = ({
 
 							{catalog !== null && catalog.length === 0 && !canAdd && (
 								<p className="py-2 text-center text-sm text-muted-foreground">
-									The vendor listed no models. Check the endpoint and protocol, or search for
-									a model ID to add it.
+									The vendor listed no models. Check the endpoint and protocol, or search for a
+									model ID to add it.
 								</p>
 							)}
 
 							{catalog === null && unlisted.length === 0 && !canAdd && (
 								<p className="py-2 text-center text-sm text-muted-foreground">
-									No vendor list yet. Fetch the vendor's models to pick from them, or search for
-									a model ID to add it.
+									No vendor list yet. Fetch the vendor's models to pick from them, or search for a
+									model ID to add it.
 								</p>
 							)}
 

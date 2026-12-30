@@ -25,5 +25,6 @@ export type FetchData<TData, TVariables> = [TVariables] extends [void]
 
 export interface UseHttpResult<TData, TVariables> extends UseHttpState<TData> {
 	fetchData: FetchData<TData, TVariables>;
+	setData: (update: (data: TData | null) => TData | null) => void;
 	reset: () => void;
 }

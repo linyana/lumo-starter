@@ -1,12 +1,11 @@
 import type { Role } from '@lumo/shared';
 import { Plus } from 'lucide-react';
-import { useEffect, useState } from 'react';
 import { Link } from 'react-router';
 import { rolesApi } from '@/api';
 import { Button, Separator } from '@/components';
 import { paths } from '@/paths';
 import { useWorkspaceHref } from '@/providers/auth';
-import { useInfiniteQuery } from '@/hooks';
+import { useInfiniteQuery, useListSelection } from '@/hooks';
 import { scrollFrame } from '@/lib/surface';
 import { cn } from '@/lib/utils';
 import { Can } from '@/providers/auth';
@@ -19,9 +18,9 @@ import { RoleList } from './list';
 export const RolesPage = () => {
 	const query = useInfiniteQuery({ fetcher: rolesApi.list });
 	const href = useWorkspaceHref();
-	const [opened, setOpened] = useState<Role | null>(null);
+	const selection = useListSelection({ list: query });
 
-	const shown = opened ?? query.items[0] ?? null;
+	const shown = selection.item ?? query.items[0] ?? null;
 
 	useLayoutHeader({
 		actions: (
@@ -38,17 +37,8 @@ export const RolesPage = () => {
 		),
 	});
 
-	useEffect(() => {
-		if (opened === null) return;
-
-		const fresh = query.items.find((role) => role.id === opened.id);
-		if (fresh !== undefined) setOpened(fresh);
-	}, [opened, query.items]);
-
 	const select = (role: Role): void => {
-		if (role.id === opened?.id) return;
-
-		attempt(() => setOpened(role));
+		attempt(() => selection.select(role));
 	};
 
 	return (
@@ -67,11 +57,9 @@ export const RolesPage = () => {
 			<section className={cn('min-h-0 min-w-0 flex-1', scrollFrame)}>
 				<RoleDetail
 					role={shown}
-					onSaved={(saved) =>
-						query.replaceItem({ match: (role) => role.id === saved.id, item: saved })
-					}
+					onSaved={selection.save}
 					onDeleted={() => {
-						setOpened(null);
+						selection.clear();
 						query.reload();
 					}}
 				/>

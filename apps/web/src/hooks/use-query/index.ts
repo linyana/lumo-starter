@@ -57,7 +57,7 @@ export const useQuery = <TItem, TQuery extends ListQuery>({
 
 	const narrowed = Object.values(filters).some(isSet);
 
-	const { data, loading, error, initial, fetchData } = useHttp({
+	const { data, loading, error, initial, fetchData, setData } = useHttp({
 		endpoint: fetcher,
 		toastError: false,
 	});
@@ -85,7 +85,7 @@ export const useQuery = <TItem, TQuery extends ListQuery>({
 
 	const asked = useRef(opened.page);
 
-	const reload = useCallback(() => {
+	const reload = useCallback((): void => {
 		asked.current = page;
 		const owned =
 			sort === undefined
@@ -119,6 +119,17 @@ export const useQuery = <TItem, TQuery extends ListQuery>({
 		setSort(next);
 		setPage(1);
 	}, []);
+
+	const replaceItem = useCallback(
+		({ match, item }: { match: (item: TItem) => boolean; item: TItem }): void => {
+			setData((current) =>
+				current === null
+					? current
+					: { ...current, items: current.items.map((one) => (match(one) ? item : one)) },
+			);
+		},
+		[setData],
+	);
 
 	const clearFilters = useCallback(() => {
 		form.seed({});
@@ -166,6 +177,7 @@ export const useQuery = <TItem, TQuery extends ListQuery>({
 		setPageSize,
 		onSort,
 		reload,
+		replaceItem,
 		clearFilters,
 		clearFilter,
 		filterOf,

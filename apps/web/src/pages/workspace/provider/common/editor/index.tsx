@@ -43,7 +43,7 @@ type IPropsType = {
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
 	onClosed?: () => void;
-	onSaved: () => void;
+	onSaved: (provider: Provider) => void;
 };
 
 const fetchSummary = ({
@@ -127,9 +127,9 @@ export const ProviderEditor = ({
 		form,
 		endpoint,
 		successMessage: editing ? 'Provider updated' : 'Provider added',
-		onSuccess: () => {
+		onSuccess: (saved) => {
 			onOpenChange(false);
-			onSaved();
+			onSaved(saved);
 		},
 	});
 
@@ -194,8 +194,11 @@ export const ProviderEditor = ({
 				? await providerApi.modelsFor({ id: provider.id, input })
 				: await providerApi.models(input);
 			if (editing) {
-				await providerApi.update({ id: provider.id, input: { catalog: result.models } });
-				onSaved();
+				const saved = await providerApi.update({
+					id: provider.id,
+					input: { catalog: result.models },
+				});
+				onSaved(saved);
 			}
 
 			toastSuccess(fetchSummary({ previous: catalog, next: result.models }));
