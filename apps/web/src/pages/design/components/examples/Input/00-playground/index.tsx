@@ -1,3 +1,4 @@
+import { Search } from 'lucide-react';
 import { useState } from 'react';
 import { Input, type InputVariant } from '@/components';
 import type { Demo, DemoProps } from '../../../registry';
@@ -10,6 +11,8 @@ const Specimen = ({ props }: { props: DemoProps }) => {
 	return (
 		<Input
 			variant={(props.variant as InputVariant | undefined) ?? 'outline'}
+			icon={on('icon') ? <Search /> : undefined}
+			type={on('password') ? 'password' : 'text'}
 			value={value}
 			onChange={(event) => setValue(event.target.value)}
 			placeholder="name@company.com"
@@ -37,6 +40,8 @@ const demo: Demo = {
 			hint: 'outline is the framed field; filled tints it; soft is a muted fill with a hover edge; ghost drops the frame; underline keeps only the bottom rule',
 		},
 		clearable: { label: 'clearable', hint: 'a clear button, once there is text' },
+		icon: { label: 'icon', hint: 'a leading icon, decorative and outside the field value' },
+		password: { label: 'password', hint: 'a masked password field with an eye toggle' },
 		invalid: { label: 'invalid', hint: 'aria-invalid: the edge turns destructive' },
 		loading: { label: 'loading', hint: 'a spinner in the clear slot; the value holds' },
 		disabled: { label: 'disabled', hint: 'half opacity, out of the tab order' },
@@ -53,6 +58,8 @@ const demo: Demo = {
 			typeof props.variant === 'string' &&
 				props.variant !== 'outline' &&
 				`    variant=${JSON.stringify(props.variant)}`,
+			onOf({ props, key: 'icon' }) && '    icon={<Search />}',
+			onOf({ props, key: 'password' }) && '    type="password"',
 			'    value={name}',
 			'    onChange={(event) => setName(event.target.value)}',
 			'    placeholder="name@company.com"',

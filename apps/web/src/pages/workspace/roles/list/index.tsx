@@ -1,4 +1,5 @@
 import { PERMISSION_KEYS, type Role } from '@lumo/shared';
+import { Search } from 'lucide-react';
 import pluralize from 'pluralize';
 import { Button, Card, Field, Form, Input, List } from '@/components';
 import type { ListRolesQuery } from '@lumo/shared';
@@ -37,7 +38,13 @@ export const RoleList = ({ query, selectedKey, onSelect, className }: IPropsType
 	<div className={cn('flex min-h-0 min-w-0 flex-col gap-2', className)}>
 		<Form form={query.form} initial={query.opened} onChange={query.write} settle={300}>
 			<Field name="search">
-				<Input type="search" placeholder="Search roles" aria-label="Search roles" clearable />
+				<Input
+					icon={<Search />}
+					type="search"
+					placeholder="Search roles"
+					aria-label="Search roles"
+					clearable
+				/>
 			</Field>
 		</Form>
 

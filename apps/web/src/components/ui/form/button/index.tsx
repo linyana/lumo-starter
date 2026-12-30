@@ -11,8 +11,8 @@ export type ButtonProps = Omit<ComponentProps<typeof BaseButton>, 'className'> &
 	loading?: boolean;
 	pressable?: boolean;
 	variant?: 'default' | 'secondary' | 'outline' | 'ghost' | 'link';
-	size?: 'default' | 'xs' | 'sm' | 'md' | 'lg';
-	color?: 'destructive';
+	size?: 'default' | '2xs' | 'xs' | 'sm' | 'md' | 'lg';
+	color?: 'destructive' | 'muted';
 };
 
 export type ButtonVariant = NonNullable<ButtonProps['variant']>;

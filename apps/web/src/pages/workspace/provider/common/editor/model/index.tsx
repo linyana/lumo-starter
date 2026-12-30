@@ -1,5 +1,5 @@
 import type { ProviderModelCandidate } from '@lumo/shared';
-import { Check, Ellipsis, FlaskConical, Plus, RefreshCw } from 'lucide-react';
+import { Check, Ellipsis, FlaskConical, Plus, RefreshCw, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button, Input, Menu, Skeleton, Spinner, Toggle, Tooltip } from '@/components';
 import { cn } from '@/lib';
@@ -392,6 +392,7 @@ export const ProviderModelPicker = ({
 		<div className="space-y-2">
 			<div className="flex flex-wrap items-center gap-1">
 				<Input
+					icon={<Search />}
 					value={filter}
 					onChange={(event) => setFilter(event.target.value)}
 					onKeyDown={(event) => {

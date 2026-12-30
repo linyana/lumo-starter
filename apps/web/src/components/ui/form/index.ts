@@ -1,8 +1,7 @@
 export * from './button';
 export { buttonVariants } from './button/variants';
 export * from './checkbox';
-export * from './clear';
-export { clearField } from './clear/clear-field';
+export { clearField } from './clear-field';
 export * from './color-picker';
 export {
 	parseColorValue as parseColorPickerValue,

@@ -71,7 +71,7 @@ export const SingleSelect = <Value = string,>({
 				</SelectTrigger>
 				{offered && (
 					<SelectClear
-						label={clearLabel}
+						aria-label={clearLabel}
 						onClick={() => choose(null)}
 						className={classNames?.clear}
 					/>

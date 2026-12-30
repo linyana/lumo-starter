@@ -5,7 +5,7 @@ import {
 	type ListProvidersQuery,
 	type Provider,
 } from '@lumo/shared';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, Search } from 'lucide-react';
 import { useState } from 'react';
 import { providerApi } from '@/api';
 import {
@@ -188,7 +188,12 @@ export const ProviderList = ({ list }: IPropsType) => {
 		<>
 			<Form form={list.form} initial={list.opened} onChange={list.write} settle={300}>
 				<Field name="search">
-					<Input placeholder="Search name or slug" aria-label="Search providers" clearable />
+					<Input
+						icon={<Search />}
+						placeholder="Search name or slug"
+						aria-label="Search providers"
+						clearable
+					/>
 				</Field>
 
 				<List

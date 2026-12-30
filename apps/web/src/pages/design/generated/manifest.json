@@ -1261,7 +1261,7 @@
 				},
 				{
 					"name": "color",
-					"type": "\"destructive\"",
+					"type": "\"destructive\" | \"muted\"",
 					"optional": true
 				},
 				{
@@ -1286,7 +1286,7 @@
 				},
 				{
 					"name": "size",
-					"type": "\"sm\" | \"md\" | \"xs\" | \"lg\" | \"default\"",
+					"type": "\"sm\" | \"md\" | \"xs\" | \"lg\" | \"default\" | \"2xs\"",
 					"optional": true
 				},
 				{
@@ -1301,6 +1301,9 @@
 				"--destructive-foreground",
 				"--duration-state",
 				"--ease-spring",
+				"--foreground",
+				"--muted",
+				"--muted-foreground",
 				"--primary",
 				"--primary-foreground",
 				"--radius",
@@ -1392,55 +1395,6 @@
 				"--primary-foreground",
 				"--radius"
 			],
-			"sharedTokens": [
-				"--accent",
-				"--accent-foreground",
-				"--background",
-				"--border",
-				"--card",
-				"--destructive",
-				"--destructive-foreground",
-				"--destructive-soft",
-				"--duration-press",
-				"--duration-state",
-				"--ease-overlay",
-				"--ease-spring",
-				"--foreground",
-				"--info",
-				"--info-foreground",
-				"--input",
-				"--input-strong",
-				"--muted",
-				"--muted-foreground",
-				"--primary",
-				"--primary-foreground",
-				"--radius",
-				"--secondary",
-				"--secondary-foreground",
-				"--shadow-sm",
-				"--success",
-				"--success-foreground",
-				"--warning",
-				"--warning-foreground"
-			]
-		},
-		{
-			"name": "Clear",
-			"category": "form",
-			"path": "components/ui/form/clear",
-			"props": [
-				{
-					"name": "children",
-					"type": "ReactNode",
-					"optional": true
-				},
-				{
-					"name": "label",
-					"type": "string",
-					"optional": true
-				}
-			],
-			"tokens": [],
 			"sharedTokens": [
 				"--accent",
 				"--accent-foreground",
@@ -1957,12 +1911,22 @@
 					"optional": true
 				},
 				{
+					"name": "icon",
+					"type": "ReactNode",
+					"optional": true
+				},
+				{
 					"name": "invalid",
 					"type": "boolean",
 					"optional": true
 				},
 				{
 					"name": "loading",
+					"type": "boolean",
+					"optional": true
+				},
+				{
+					"name": "revealable",
 					"type": "boolean",
 					"optional": true
 				}

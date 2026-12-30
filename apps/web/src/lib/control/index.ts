@@ -56,16 +56,6 @@ export const fieldText = {
 	lg: 'text-base',
 } as const satisfies Partial<Record<Size, string>>;
 
-export const clearButton = cn(
-	'relative flex size-5 shrink-0 cursor-pointer items-center justify-center rounded-full text-sm',
-	'text-muted-foreground transition-colors duration-(--duration-state)',
-	'active:text-foreground',
-	'disabled:pointer-events-none disabled:opacity-50',
-	'data-disabled:pointer-events-none data-disabled:opacity-50',
-	iconSlot,
-	stateLayer,
-);
-
 export const shellRing = cn(
 	'focus-visible:border-transparent focus-visible:ring-3 focus-visible:ring-(--shell-focus) focus-visible:outline-none',
 	'data-popup-open:border-transparent data-popup-open:ring-3 data-popup-open:ring-(--shell-focus)',

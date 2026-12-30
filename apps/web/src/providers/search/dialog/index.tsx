@@ -171,6 +171,7 @@ export const SearchDialog = ({
 			<div className="flex shrink-0 items-center gap-3 border-b p-3 pe-14">
 				<div className="relative min-w-0 flex-1">
 					<Input
+						icon={<Search />}
 						variant="ghost"
 						size="lg"
 						role="combobox"
@@ -192,12 +193,6 @@ export const SearchDialog = ({
 							setHighlighted(0);
 						}}
 						onKeyDown={handleKeyDown}
-						classNames={{ input: 'ps-9' }}
-					/>
-					{/* Painted after the input: its root is positioned, so an earlier sibling would sit under it. */}
-					<Search
-						aria-hidden="true"
-						className="pointer-events-none absolute inset-y-0 inset-s-3 my-auto size-4 text-muted-foreground"
 					/>
 				</div>
 			</div>

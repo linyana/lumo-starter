@@ -39,6 +39,7 @@ export const buttonVariants = tv({
 			link: 'text-primary underline-offset-4 hover:underline after:hidden',
 		},
 		size: {
+			'2xs': 'gap-1 text-xs',
 			xs: `gap-1 ${fieldText.xs}`,
 			sm: `gap-1.5 ${fieldText.sm}`,
 			md: fieldText.md,
@@ -50,9 +51,15 @@ export const buttonVariants = tv({
 		},
 		color: {
 			destructive: '',
+			muted: 'text-muted-foreground active:text-foreground',
 		},
 	},
 	compoundVariants: [
+		{
+			iconOnly: false,
+			size: '2xs',
+			class: 'h-5 px-1.5 has-data-[icon=start]:ps-1 has-data-[icon=end]:pe-1',
+		},
 		{
 			iconOnly: false,
 			size: 'xs',
@@ -72,6 +79,12 @@ export const buttonVariants = tv({
 			iconOnly: false,
 			size: 'lg',
 			class: `${controlMinHeight.lg} px-6 has-data-[icon=start]:ps-5 has-data-[icon=end]:pe-5`,
+		},
+		{
+			iconOnly: true,
+			size: '2xs',
+			class:
+				"size-5 rounded-full p-0 text-sm before:absolute before:-inset-1.5 before:content-['']",
 		},
 		{ iconOnly: true, size: 'xs', class: `${controlBox.xs} p-0` },
 		{ iconOnly: true, size: 'sm', class: `${controlBox.sm} p-0` },

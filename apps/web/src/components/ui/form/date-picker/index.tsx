@@ -1,7 +1,7 @@
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays, X } from 'lucide-react';
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { tv } from 'tailwind-variants';
-import { Clear } from '@/components/ui/form/clear';
+import { Button } from '@/components/ui/form/button';
 import { useFieldShake } from '@/components/ui/form/field/parts';
 import { PopoverRoot, PopoverTrigger } from '@/components/ui/overlay/popover/parts';
 import type { SlotClassNames } from '@/components/types';
@@ -112,9 +112,14 @@ function TriggerChrome({
 		>
 			{children}
 			{clearable && filled && (
-				<Clear
+				<Button
 					data-slot="date-picker-clear"
-					label={clearLabel}
+					variant="ghost"
+					color="muted"
+					size="2xs"
+					pressable={false}
+					icon={<X />}
+					aria-label={clearLabel}
 					disabled={disabled}
 					onMouseDown={(event) => event.stopPropagation()}
 					onClick={(event) => {

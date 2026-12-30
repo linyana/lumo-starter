@@ -9,7 +9,7 @@ import {
 	type PermissionGroup,
 	type PermissionRow,
 } from '@lumo/shared';
-import { ChevronRight, Info } from 'lucide-react';
+import { ChevronRight, Info, Search } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import {
 	Button,
@@ -262,6 +262,7 @@ export const Capabilities = ({ defaultValue, onChange, disabled, toolbarStart }:
 				<div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
 					<div className="min-w-0">{toolbarStart}</div>
 					<Input
+						icon={<Search />}
 						className="w-full sm:max-w-xs"
 						type="search"
 						aria-label="Search permissions"

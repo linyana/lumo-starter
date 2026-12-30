@@ -1,8 +1,9 @@
 import { Field } from '@base-ui/react/field';
+import { X } from 'lucide-react';
 import { useRef, useState, type ChangeEvent, type ComponentProps } from 'react';
 import type { VariantProps } from 'tailwind-variants';
-import { Clear } from '@/components/ui/form/clear';
-import { clearField } from '@/components/ui/form/clear/clear-field';
+import { Button } from '@/components/ui/form/button';
+import { clearField } from '@/components/ui/form/clear-field';
 import { useFieldShake } from '@/components/ui/form/field/parts';
 import { ControlSpinner } from '@/components/ui/form/loading';
 import type { SlotClassNames } from '@/components/types';
@@ -91,9 +92,14 @@ export function Textarea({
 				<ControlSpinner className="absolute top-2 inset-e-2 text-muted-foreground" />
 			) : (
 				offered && (
-					<Clear
+					<Button
 						data-slot="textarea-clear"
-						label={clearLabel}
+						variant="ghost"
+						color="muted"
+						size="2xs"
+						pressable={false}
+						icon={<X />}
+						aria-label={clearLabel}
 						onClick={handleClear}
 						className={cn('absolute top-1.5 inset-e-1.5', classNames?.clear)}
 					/>

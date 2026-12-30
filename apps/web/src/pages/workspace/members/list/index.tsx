@@ -1,5 +1,5 @@
 import { isOnlineAt, type ListMembersQuery, type Member, type RoleRef } from '@lumo/shared';
-import { Clock, Pencil, Trash2 } from 'lucide-react';
+import { Clock, Pencil, Search, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Badge, Button, Field, Form, Input, Table, Tooltip, type TableColumn } from '@/components';
 import { useListSelection, type SortKeyOf, type UseQueryResult } from '@/hooks';
@@ -108,7 +108,7 @@ export const MemberList = ({ list, roles, rolesLoading }: IPropsType) => {
 		<>
 			<Form form={list.form} initial={list.opened} onChange={list.write} settle={300}>
 				<Field name="search">
-					<Input placeholder="Search username or email" clearable />
+					<Input icon={<Search />} placeholder="Search username or email" clearable />
 				</Field>
 				<Table
 					columns={columns}
