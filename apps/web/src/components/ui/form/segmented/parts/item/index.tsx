@@ -47,7 +47,11 @@ export function SegmentedItem<Value extends string>({
 		<BaseToggle
 			data-slot="segmented-item"
 			data-size={resolvedSize}
-			className={cn(segmentedItemVariants({ size: resolvedSize }), className)}
+			className={cn(
+				segmentedItemVariants({ size: resolvedSize }),
+				context.block && 'min-w-0 flex-1 basis-0',
+				className,
+			)}
 			{...props}
 		/>
 	);

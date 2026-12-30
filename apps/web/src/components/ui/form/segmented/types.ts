@@ -8,6 +8,7 @@ type SegmentedRootPicked<Value extends string> = Pick<
 > & {
 	onChange?: SegmentedRootProps<Value>['onValueChange'];
 	loading?: boolean;
+	block?: boolean;
 	size?: SegmentedSize;
 };
 

@@ -271,7 +271,7 @@ export const ProviderEditor = ({
 					)}
 				</span>
 			}
-			className="w-[52rem] max-w-[calc(100dvw-2rem)]"
+			className="w-[42rem] max-w-[calc(100dvw-2rem)]"
 			classNames={DIALOG_FRAME}
 			footer={
 				<>
@@ -426,7 +426,7 @@ export const ProviderEditor = ({
 										description="Which API the endpoint speaks. Changing it switches to that endpoint's default."
 										className={FIELD_ROW}
 									>
-										<Segmented<ProviderProtocol> items={PROTOCOL_OPTIONS} aria-label="Protocol" />
+										<Segmented<ProviderProtocol> block items={PROTOCOL_OPTIONS} aria-label="Protocol" />
 									</Field>
 								</div>
 							),

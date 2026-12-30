@@ -6,6 +6,7 @@ import type { SegmentedProps } from './types';
 export const Segmented = <Value extends string>({
 	items,
 	size = 'md',
+	block = false,
 	loading = false,
 	onChange,
 	className,
@@ -14,6 +15,7 @@ export const Segmented = <Value extends string>({
 }: SegmentedProps<Value>) => (
 	<SegmentedRoot<Value>
 		size={size}
+		block={block}
 		onValueChange={onChange}
 		className={cn(className, classNames?.root)}
 		{...props}
@@ -31,7 +33,7 @@ export const Segmented = <Value extends string>({
 				className={cn(classNames?.item, item.className)}
 			>
 				{item.icon}
-				{item.label}
+				{item.label !== undefined && <span className="min-w-0 truncate">{item.label}</span>}
 			</SegmentedItem>
 		))}
 		{loading && <ControlSpinner className="ms-1 text-muted-foreground" />}

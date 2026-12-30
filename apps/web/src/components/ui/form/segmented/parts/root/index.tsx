@@ -11,6 +11,7 @@ export type SegmentedRootProps<Value extends string = string> = Omit<
 > & {
 	className?: string;
 	size?: SegmentedSize;
+	block?: boolean;
 	value?: Value;
 	defaultValue?: Value;
 	onValueChange?: (value: Value) => void;
@@ -19,6 +20,7 @@ export type SegmentedRootProps<Value extends string = string> = Omit<
 export function SegmentedRoot<Value extends string>({
 	className,
 	size = 'md',
+	block = false,
 	value,
 	defaultValue,
 	onValueChange,
@@ -38,7 +40,10 @@ export function SegmentedRoot<Value extends string>({
 		[chosen, onValueChange, value],
 	);
 
-	const context = useMemo<SegmentedContextValue>(() => ({ size, value: chosen }), [size, chosen]);
+	const context = useMemo<SegmentedContextValue>(
+		() => ({ size, value: chosen, block }),
+		[size, chosen, block],
+	);
 
 	const root = useRef<HTMLElement>(null);
 	useFieldShake(root);
@@ -50,11 +55,13 @@ export function SegmentedRoot<Value extends string>({
 				ref={setRoot}
 				data-slot="segmented"
 				data-size={size}
+				data-block={block ? '' : undefined}
 				value={chosen === undefined ? [] : [chosen]}
 				onValueChange={select}
 				multiple={false}
 				className={cn(
-					'relative flex w-fit items-center',
+					'relative flex items-center',
+					block ? 'w-full' : 'w-fit',
 					'data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch',
 					track,
 					className,

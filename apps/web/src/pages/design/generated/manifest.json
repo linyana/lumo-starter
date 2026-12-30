@@ -2119,6 +2119,11 @@
 					"optional": true
 				},
 				{
+					"name": "block",
+					"type": "boolean",
+					"optional": true
+				},
+				{
 					"name": "className",
 					"type": "string",
 					"optional": true
