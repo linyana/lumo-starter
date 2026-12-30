@@ -3,9 +3,9 @@ import { Badge, type SelectOption } from '@/components';
 import type { Color } from '@/lib/control';
 
 const LABEL: Record<ProviderProtocol, string> = {
-	chat: 'Chat Completions',
+	chat: 'Chat',
 	responses: 'Responses',
-	anthropic: 'Anthropic Messages',
+	anthropic: 'Anthropic',
 	gemini: 'Gemini',
 };
 

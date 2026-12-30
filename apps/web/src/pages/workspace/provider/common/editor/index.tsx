@@ -333,7 +333,6 @@ export const ProviderEditor = ({
 											spellCheck={false}
 											maxLength={PROVIDER_BASE_URL_MAX}
 											placeholder={placeholder}
-											clearable
 										/>
 									</Field>
 
