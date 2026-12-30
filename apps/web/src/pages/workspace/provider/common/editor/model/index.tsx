@@ -1,5 +1,5 @@
 import type { ProviderModelCandidate } from '@lumo/shared';
-import { Check, Ellipsis, FlaskConical, RefreshCw } from 'lucide-react';
+import { Check, Ellipsis, FlaskConical, Plus, RefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button, Input, Menu, Skeleton, Spinner, Toggle, Tooltip } from '@/components';
 import { cn } from '@/lib';
@@ -253,6 +253,9 @@ export const ProviderModelPicker = ({
 	const groups = useMemo(() => groupModels({ models: shown }), [shown]);
 	const hiddenCount = filtered.length - filteredSelected.length - visibleUnselected.length;
 	const sections = groups.length + (unlisted.length > 0 ? 1 : 0);
+	const totalSections =
+		new Set(catalogModels.map((model) => makerOf({ model }))).size +
+		(picked.some((id) => !catalogIds.has(id)) ? 1 : 0);
 
 	const toggle = ({ id, pressed }: { id: string; pressed: boolean }): void => {
 		const next = pressed
@@ -276,9 +279,10 @@ export const ProviderModelPicker = ({
 	const addId = ({ id }: { id: string }): void => {
 		if (id === '' || pickedSet.has(id)) return;
 		onPickedChange([...picked, id]);
+		setFilter('');
 	};
 
-	const canAdd = needle !== '' && filtered.length === 0 && unlisted.length === 0;
+	const canAdd = needle !== '' && !catalogIds.has(query) && !pickedSet.has(query);
 
 	const chip = ({ model }: { model: ProviderModelCandidate }) => {
 		const selected = pickedSet.has(model.id);
@@ -390,11 +394,25 @@ export const ProviderModelPicker = ({
 				<Input
 					value={filter}
 					onChange={(event) => setFilter(event.target.value)}
+					onKeyDown={(event) => {
+						if (event.key !== 'Enter' || !canAdd) return;
+						event.preventDefault();
+						addId({ id: query });
+					}}
 					placeholder={hasCatalog ? `Search ${catalog.length} models` : 'Search or add a model ID'}
 					aria-label="Search models"
-					clearable
 					className="min-w-0 flex-1"
 				/>
+				{canAdd && (
+					<Tooltip content={`Add “${query}” as a model ID`}>
+						<Button
+							variant="ghost"
+							icon={<Plus />}
+							aria-label={`Add “${query}” as a model ID`}
+							onClick={() => addId({ id: query })}
+						/>
+					</Tooltip>
+				)}
 				<Tooltip content="Ask the vendor for its model list with the endpoint and key above.">
 					<Button variant="ghost" loading={fetching} icon={<RefreshCw />} onClick={onFetch} />
 				</Tooltip>
@@ -446,18 +464,10 @@ export const ProviderModelPicker = ({
 					</div>
 				) : (
 					<div className="space-y-2">
-						{canAdd && (
-							<div className="flex flex-wrap items-center justify-center gap-1 py-2 text-center">
-								<p className="text-sm text-muted-foreground">No model called “{query}”.</p>
-								<Button variant="link" size="sm" onClick={() => addId({ id: query })}>
-									Add it
-								</Button>
-							</div>
-						)}
 						<div className="space-y-3">
 							{groups.map((group) => (
 								<section key={group.key} className="space-y-1.5">
-									{sections > 1 && (
+									{totalSections > 1 && (
 										<h4 className="text-xs font-medium text-muted-foreground">{group.label}</h4>
 									)}
 									<div className="flex flex-wrap gap-1.5">
@@ -468,13 +478,19 @@ export const ProviderModelPicker = ({
 
 							{unlisted.length > 0 && (
 								<section className="space-y-1.5">
-									{sections > 1 && (
+									{totalSections > 1 && (
 										<h4 className="text-xs font-medium text-muted-foreground">Added manually</h4>
 									)}
 									<div className="flex flex-wrap gap-1.5">
 										{unlisted.map((id) => unlistedChip({ id }))}
 									</div>
 								</section>
+							)}
+
+							{needle !== '' && filtered.length === 0 && unlisted.length === 0 && (
+								<p className="py-2 text-center text-sm text-muted-foreground">
+									No model matches “{query}”.
+								</p>
 							)}
 
 							{catalog !== null && catalog.length === 0 && !canAdd && (
