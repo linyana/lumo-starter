@@ -77,10 +77,9 @@ const ProviderItem = ({
 
 	return (
 		<div className="flex min-w-0 items-center gap-3">
-			<BrandIcon
-				name={preset?.icon ?? 'generic'}
-				className="size-6 shrink-0 text-muted-foreground"
-			/>
+			<div className="grid size-10 shrink-0 place-items-center rounded-xl border border-border/70 bg-background shadow-sm">
+				<BrandIcon name={preset?.icon ?? 'generic'} className="size-6 text-muted-foreground" />
+			</div>
 			<div className="min-w-0 flex-1">
 				<div className="flex min-w-0 items-center gap-2">
 					<span className="truncate font-medium">{provider.name}</span>

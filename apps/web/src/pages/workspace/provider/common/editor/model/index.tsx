@@ -1,5 +1,5 @@
 import type { ProviderModelCandidate } from '@lumo/shared';
-import { Check, Play, RefreshCw } from 'lucide-react';
+import { Check, FlaskConical, RefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Button, Input, Skeleton, Spinner, Toggle, Tooltip } from '@/components';
 import { cn } from '@/lib';
@@ -382,7 +382,7 @@ export const ProviderModelPicker = ({
 
 	return (
 		<div className="space-y-2">
-			<div className="flex flex-wrap items-center gap-2">
+			<div className="flex flex-wrap items-center gap-1">
 				<Input
 					value={filter}
 					onChange={(event) => setFilter(event.target.value)}
@@ -392,9 +392,7 @@ export const ProviderModelPicker = ({
 					className="min-w-0 flex-1"
 				/>
 				<Tooltip content="Ask the vendor for its model list with the endpoint and key above.">
-					<Button variant="outline" loading={fetching} icon={<RefreshCw />} onClick={onFetch}>
-						Fetch models
-					</Button>
+					<Button variant="ghost" loading={fetching} icon={<RefreshCw />} onClick={onFetch} />
 				</Tooltip>
 				<Tooltip
 					content={
@@ -404,15 +402,13 @@ export const ProviderModelPicker = ({
 					}
 				>
 					<Button
-						variant="outline"
+						variant="ghost"
 						loading={testing}
-						icon={<Play />}
+						icon={<FlaskConical />}
 						disabled={picked.length === 0}
 						focusableWhenDisabled={picked.length === 0}
 						onClick={onTest}
-					>
-						Test picked
-					</Button>
+					/>
 				</Tooltip>
 			</div>
 
