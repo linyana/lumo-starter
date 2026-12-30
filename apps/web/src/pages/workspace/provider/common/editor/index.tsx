@@ -14,18 +14,15 @@ import {
 	type ProviderProtocol,
 	type UpdateProviderInput,
 } from '@lumo/shared';
-import { Check, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { providerApi } from '@/api';
 import {
 	BrandIcon,
 	Button,
-	Checkbox,
 	Dialog,
 	Field,
 	Form,
 	Input,
-	ScrollArea,
 	Segmented,
 	Tabs,
 	Tooltip,
@@ -34,10 +31,11 @@ import {
 	useWatch,
 } from '@/components';
 import { useHttp } from '@/hooks';
-import { toApiError } from '@/lib';
+import { toApiError, toastError, toastSuccess } from '@/lib';
 import { DIALOG_FRAME, FIELD_ROW } from '../form';
 import { hostOf } from '../preset';
 import { PROTOCOL_OPTIONS } from '../protocol';
+import { ProviderModelPicker } from './model';
 
 type IPropsType = {
 	provider?: Provider;
@@ -48,16 +46,30 @@ type IPropsType = {
 	onSaved: () => void;
 };
 
-type ProbeNote = { ok: boolean; message: string } | null;
+const fetchSummary = ({
+	previous,
+	next,
+}: {
+	previous: ProviderModelCandidate[] | null;
+	next: ProviderModelCandidate[];
+}): string => {
+	const count = `${next.length} ${next.length === 1 ? 'model' : 'models'}`;
+	if (previous === null) return `Fetched ${count}`;
 
-const parseModelIds = (text: string): string[] => [
-	...new Set(
-		text
-			.split(/[,\n]/)
-			.map((id) => id.trim())
-			.filter((id) => id !== ''),
-	),
-];
+	const before = new Set(previous.map((model) => model.id));
+	const after = new Set(next.map((model) => model.id));
+	const added = [...after].filter((id) => !before.has(id)).length;
+	const removed = [...before].filter((id) => !after.has(id)).length;
+	const parts = [count];
+
+	if (added === 0 && removed === 0) parts.push('same as last time');
+	else {
+		if (added > 0) parts.push(`${added} new`);
+		if (removed > 0) parts.push(`${removed} fewer`);
+	}
+
+	return `Fetched ${parts.join(' · ')}`;
+};
 
 export const ProviderEditor = ({
 	provider,
@@ -80,23 +92,22 @@ export const ProviderEditor = ({
 		providerPresetEndpoint({ preset, protocol }) ??
 		(protocol === 'anthropic' ? 'https://api.anthropic.com' : 'https://api.openai.com/v1');
 
-	const [testNote, setTestNote] = useState<ProbeNote>(null);
 	const [testing, setTesting] = useState(false);
 	const [tested, setTested] = useState<Record<string, { ok: boolean; message?: string }>>({});
 	const [fetching, setFetching] = useState(false);
-	const [modelsError, setModelsError] = useState<string | null>(null);
 	const [catalog, setCatalog] = useState<ProviderModelCandidate[] | null>(
 		editing && provider.catalog.length > 0 ? provider.catalog : null,
 	);
-	const initialModelText = editing ? provider.models.map((model) => model.modelId).join(', ') : '';
-	const [modelText, setModelText] = useState(initialModelText);
-	const [filter, setFilter] = useState('');
-	const modelIds = parseModelIds(modelText);
-	const changed = formChanged || modelText !== initialModelText;
+	const initialIds = editing ? provider.models.map((model) => model.modelId) : [];
+	const [picked, setPicked] = useState<string[]>(initialIds);
+	const pickedChanged =
+		picked.length !== initialIds.length || picked.some((id, index) => id !== initialIds[index]);
+	const changed = formChanged || pickedChanged;
 
 	const initial = editing
 		? {
 				name: provider.name,
+				slug: provider.slug,
 				protocol: provider.protocol,
 				...(provider.baseUrl === null ? {} : { baseUrl: provider.baseUrl }),
 			}
@@ -140,34 +151,30 @@ export const ProviderEditor = ({
 	const testModels = async (): Promise<void> => {
 		const input = probeInput();
 		if (input === null) {
-			setTestNote({ ok: false, message: 'Enter an endpoint first' });
+			toastError('Enter an endpoint first');
 			return;
 		}
-		if (modelIds.length === 0) {
-			setTestNote({ ok: false, message: 'Pick a model first' });
+		if (picked.length === 0) {
+			toastError('Pick a model first');
 			return;
 		}
 
 		setTesting(true);
-		setTestNote(null);
 		try {
 			const result = editing
-				? await providerApi.testFor({ id: provider.id, input: { ...input, models: modelIds } })
-				: await providerApi.test({ ...input, models: modelIds });
+				? await providerApi.testFor({ id: provider.id, input: { ...input, models: picked } })
+				: await providerApi.test({ ...input, models: picked });
 			setTested(Object.fromEntries(result.results.map((item) => [item.modelId, item])));
 			const bad = result.results.filter((item) => !item.ok);
 			const first = bad[0];
-			setTestNote(
-				first === undefined
-					? { ok: true, message: `All ${result.results.length} models answered` }
-					: {
-							ok: false,
-							message: `${bad.length} of ${result.results.length} models didn't answer; ${first.modelId}: ${first.message ?? 'failed'}`,
-						},
-			);
+			if (first === undefined) toastSuccess(`All ${result.results.length} models answered`);
+			else
+				toastError(
+					`${bad.length} of ${result.results.length} models didn't answer; ${first.modelId}: ${first.message ?? 'failed'}`,
+				);
 		} catch (cause) {
 			setTested({});
-			setTestNote({ ok: false, message: toApiError(cause).message });
+			toastError(toApiError(cause).message);
 		} finally {
 			setTesting(false);
 		}
@@ -176,13 +183,11 @@ export const ProviderEditor = ({
 	const fetchModels = async (): Promise<void> => {
 		const input = probeInput();
 		if (input === null) {
-			setModelsError('Enter an endpoint first');
+			toastError('Enter an endpoint first');
 			return;
 		}
 
 		setFetching(true);
-		setModelsError(null);
-		setCatalog(null);
 		setTested({});
 		try {
 			const result = editing
@@ -192,37 +197,19 @@ export const ProviderEditor = ({
 				await providerApi.update({ id: provider.id, input: { catalog: result.models } });
 				onSaved();
 			}
+
+			toastSuccess(fetchSummary({ previous: catalog, next: result.models }));
+			if (catalog !== null) {
+				const previousIds = new Set(catalog.map((model) => model.id));
+				const nextIds = new Set(result.models.map((model) => model.id));
+				setPicked((current) => current.filter((id) => !previousIds.has(id) || nextIds.has(id)));
+			}
 			setCatalog(result.models);
-			setFilter('');
 		} catch (cause) {
-			setModelsError(toApiError(cause).message);
+			toastError(toApiError(cause).message);
 		} finally {
 			setFetching(false);
 		}
-	};
-
-	const filtered = (catalog ?? []).filter((model) => {
-		const needle = filter.trim().toLowerCase();
-		if (needle === '') return true;
-		return (
-			model.id.toLowerCase().includes(needle) || (model.name ?? '').toLowerCase().includes(needle)
-		);
-	});
-
-	const toggleModel = ({ id, checked }: { id: string; checked: boolean }): void => {
-		setModelText((current) => {
-			const ids = parseModelIds(current);
-			const next = checked ? [...ids, id] : ids.filter((item) => item !== id);
-			return next.join(', ');
-		});
-	};
-
-	const selectShown = (): void => {
-		setModelText((current) => {
-			const ids = parseModelIds(current);
-			const shown = filtered.map((model) => model.id);
-			return [...new Set([...ids, ...shown])].join(', ');
-		});
 	};
 
 	const submit = async (values: CreateProviderInput | UpdateProviderInput): Promise<boolean> => {
@@ -230,7 +217,7 @@ export const ProviderEditor = ({
 
 		const nextProtocol = values.protocol ?? defaultProtocol;
 		const byId = new Map((catalog ?? []).map((model) => [model.id, model]));
-		const pickedModels = modelIds.map((id) => {
+		const pickedModels = picked.map((id) => {
 			const name = byId.get(id)?.name;
 			return name === undefined ? { modelId: id } : { modelId: id, name };
 		});
@@ -239,7 +226,7 @@ export const ProviderEditor = ({
 			const input: UpdateProviderInput = {
 				...(values as UpdateProviderInput),
 				...(provider.baseUrl !== null && values.baseUrl === undefined ? { baseUrl: null } : {}),
-				...(modelText === initialModelText ? {} : { models: pickedModels }),
+				...(pickedChanged ? { models: pickedModels } : {}),
 			};
 			const result = await fetchData(input);
 			return result?.ok === true;
@@ -389,135 +376,19 @@ export const ProviderEditor = ({
 
 									<Field
 										label="Models"
-										description="Type model IDs separated by commas, or fetch the vendor's list and pick from it. Only picked models are added."
+										description="Pick from the vendor's list, or type a model ID the list doesn't have."
 										className={FIELD_ROW}
 									>
-										<div className="space-y-2">
-											<div className="flex flex-wrap items-center gap-2">
-												<Input
-													value={modelText}
-													onChange={(event) => setModelText(event.target.value)}
-													placeholder="e.g. gpt-5.5, claude-sonnet-5"
-													aria-label="Model IDs"
-													className="min-w-0 flex-1"
-												/>
-												<Button variant="outline" loading={fetching} onClick={fetchModels}>
-													Fetch models
-												</Button>
-												<Button variant="outline" loading={testing} onClick={testModels}>
-													Test models
-												</Button>
-											</div>
-
-											{testNote !== null && (
-												<span
-													className={
-														testNote.ok
-															? 'inline-flex items-center gap-1 text-xs text-success'
-															: 'inline-flex items-start gap-1 text-xs text-destructive'
-													}
-												>
-													{testNote.ok ? (
-														<Check aria-hidden="true" className="size-3.5 shrink-0" />
-													) : (
-														<TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
-													)}
-													<span>{testNote.message}</span>
-												</span>
-											)}
-
-											{modelsError !== null && (
-												<p className="text-xs text-destructive">{modelsError}</p>
-											)}
-
-											{catalog !== null && catalog.length === 0 && (
-												<p className="text-xs text-muted-foreground">
-													The vendor listed no models. Check the endpoint and protocol, or add
-													models later.
-												</p>
-											)}
-
-											{catalog !== null && catalog.length > 0 && (
-												<div className="space-y-2">
-													<div className="flex flex-wrap items-center gap-2">
-														<Input
-															value={filter}
-															onChange={(event) => setFilter(event.target.value)}
-															placeholder={`Filter ${catalog.length} models`}
-															aria-label="Filter models"
-															clearable
-															className="min-w-0 flex-1"
-														/>
-														<span className="text-xs text-muted-foreground">
-															{modelIds.length} picked
-														</span>
-														<Button variant="ghost" onClick={selectShown}>
-															Select all
-														</Button>
-														<Button variant="ghost" onClick={() => setModelText('')}>
-															Clear
-														</Button>
-													</div>
-
-													{filtered.length === 0 ? (
-														<p className="text-xs text-muted-foreground">
-															No model matches “{filter.trim()}”.
-														</p>
-													) : (
-														<ScrollArea
-															height={220}
-															className="rounded-md border border-border pe-1"
-														>
-															<div className="space-y-1.5 p-2">
-																{filtered.map((model) => {
-																	const result = tested[model.id];
-																	return (
-																		<Checkbox
-																			key={model.id}
-																			label={
-																				<span className="flex min-w-0 items-start justify-between gap-2">
-																					<span className="block min-w-0">
-																						{model.name ?? model.id}
-																						{model.name !== undefined && (
-																							<span className="block font-mono text-[11px] text-muted-foreground">
-																								{model.id}
-																							</span>
-																						)}
-																					</span>
-																					{result !== undefined && (
-																						<span
-																							aria-label={result.ok ? 'Answered' : 'Failed'}
-																							title={result.message}
-																							className={
-																								result.ok ? 'text-success' : 'text-destructive'
-																							}
-																						>
-																							{result.ok ? (
-																								<Check
-																									aria-hidden="true"
-																									className="size-3.5 shrink-0"
-																								/>
-																							) : (
-																								<TriangleAlert
-																									aria-hidden="true"
-																									className="size-3.5 shrink-0"
-																								/>
-																							)}
-																						</span>
-																					)}
-																				</span>
-																			}
-																			value={modelIds.includes(model.id)}
-																			onChange={(checked) => toggleModel({ id: model.id, checked })}
-																		/>
-																	);
-																})}
-															</div>
-														</ScrollArea>
-													)}
-												</div>
-											)}
-										</div>
+										<ProviderModelPicker
+											catalog={catalog}
+											picked={picked}
+											onPickedChange={setPicked}
+											tested={tested}
+											fetching={fetching}
+											testing={testing}
+											onFetch={fetchModels}
+											onTest={testModels}
+										/>
 									</Field>
 								</div>
 							),
@@ -527,21 +398,24 @@ export const ProviderEditor = ({
 							label: 'Advanced',
 							content: (
 								<div className="space-y-3">
-									{!editing && (
-										<Field
-											name="slug"
-											label="Slug"
-											description="Optional. Derived from the name when left empty."
-											className={FIELD_ROW}
-										>
-											<Input
-												autoCapitalize="none"
-												spellCheck={false}
-												maxLength={PROVIDER_SLUG_MAX}
-												placeholder={preset?.id ?? 'my-relay'}
-											/>
-										</Field>
-									)}
+									<Field
+										name="slug"
+										label="Slug"
+										description={
+											editing
+												? 'The slug is set when the provider is created.'
+												: 'Optional. Derived from the name when left empty.'
+										}
+										className={FIELD_ROW}
+									>
+										<Input
+											autoCapitalize="none"
+											spellCheck={false}
+											maxLength={PROVIDER_SLUG_MAX}
+											placeholder={preset?.id ?? 'my-relay'}
+											disabled={editing}
+										/>
+									</Field>
 
 									<Field
 										name="protocol"
