@@ -1,7 +1,7 @@
 import type { ProviderModelCandidate } from '@lumo/shared';
-import { Check, FlaskConical, RefreshCw } from 'lucide-react';
+import { Check, Ellipsis, FlaskConical, RefreshCw } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { Button, Input, Skeleton, Spinner, Toggle, Tooltip } from '@/components';
+import { Button, Input, Menu, Skeleton, Spinner, Toggle, Tooltip } from '@/components';
 import { cn } from '@/lib';
 
 const MAKER_ORDER = [
@@ -263,11 +263,15 @@ export const ProviderModelPicker = ({
 		onPickedChange(next);
 	};
 
-	const toggleGroup = ({ models }: { models: ProviderModelCandidate[] }): void => {
-		const ids = new Set(models.map((model) => model.id));
-		const all = models.every((model) => pickedSet.has(model.id));
-		onPickedChange(all ? picked.filter((id) => !ids.has(id)) : [...new Set([...picked, ...ids])]);
+	const selectAllFiltered = (): void => {
+		onPickedChange([...new Set([...picked, ...filtered.map((model) => model.id)])]);
 	};
+
+	const clearPicked = (): void => {
+		onPickedChange([]);
+	};
+
+	const allFilteredPicked = filtered.every((model) => pickedSet.has(model.id));
 
 	const addId = ({ id }: { id: string }): void => {
 		if (id === '' || pickedSet.has(id)) return;
@@ -410,6 +414,24 @@ export const ProviderModelPicker = ({
 						onClick={onTest}
 					/>
 				</Tooltip>
+				<Menu
+					align="end"
+					trigger={
+						<Button variant="ghost" icon={<Ellipsis />} aria-label="Model selection actions" />
+					}
+					items={[
+						{
+							label: 'Select all',
+							disabled: filtered.length === 0 || allFilteredPicked,
+							onClick: selectAllFiltered,
+						},
+						{
+							label: 'Clear',
+							disabled: picked.length === 0,
+							onClick: clearPicked,
+						},
+					]}
+				/>
 			</div>
 
 			<div className="rounded-md border border-dashed p-3">
@@ -433,31 +455,22 @@ export const ProviderModelPicker = ({
 							</div>
 						)}
 						<div className="space-y-3">
-							{groups.map((group) => {
-								const matching = filtered.filter((model) => makerOf({ model }) === group.key);
-								const all = matching.every((model) => pickedSet.has(model.id));
-								return (
-									<section key={group.key} className="space-y-1.5">
-										<div className="flex items-center justify-between gap-2">
-											<h4 className="text-xs font-medium text-muted-foreground">{group.label}</h4>
-											<Button
-												variant="link"
-												size="xs"
-												onClick={() => toggleGroup({ models: matching })}
-											>
-												{all ? 'Clear' : 'Select all'}
-											</Button>
-										</div>
-										<div className="flex flex-wrap gap-1.5">
-											{group.models.map((model) => chip({ model }))}
-										</div>
-									</section>
-								);
-							})}
+							{groups.map((group) => (
+								<section key={group.key} className="space-y-1.5">
+									{sections > 1 && (
+										<h4 className="text-xs font-medium text-muted-foreground">{group.label}</h4>
+									)}
+									<div className="flex flex-wrap gap-1.5">
+										{group.models.map((model) => chip({ model }))}
+									</div>
+								</section>
+							))}
 
 							{unlisted.length > 0 && (
 								<section className="space-y-1.5">
-									<h4 className="text-xs font-medium text-muted-foreground">Added manually</h4>
+									{sections > 1 && (
+										<h4 className="text-xs font-medium text-muted-foreground">Added manually</h4>
+									)}
 									<div className="flex flex-wrap gap-1.5">
 										{unlisted.map((id) => unlistedChip({ id }))}
 									</div>
